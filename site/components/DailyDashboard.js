@@ -6,28 +6,49 @@ import DailyChessDrills from "./DailyChessDrills";
 import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
 import DailyTimers from "./DailyTimers";
+import DailyReader from "./DailyReader";
 
-const PRACTICE_LINKS = [
-  {
-    href: "/vocab/",
-    number: "01",
-    title: "Vocabulary",
-    description:
-      "Build recall with focused English and French vocabulary practice.",
-  },
-  {
-    href: "https://sandbox.chebakov.me/ielts-speaking/",
-    number: "02",
-    title: "IELTS speaking",
-    description: "Record a timed answer and get audio-aware feedback.",
-  },
-  {
-    href: "https://sandbox.chebakov.me/ielts-writing/",
-    number: "03",
-    title: "IELTS writing",
-    description: "Practice a complete task with band 7.5 guidance.",
-  },
-];
+function DailyFrench() {
+  const [words, setWords] = useState([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/vocab/vocab-fr-basic.json", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Deck unavailable");
+        return response.json();
+      })
+      .then(({ items }) => {
+        const day = Math.floor(Date.now() / 86400000);
+        const offset = (day * 5) % items.length;
+        setWords(Array.from({ length: 5 }, (_, i) => items[(offset + i) % items.length]));
+      })
+      .catch((error) => { if (error.name !== "AbortError") setFailed(true); });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <section className="daily-section daily-french" aria-labelledby="practice-heading">
+      <SectionHeading eyebrow="Daily vocabulary" title="French A1" headingId="practice-heading" />
+      {words.length === 0 && <p role="status">{failed ? "Vocabulary unavailable." : "Loading today's words…"}</p>}
+      <div className="daily-french-deck">
+      {words.map((item, index) => (
+        <article className="daily-french-card" key={item.word}>
+          <span className="daily-french-position">Word {index + 1} of {words.length}</span>
+          <h3 lang="fr">{item.word}</h3>
+          {item.pronunciation && <p className="daily-french-pronunciation">{item.pronunciation}</p>}
+          <details>
+            <summary><span className="french-reveal">Show translation</span><span className="french-hide">Hide translation</span></summary>
+            <p className="daily-french-translation" lang="ru">{item.correct}</p>
+            {item.examples?.[0] && <p className="daily-french-example" lang="fr">{item.examples[0]}</p>}
+          </details>
+        </article>
+      ))}
+      </div>
+      <Link className="daily-french-link" href="/vocab/">Open the vocabulary quiz <span aria-hidden="true">→</span></Link>
+    </section>
+  );
+}
 
 const HISTORY_LABELS = {
   event: "Event",
@@ -135,7 +156,7 @@ export default function DailyDashboard() {
     : "";
 
   return (
-    <div className="daily-dashboard">
+    <DailyReader>
       <header className="daily-hero">
         <div className="daily-brand-row">
           <Link href="/" className="daily-brand">
@@ -157,7 +178,7 @@ export default function DailyDashboard() {
           <span className="daily-kicker">Morning routine</span>
           <h1>A thoughtful start, prepared for you.</h1>
           <p>
-            Practice English, revisit history, scan new machine learning work,
+            Practice French, revisit history, scan new machine learning work,
             keep a few good sayings, learn a car, and memorise a little Russian
             poetry.
           </p>
@@ -170,32 +191,7 @@ export default function DailyDashboard() {
         )}
       </header>
 
-      <section className="daily-routine" aria-labelledby="practice-heading">
-        <SectionHeading
-          eyebrow="Start here"
-          title="IELTS practice"
-          note="Three focused tools, ready when you are."
-          headingId="practice-heading"
-        />
-        <div className="daily-practice-grid">
-          {PRACTICE_LINKS.map((item) => (
-            <Link
-              className="daily-practice-card"
-              href={item.href}
-              key={item.href}
-            >
-              <span className="daily-practice-number">{item.number}</span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-              <span className="daily-card-arrow" aria-hidden="true">
-                →
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <DailyFrench />
 
       {SHOW_CHESS_OPENING_RECALL && <DailyChessDrills />}
 
@@ -453,6 +449,6 @@ export default function DailyDashboard() {
           </footer>
         </>
       )}
-    </div>
+    </DailyReader>
   );
 }

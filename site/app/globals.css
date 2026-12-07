@@ -2068,6 +2068,242 @@ button {
 
 /* Daily morning dashboard */
 
+.daily-french-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.daily-french-card {
+  padding: clamp(18px, 5vw, 32px);
+  border: 1px solid #dfe1da;
+  border-top: 3px solid #b46b4e;
+  border-radius: 16px;
+  background: #fbfaf5;
+  color: #193938;
+  overflow-wrap: anywhere;
+}
+
+.daily-french-position,
+.daily-reader-controls-heading {
+  color: #a64f37;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.daily-french-card h3 {
+  margin-top: 12px;
+  font: 400 clamp(27px, 6vw, 38px)/1.12 Georgia, "Times New Roman", serif;
+}
+
+.daily-french-pronunciation,
+.daily-french-example {
+  margin-top: 8px;
+  color: #536662;
+}
+
+.daily-french-card details {
+  margin-top: 20px;
+}
+
+.daily-french-card summary {
+  padding: 11px 12px;
+  min-height: 44px;
+  border-radius: 9px;
+  background: #e8eeea;
+  color: #204844;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.daily-french-card details:not([open]) .french-hide,
+.daily-french-card details[open] .french-reveal {
+  display: none;
+}
+
+.daily-french-translation {
+  margin-top: 14px;
+  font: 400 24px/1.2 Georgia, "Times New Roman", serif;
+}
+
+.daily-french-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: #386b68;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.daily-reader-controls,
+.daily-reader-show {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .math-subject-panel[data-active="false"],
+  .math-reader-subject-title {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .daily-reader {
+    position: fixed;
+    inset: 0;
+    background: #f7f3e8;
+    z-index: 20;
+  }
+
+  .daily-reader .daily-dashboard {
+    display: block;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  }
+
+  .daily-reader [data-reader-section="hidden"],
+  .daily-reader [data-reader-page="hidden"],
+  .daily-reader .daily-sayings-language:not(:has([data-reader-page="current"])) {
+    display: none;
+  }
+
+  .daily-reader :is(.daily-history-grid, .daily-car-grid, .daily-sayings-languages, .math-problem-list) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily-reader .daily-section-heading,
+  .daily-reader .math-subject-tabs,
+  .daily-reader .math-subject-header,
+  .daily-reader .math-source-note {
+    display: none;
+  }
+
+  .daily-reader .daily-math-section,
+  .daily-reader .math-subject-panel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .math-reader-subject-title {
+    margin-bottom: 12px;
+    color: #172d2d;
+    font: 400 22px/1.2 Georgia, "Times New Roman", serif;
+  }
+
+  .daily-reader-controls[data-open="true"] {
+    position: absolute;
+    inset: auto 16px max(12px, env(safe-area-inset-bottom));
+    display: grid;
+    gap: 10px;
+    padding: 8px 14px 14px;
+    border: 1px solid #dfe1da;
+    border-radius: 20px;
+    background: #fbfaf5;
+    box-shadow: 0 16px 36px rgba(32, 46, 43, 0.18);
+  }
+
+  .daily-reader:has(.daily-reader-controls[data-open="true"]) .daily-dashboard {
+    padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  }
+
+  .daily-french-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily-reader-controls-heading,
+  .daily-reader-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .daily-reader-progress {
+    background: #e3e7df;
+    height: 3px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .daily-reader-progress span {
+    display: block;
+    height: 100%;
+    background: #b46b4e;
+  }
+
+  .daily-reader-actions label {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .daily-reader-actions label > span {
+    position: absolute;
+    inset: 9px 12px auto auto;
+    pointer-events: none;
+    color: #386b68;
+  }
+
+  .daily-reader-controls :is(button, select) {
+    min-height: 44px;
+    font-size: 16px;
+    border: 1px solid #dfe1da;
+    border-radius: 10px;
+  }
+
+  .daily-reader-controls select {
+    appearance: none;
+    width: 100%;
+    padding: 0 30px 0 10px;
+    background: #fffef9;
+    color: #193938;
+    text-overflow: ellipsis;
+  }
+
+  .daily-reader-controls button {
+    min-width: 44px;
+    padding: 0;
+    color: #fffef9;
+    background: #244b48;
+    font-size: 22px;
+  }
+
+  .daily-reader-controls-heading button {
+    color: #244b48;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .daily-reader-controls button:disabled {
+    background: #e8eeea;
+    color: #596e67;
+  }
+
+  .daily-reader-show {
+    display: block;
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .daily-reader-show:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .daily-page-shell {
   place-items: start center;
   padding: 28px 18px 64px;

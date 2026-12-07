@@ -40,6 +40,10 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(response.drill.ply, {5, 7})
         self.assertTrue(chess.Board(response.drill.fen).is_valid())
         self.assertIn(response.drill.name, response.drill.nameOptions)
+        self.assertEqual(len(response.drill.nameOptions), 4)
+        for option in response.drill.nameOptions:
+            if option != response.drill.name:
+                self.assertNotIn("Italian Game", option)
         self.assertEqual(
             len(response.drill.nameOptions),
             len(set(response.drill.nameOptions)),

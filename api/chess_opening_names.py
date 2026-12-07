@@ -284,31 +284,24 @@ class ChessOpeningNamesService:
     @staticmethod
     def _name_options(
         position: OpeningPosition,
-        pool: list[OpeningPosition],
     ) -> list[str]:
-        decoys: list[str] = []
-        used = {position.name}
-        tiers = (
-            [item.name for item in pool if item.eco == position.eco],
-            [
-                item.name
-                for item in pool
-                if item.eco[0] == position.eco[0]
-                and ChessOpeningNamesService._depth_bucket(item)
-                == ChessOpeningNamesService._depth_bucket(position)
-            ],
-            [item.name for item in pool],
-        )
-        for tier in tiers:
-            candidates = list(dict.fromkeys(tier))
-            while candidates and len(decoys) < 3:
-                candidate = candidates.pop(secrets.randbelow(len(candidates)))
-                if candidate in used:
-                    continue
-                used.add(candidate)
-                decoys.append(candidate)
-            if len(decoys) == 3:
-                break
+        # Pick recognizable openings from separate ECO groups.
+        familiar = {
+            "A": "English Opening",
+            "B": "Sicilian Defense",
+            "C": "French Defense",
+            "D": "Slav Defense",
+            "E": "King's Indian Defense",
+        }
+        family = position.name.split(":", 1)[0].casefold()
+        candidates = [
+            name for group, name in familiar.items()
+            if group != position.eco[0] and name.casefold() != family
+        ]
+        decoys = [
+            candidates.pop(secrets.randbelow(len(candidates)))
+            for _ in range(3)
+        ]
 
         options = [position.name, *decoys]
         for index in range(len(options) - 1, 0, -1):
@@ -340,7 +333,7 @@ class ChessOpeningNamesService:
                 moveNumber=chess.Board(position.fen).fullmove_number,
                 sideToMove=side_to_move,
                 movesBefore=position.movesBefore,
-                nameOptions=self._name_options(position, pool),
+                nameOptions=self._name_options(position),
                 askNextMove=ask_next_move,
                 nextMoves=position.nextMoves,
             ),

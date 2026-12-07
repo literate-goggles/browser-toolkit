@@ -350,36 +350,41 @@ export default function DailyMathPractice() {
             ))}
           </div>
 
+          {subjects.map((subject) => (
           <div
             className="math-subject-panel"
+            key={subject.subjectId}
+            data-active={subject.subjectId === active.subjectId}
+            data-reader-label={subject.title}
             role="tabpanel"
-            id={`math-panel-${active.subjectId}`}
-            aria-labelledby={`math-tab-${active.subjectId}`}
-            lang={active.language}
+            id={`math-panel-${subject.subjectId}`}
+            aria-labelledby={`math-subject-title-${subject.subjectId}`}
+            lang={subject.language}
           >
+            <h3 className="math-reader-subject-title" id={`math-subject-title-${subject.subjectId}`}>{subject.title}</h3>
             <div className="math-subject-header">
               <div>
                 <span>Today's source</span>
-                <h3>{active.source.title}</h3>
-                <p>{active.source.authors}</p>
+                <h3>{subject.source.title}</h3>
+                <p>{subject.source.authors}</p>
               </div>
               <div className="math-source-status">
-                <span data-cached={active.source.locallyCached}>
-                  {active.source.locallyCached
+                <span data-cached={subject.source.locallyCached}>
+                  {subject.source.locallyCached
                     ? "Source cache ready"
                     : "Source outline"}
                 </span>
-                <a href={active.source.url} target="_blank" rel="noreferrer">
+                <a href={subject.source.url} target="_blank" rel="noreferrer">
                   Open source <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </div>
             <p className="math-source-note">
-              {active.source.availability}. {active.source.license}.
+              {subject.source.availability}. {subject.source.license}.
             </p>
 
             <div className="math-problem-list">
-              {active.problems.map((problem, index) => (
+              {subject.problems.map((problem, index) => (
                 <ProblemCard
                   problem={problem}
                   index={index}
@@ -389,6 +394,7 @@ export default function DailyMathPractice() {
               ))}
             </div>
           </div>
+          ))}
         </>
       )}
     </section>
