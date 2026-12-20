@@ -13,6 +13,10 @@ export default function VocabPage() {
           <h1 className="site-title">Vocab quiz</h1>
           <p className="site-subtitle">English and French → Russian</p>
         </header>
+        <Link className="tool-card" href="/vocab/phrasebook/">
+          <span className="tool-title">French phrasebook</span>
+          <span className="tool-description">A0–A2 · French → Russian</span>
+        </Link>
         <VocabQuiz />
         <Link className="back-link" href="/">
           ← back to daily.chebakov.me

@@ -45,7 +45,10 @@ function DailyFrench() {
         </article>
       ))}
       </div>
-      <Link className="daily-french-link" href="/vocab/">Open the vocabulary quiz <span aria-hidden="true">→</span></Link>
+      <div className="daily-french-links">
+        <Link className="daily-french-link" href="/vocab/">Open the vocabulary quiz <span aria-hidden="true">→</span></Link>
+        <Link className="daily-french-link" href="/vocab/phrasebook/">A0–A2 phrasebook <span aria-hidden="true">→</span></Link>
+      </div>
     </section>
   );
 }

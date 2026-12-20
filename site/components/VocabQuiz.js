@@ -1,5 +1,6 @@
 "use client";
 
+import { speakText } from "@/lib/speech";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const VOCAB_FILES = [
@@ -76,54 +77,6 @@ function quizFromItem(item) {
     options: shuffle([item.correct, ...item.wrong]),
     examples: Array.isArray(item.examples) ? item.examples : [],
   };
-}
-
-function pickVoice(language) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return null;
-  }
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  const requested = language || "en-GB";
-  const prefix = requested.split("-")[0].toLowerCase();
-  const exact = (voice) => voice.lang.toLowerCase() === requested.toLowerCase();
-  const sameLanguage = (voice) =>
-    voice.lang.toLowerCase().split("-")[0] === prefix;
-  return (
-    voices.find(
-      (voice) => exact(voice) && /Google|Microsoft|Apple/i.test(voice.name)
-    ) ||
-    voices.find(exact) ||
-    voices.find(
-      (voice) =>
-        sameLanguage(voice) && /Google|Microsoft|Apple/i.test(voice.name)
-    ) ||
-    voices.find(sameLanguage) ||
-    null
-  );
-}
-
-function speakWord(text, source) {
-  if (
-    typeof window === "undefined" ||
-    !("speechSynthesis" in window) ||
-    !text
-  ) {
-    return;
-  }
-  try {
-    const language = source?.speechLang || "en-GB";
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = language;
-    utter.rate = Number(source?.speechRate) || 0.92;
-    utter.pitch = 1;
-    const voice = pickVoice(language);
-    if (voice) utter.voice = voice;
-    window.speechSynthesis.speak(utter);
-  } catch (error) {
-    console.warn("[vocab] speech failed", error);
-  }
 }
 
 export default function VocabQuiz() {
@@ -269,7 +222,7 @@ export default function VocabQuiz() {
     setCurrentQuiz(quiz);
     setRevealed(false);
     setPickedOption(null);
-    speakWord(quiz.word, activeSource);
+    speakText(quiz.word, activeSource);
   }, [activeItems, activeSource]);
 
   const startSession = useCallback(() => {
@@ -292,7 +245,7 @@ export default function VocabQuiz() {
     setCurrentQuiz(firstQuiz);
     setRevealed(false);
     setPickedOption(null);
-    speakWord(firstQuiz.word, activeSource);
+    speakText(firstQuiz.word, activeSource);
   }, [activeItems, activeSource]);
 
   const advance = useCallback(() => {
@@ -310,7 +263,7 @@ export default function VocabQuiz() {
       setCurrentQuiz(quiz);
       setRevealed(false);
       setPickedOption(null);
-      speakWord(quiz.word, activeSource);
+      speakText(quiz.word, activeSource);
     } else if (mode === "single") {
       startSingle();
     }
@@ -469,7 +422,7 @@ export default function VocabQuiz() {
               <button
                 type="button"
                 className="vocab-speak"
-                onClick={() => speakWord(currentQuiz.word, activeSource)}
+                onClick={() => speakText(currentQuiz.word, activeSource)}
                 title={`Play pronunciation (${activeSource.speechLabel})`}
                 aria-label={`Play pronunciation (${activeSource.speechLabel})`}
               >

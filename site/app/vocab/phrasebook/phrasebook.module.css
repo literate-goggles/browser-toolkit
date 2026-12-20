@@ -1,0 +1,101 @@
+.main {
+  max-width: 860px;
+  align-items: stretch;
+  gap: 24px;
+}
+
+.header h1 {
+  font-size: clamp(26px, 5vw, 36px);
+}
+
+.levelNav,
+.topics {
+  display: grid;
+  gap: 12px;
+}
+
+.levelNav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.level {
+  display: grid;
+  gap: 12px;
+}
+
+.level h2 {
+  font-size: 20px;
+  scroll-margin-top: 16px;
+}
+
+.topics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.topic {
+  padding: 14px 16px;
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.topic h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.topic ul {
+  list-style: none;
+}
+
+.phrase {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.phrase + .phrase {
+  border-top: 1px solid var(--border-color);
+}
+
+.french {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.translation {
+  margin-top: 2px;
+  color: var(--muted-text);
+  font-size: 14px;
+}
+
+.listen {
+  flex: none;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--secondary-color);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listen:hover {
+    border-color: var(--primary-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .topics {
+    grid-template-columns: 1fr;
+  }
+
+  .levelNav a {
+    padding: 10px 8px;
+  }
+}
