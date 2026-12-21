@@ -28,7 +28,10 @@ function isGlobalEnabled() {
 }
 
 function readFeatureState(feature) {
-  if (feature && typeof storageState[feature.storageKey] === "boolean") {
+  if (
+    feature?.storageKey &&
+    typeof storageState[feature.storageKey] === "boolean"
+  ) {
     return storageState[feature.storageKey];
   }
   return feature?.defaultEnabled !== false;
@@ -90,7 +93,7 @@ function applyFeatures() {
 function primeState() {
   const keysToRead = [
     GLOBAL_STORAGE_KEY,
-    ...REGISTERED_FEATURES.map((feature) => feature.storageKey),
+    ...REGISTERED_FEATURES.map((feature) => feature.storageKey).filter(Boolean),
   ];
 
   chrome.storage.sync.get(keysToRead, (result) => {

@@ -11,7 +11,7 @@ const VOCAB_SOURCES = Array.isArray(LiterateGogglesRuntime.vocabSources)
 const VOCAB_HAS_ITEMS = VOCAB_SOURCES.length > 0
   || (Array.isArray(LiterateGogglesRuntime.vocab) && LiterateGogglesRuntime.vocab.length > 0);
 const FEATURES = Array.isArray(LiterateGogglesRuntime.features)
-  ? LiterateGogglesRuntime.features
+  ? LiterateGogglesRuntime.features.filter((feature) => feature.storageKey)
   : [];
 
 function getEndOfDayTimestamp(now = new Date()) {

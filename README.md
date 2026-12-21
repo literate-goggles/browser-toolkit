@@ -85,14 +85,14 @@ See [api/README.md](./api/README.md) for local and production setup.
 1. Open `src/js/features.js`.
 2. Add a new entry to `LITERATEGOGGLES_FEATURES` with:
    - a unique `id`,
-   - a `name` and `description` for the popup,
-   - a `storageKey` to remember the toggle state,
+   - a `name`,
+   - a `storageKey` and `description` if the feature needs its own popup toggle,
    - an `appliesTo(location)` function to limit where it runs,
    - `onEnable`/`onDisable` hooks to apply your changes.
 3. Update `src/css` or `src/js` to include any styles or scripts your feature needs.
 4. Run `npm run build` (or `npm run watch`) and reload the unpacked extension.
 
-Each feature appears as its own toggle in the popup so you can experiment freely without disturbing the rest of your stack.
+Features without a `storageKey` follow the global switch and have no popup entry.
 
 ## License
 

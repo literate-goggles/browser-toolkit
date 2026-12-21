@@ -20,7 +20,8 @@ body {
   background: var(--background-color);
   color: var(--text-color);
   width: 400px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .container {
