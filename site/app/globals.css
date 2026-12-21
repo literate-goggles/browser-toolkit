@@ -2185,10 +2185,20 @@ button {
   }
 
   .daily-reader .daily-section-heading,
+  .daily-reader .daily-research-index,
+  .daily-reader .daily-saying-number,
+  .daily-reader .daily-car-number,
+  .daily-reader .math-problem-number,
   .daily-reader .math-subject-tabs,
   .daily-reader .math-subject-header,
   .daily-reader .math-source-note {
     display: none;
+  }
+
+  .daily-reader .daily-research-card,
+  .daily-reader .daily-research-summary {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
   }
 
   .daily-reader .daily-math-section,
@@ -5093,11 +5103,6 @@ button {
 
   .daily-saying-card {
     min-height: 0;
-  }
-
-  .daily-research-card {
-    grid-template-columns: 30px 1fr;
-    gap: 8px;
   }
 
   .daily-research-summary {
