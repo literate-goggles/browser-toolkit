@@ -284,29 +284,51 @@ class ChessOpeningNamesService:
     @staticmethod
     def _name_options(
         position: OpeningPosition,
+        pool: list[OpeningPosition],
     ) -> list[str]:
-        # Pick recognizable openings from separate ECO groups.
-        familiar = {
-            "A": "English Opening",
-            "B": "Sicilian Defense",
-            "C": "French Defense",
-            "D": "Slav Defense",
-            "E": "King's Indian Defense",
-        }
-        family = position.name.split(":", 1)[0].casefold()
-        candidates = [
-            name for group, name in familiar.items()
-            if group != position.eco[0] and name.casefold() != family
-        ]
-        decoys = [
-            candidates.pop(secrets.randbelow(len(candidates)))
-            for _ in range(3)
-        ]
+        def family(name: str) -> str:
+            return name.partition(":")[0].partition(",")[0].casefold()
 
-        options = [position.name, *decoys]
-        for index in range(len(options) - 1, 0, -1):
-            swap_index = secrets.randbelow(index + 1)
-            options[index], options[swap_index] = options[swap_index], options[index]
+        # Match the amount of detail and approximate display width. Using
+        # bands avoids making the answer consistently the middle length.
+        def detail(name: str) -> tuple[bool, int, int]:
+            return ":" in name, name.count(","), len(name) // 12
+
+        has_variation, qualifiers, width = detail(position.name)
+        used_families = {family(position.name)}
+        used_groups = {position.eco[0]}
+        tiers: dict[tuple[bool, int, int], dict[str, str]] = defaultdict(dict)
+        for item in pool:
+            if item.eco[0] in used_groups or family(item.name) in used_families:
+                continue
+            variation, count, band = detail(item.name)
+            rank = (variation != has_variation, abs(count - qualifiers), abs(band - width))
+            tiers[rank][item.name] = item.eco[0]
+
+        options = [position.name]
+        rng = secrets.SystemRandom()
+        for rank in sorted(tiers):
+            candidates = list(tiers[rank].items())
+            rng.shuffle(candidates)
+            for name, group in candidates:
+                if group in used_groups or family(name) in used_families:
+                    continue
+                options.append(name)
+                used_groups.add(group)
+                used_families.add(family(name))
+                if len(options) == 4:
+                    rng.shuffle(options)
+                    return options
+
+        # Small or partial datasets may lack four different opening groups.
+        for name in ("English Opening", "Sicilian Defense", "French Defense",
+                     "Slav Defense", "King's Indian Defense"):
+            if family(name) not in used_families:
+                options.append(name)
+            if len(options) == 4:
+                break
+
+        rng.shuffle(options)
         return options
 
     async def random_drill(self, *, excluded_ids: set[str]) -> OpeningNameResponse:
@@ -333,7 +355,7 @@ class ChessOpeningNamesService:
                 moveNumber=chess.Board(position.fen).fullmove_number,
                 sideToMove=side_to_move,
                 movesBefore=position.movesBefore,
-                nameOptions=self._name_options(position),
+                nameOptions=self._name_options(position, pool),
                 askNextMove=ask_next_move,
                 nextMoves=position.nextMoves,
             ),

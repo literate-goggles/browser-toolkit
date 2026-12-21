@@ -61,6 +61,25 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
             ["Italian Game: Classical Variation"],
         )
 
+    async def test_options_match_detail_across_unrelated_openings(self) -> None:
+        italian, classical = await self.service._load()
+        alternatives = [
+            ("A10", "English Opening: Anglo-Dutch Defense"),
+            ("B22", "Sicilian Defense: Alapin Variation"),
+            ("D10", "Slav Defense: Exchange Variation"),
+        ]
+        pool = [italian, classical]
+        for eco, name in alternatives:
+            for label in (name, name.partition(":")[0]):
+                pool.append(italian.model_copy(update={"eco": eco, "name": label}))
+
+        for target in (italian, classical):
+            options = self.service._name_options(target, pool)
+            self.assertEqual(len(options), 4)
+            self.assertIn(target.name, options)
+            self.assertEqual(len({name.partition(":")[0] for name in options}), 4)
+            self.assertTrue(all((":" in name) == (":" in target.name) for name in options))
+
     async def test_fresh_cache_avoids_another_source_download(self) -> None:
         await self.service.random_drill(excluded_ids=set())
         cached_fetcher = AsyncMock(side_effect=AssertionError("network not expected"))
