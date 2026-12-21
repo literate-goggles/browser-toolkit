@@ -60,6 +60,7 @@ See [api/README.md](./api/README.md) for local and production setup.
 ## What it can do today
 
 - Read a single ChatGPT answer in fullscreen, including its original equations, tables and code.
+- Close the Alice AI sidebar when `mail.yandex.ru` opens. You can reopen it later in the same tab.
 - Strip rank/file coordinate overlays from Aimchess chessboards when you'd rather rely on intuition.
 - Hide LeetCode problem difficulty labels until you want to see them.
 - Block Chess.com with a full-screen reminder once you've already played more than three games in a day.

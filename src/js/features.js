@@ -936,6 +936,43 @@ const chatGPTFullscreenFeature = {
   },
 };
 
+const yandexMailAliceFeature = {
+  id: "yandexMailAlice",
+  name: "Close Alice on Yandex Mail startup",
+  appliesTo(location) {
+    return location.hostname === "mail.yandex.ru";
+  },
+  onEnable({ document, window }) {
+    // The close button is a sibling of the widget, outside its iframe.
+    // Never click a generic close button in Mail or inside a message.
+    const selector =
+      '[data-testid="midgets-panel_body_inner-container"]:has([data-testid="neuroexpert_body_container"]) > button[class*="__closeNeuroexpert"]';
+
+    function dismissAlice() {
+      const button = document.querySelector(selector);
+      if (!button || button.disabled) return;
+      stop();
+      button.click();
+    }
+
+    function stop() {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    }
+
+    // Wait for the asynchronously mounted panel only during page startup.
+    const observer = new MutationObserver(dismissAlice);
+    const timeout = window.setTimeout(stop, 30000);
+    this.stop = stop;
+    observer.observe(document.body, { childList: true, subtree: true });
+    dismissAlice();
+  },
+  onDisable() {
+    this.stop?.();
+    this.stop = null;
+  },
+};
+
 const LITERATEGOGGLES_FEATURES = [
   leetCodeDifficultyFeature,
   aimchessHideCoordinatesFeature,
@@ -943,6 +980,7 @@ const LITERATEGOGGLES_FEATURES = [
   chessDailyLimitFeature,
   englishVocabFeature,
   chatGPTFullscreenFeature,
+  yandexMailAliceFeature,
 ];
 
 if (!globalThis.LiterateGoggles) {

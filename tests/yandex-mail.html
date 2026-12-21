@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Yandex Mail Alice dismissal test</title>
+<script src="../dist/js/features.js"></script>
+<output>Running checks…</output>
+<button class="MidgetsPanel-m__closeNeuroexpert--unrelated">Close draft</button>
+<div data-testid="midgets-panel_body_inner-container">
+  <button>Close calendar</button>
+</div>
+
+<script>
+  const feature = LiterateGoggles.getFeatureById("yandexMailAlice");
+  const panel = document.querySelector(
+    '[data-testid="midgets-panel_body_inner-container"]'
+  );
+  const output = document.querySelector("output");
+  const body = document.createElement("div");
+  body.dataset.testid = "neuroexpert_body_container";
+  const close = document.createElement("button");
+  close.className = "Orb-Button MidgetsPanel-m__closeNeuroexpert--abc";
+  close.textContent = "Close Alice";
+  let dismissals = 0;
+  let unrelatedClicks = 0;
+  document.addEventListener("click", (event) => {
+    if (event.target === close) {
+      dismissals++;
+      body.remove();
+      close.remove();
+    } else {
+      unrelatedClicks++;
+    }
+  });
+
+  function check(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+
+  async function run() {
+    check(
+      feature.appliesTo({ hostname: "mail.yandex.ru" }) &&
+        !feature.appliesTo({ hostname: "mail.yandex.ru.example.com" }),
+      "Only Yandex Mail"
+    );
+    feature.onEnable({ document, window });
+    panel.append(body);
+    await Promise.resolve();
+    check(!unrelatedClicks, "Leave other controls alone");
+    panel.append(close);
+    await Promise.resolve();
+    check(dismissals === 1 && !panel.contains(body), "Delayed sidebar");
+    panel.append(body, close);
+    await Promise.resolve();
+    check(dismissals === 1 && panel.contains(body), "Allow manual reopening");
+    feature.onDisable();
+    feature.onEnable({ document, window });
+    check(dismissals === 2, "Already open sidebar");
+    feature.onDisable();
+    feature.onEnable({ document, window });
+    feature.onDisable();
+    panel.append(body, close);
+    await Promise.resolve();
+    check(dismissals === 2 && !unrelatedClicks, "Disable while waiting");
+    output.value =
+      "Passed. Only the Alice panel was dismissed, once per startup.";
+  }
+
+  run().catch((error) => (output.value = "Failed " + error.message));
+</script>
