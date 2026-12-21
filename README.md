@@ -59,6 +59,7 @@ See [api/README.md](./api/README.md) for local and production setup.
 
 ## What it can do today
 
+- Read a single ChatGPT answer in fullscreen, including its original equations, tables and code.
 - Strip rank/file coordinate overlays from Aimchess chessboards when you'd rather rely on intuition.
 - Hide LeetCode problem difficulty labels until you want to see them.
 - Block Chess.com with a full-screen reminder once you've already played more than three games in a day.
@@ -74,11 +75,20 @@ See [api/README.md](./api/README.md) for local and production setup.
 5. Enable **Developer mode**.
 6. Click **Load unpacked** and pick the `dist` folder from this project.
 
+## ChatGPT fullscreen reader
+
+Press **Ctrl+Shift+F** on ChatGPT to read the latest answer from the top, even when its button is offscreen. On Mac, use the **Control** key. To choose a different reply, click the four-corner icon beside **Copy** under it.
+
+Press **Esc** to return to the conversation or move the pointer to the upper-right corner to reveal the exit button. The reader requests native fullscreen. If Chrome declines, the answer fills the tab. The reader follows the global switch.
+
+After updating an existing install, reload LiterateGoggles at `chrome://extensions/` and refresh your ChatGPT tabs.
+
 ## Development workflow
 
 - Build once: `npm run build`
 - Build and watch for changes: `npm run watch`
 - Package a zip for distribution: `npm run zip`
+- Test the reader after a build by opening [the local test page](tests/chatgpt-fullscreen.html) in Chrome. It checks button placement, new replies, the keyboard shortcut and cleanup. Press **Ctrl+Shift+F** to check scrolling and exit.
 
 ## Adding your own tweaks
 

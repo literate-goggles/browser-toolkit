@@ -921,12 +921,28 @@ const englishVocabFeature = {
   },
 };
 
+const chatGPTFullscreenFeature = {
+  id: "chatgptFullscreen",
+  name: "ChatGPT fullscreen reader",
+  appliesTo(location) {
+    return /(^|\.)chatgpt\.com$|^chat\.openai\.com$/i.test(location.hostname);
+  },
+  onEnable({ document }) {
+    this.stop = enableChatGPTFullscreen(document);
+  },
+  onDisable() {
+    this.stop?.();
+    this.stop = null;
+  },
+};
+
 const LITERATEGOGGLES_FEATURES = [
   leetCodeDifficultyFeature,
   aimchessHideCoordinatesFeature,
   stepchessHideCoordinatesFeature,
   chessDailyLimitFeature,
   englishVocabFeature,
+  chatGPTFullscreenFeature,
 ];
 
 if (!globalThis.LiterateGoggles) {

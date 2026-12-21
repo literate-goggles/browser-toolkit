@@ -1,0 +1,240 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>ChatGPT fullscreen reader test</title>
+<link rel="stylesheet" href="../dist/css/content.css" />
+<script src="../dist/js/features.js"></script>
+<script src="../dist/js/chatgpt-fullscreen.js"></script>
+<style>
+  body {
+    color-scheme: light dark;
+    background: Canvas;
+    color: CanvasText;
+    font: 16px/1.625 system-ui;
+  }
+  main {
+    width: min(640px, 90vw);
+    height: 75vh;
+    overflow: auto;
+    margin: auto;
+  }
+  [data-virtualized-turn] {
+    contain: size;
+    overflow-y: clip;
+  }
+  [data-math-display] {
+    display: block;
+    padding: 1rem;
+  }
+  .turn-action-controls > div {
+    display: flex;
+    align-items: center;
+  }
+</style>
+
+<output>Running checks…</output>
+<main>
+  <article data-turn="user">
+    <button data-testid="copy-turn-action-button">Copy prompt</button>
+  </article>
+  <article data-turn="assistant">
+    <div data-message-author-role="assistant">
+      <p>Short answer</p>
+      <pre><code>2 + 2</code></pre>
+      <button>Copy code</button>
+    </div>
+    <button data-testid="copy-turn-action-button">Copy response</button>
+  </article>
+  <div data-virtualized-turn>
+    <div data-talvt-turn-state="complete">
+      <div data-turn-transcript="live">
+        <div class="turn-action-controls">
+          <button data-testid="copy-turn-action-button">Copy message</button>
+        </div>
+        <div data-response-body>Earlier activity</div>
+        <div data-turn-response="answer">
+          <div data-final-response>
+            <div data-response-body>
+              <h2>Long answer</h2>
+              <p>For any nonnegative integer n, integrate from 0 to 1.</p>
+              <span data-math-display="true">
+                <math display="block">
+                  <msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup>
+                  <msup><mi>x</mi><mi>n</mi></msup
+                  ><mi>d</mi><mi>x</mi>
+                  <mo>=</mo>
+                  <mfrac
+                    ><mn>1</mn
+                    ><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mfrac
+                  >
+                </math>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="turn-action-controls">
+        <div>
+          <button aria-label="Copy">Copy</button><button>Feedback</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<textarea aria-label="Message">Unsent draft</textarea>
+
+<script>
+  const feature = LiterateGoggles.getFeatureById("chatgptFullscreen");
+  const output = document.querySelector("output");
+  const main = document.querySelector("main");
+  const wrapper = main.querySelector("[data-virtualized-turn]");
+  const answer = main.querySelector("[data-turn-response]");
+  const row = wrapper.querySelector(":scope > div > .turn-action-controls");
+  const selector = ".lg-chatgpt-fullscreen";
+
+  function check(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+
+  function shortcut(options = {}) {
+    const event = new KeyboardEvent("keydown", {
+      code: "KeyF",
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    document.activeElement.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  async function checkVirtualizedThread() {
+    const scroller = document.createElement("div");
+    scroller.className = "thread-scroll-container";
+    scroller.style.cssText = "height: 100px; overflow: auto";
+    scroller.innerHTML = `
+      <div data-thread-find-target="conversation">
+        <div style="height: 800px"><div>
+          <div data-virtualized-turn style="height: 400px">
+            <article data-turn="assistant">
+              <div data-message-author-role="assistant">Older reply</div>
+            </article>
+          </div>
+        </div></div>
+      </div>`;
+    document.body.append(scroller);
+    scroller.scrollTop = 60;
+    check(shortcut() && scroller.scrollTop === 700, "Load unmounted turns");
+    const first = scroller.querySelector("[data-virtualized-turn]");
+    const last = first.cloneNode(true);
+    const latest = last.querySelector("[data-message-author-role]");
+    latest.textContent = "Newest reply";
+    latest.requestFullscreen = () => Promise.reject(new Error("Denied"));
+    first.after(last);
+    await new Promise(requestAnimationFrame);
+    await Promise.resolve();
+    check(latest.matches(":popover-open"), "Open newly mounted reply");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    check(scroller.scrollTop === 60, "Restore virtualized conversation");
+    scroller.remove();
+  }
+
+  async function run() {
+    for (let n = 0; n < 50; n++) {
+      const line = document.createElement("p");
+      line.textContent = `For n = ${n}, the integral equals 1/${n + 1}.`;
+      answer.append(line);
+    }
+    wrapper.style.height = wrapper.firstElementChild.offsetHeight + "px";
+    check(
+      feature.appliesTo({ hostname: "chatgpt.com" }) &&
+        !feature.appliesTo({ hostname: "fakechatgpt.com" }),
+      "Host filter"
+    );
+    feature.onEnable({ document });
+    const legacy = main.querySelector('[data-turn="assistant"]');
+    check(
+      main.querySelectorAll(selector).length === 2 &&
+        legacy.querySelector("[data-testid] + " + selector) &&
+        row.querySelector('[aria-label="Copy"] + ' + selector),
+      "Toolbar placement"
+    );
+
+    const newTurn = legacy.cloneNode(true);
+    newTurn.querySelector(selector).remove();
+    main.append(newTurn);
+    await Promise.resolve();
+    check(newTurn.querySelectorAll(selector).length === 1, "New reply");
+    newTurn.remove();
+
+    const copy = row.querySelector("button");
+    row.firstElementChild.replaceChildren(
+      copy,
+      row.firstElementChild.lastElementChild
+    );
+    await Promise.resolve();
+    check(row.querySelectorAll(selector).length === 1, "Replaced buttons");
+
+    // Exercise cleanup without requiring a user gesture for native fullscreen.
+    answer.requestFullscreen = () => Promise.reject(new Error("Denied"));
+    row.querySelector(selector).click();
+    await Promise.resolve();
+    delete answer.requestFullscreen;
+    check(
+      answer.matches(":popover-open") && document.activeElement === answer,
+      "In-tab fallback on the correct reply"
+    );
+    feature.onDisable();
+    check(
+      !main.querySelector(
+        selector +
+          ", [popover], .lg-chatgpt-reader, .lg-chatgpt-spacer, .lg-chatgpt-exit"
+      ),
+      "Disable while reading"
+    );
+    feature.onEnable({ document });
+    check(main.querySelectorAll(selector).length === 2, "Re-enable");
+
+    // The latest toolbar is missing, and a hidden
+    // branch follows it. Returning should leave the draft and position alone.
+    const draft = document.querySelector("textarea");
+    draft.focus();
+    row.remove();
+    newTurn.hidden = true;
+    main.append(newTurn);
+    main.scrollTop = 0;
+    check(
+      !shortcut({ shiftKey: false }) &&
+        !shortcut({ metaKey: true }) &&
+        !shortcut({ repeat: true }) &&
+        !shortcut({ isComposing: true }),
+      "Ignore other shortcuts"
+    );
+    answer.requestFullscreen = () => Promise.reject(new Error("Denied"));
+    check(shortcut(), "Shortcut handled");
+    await Promise.resolve();
+    delete answer.requestFullscreen;
+    check(
+      answer.matches(":popover-open") && answer.scrollTop === 0,
+      "Latest answer opened at the top"
+    );
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    check(
+      document.activeElement === draft &&
+        draft.value === "Unsent draft" &&
+        main.scrollTop === 0 &&
+        !main.querySelector(".lg-chatgpt-reader"),
+      "Restore draft focus and scroll position"
+    );
+    newTurn.remove();
+    wrapper.firstElementChild.append(row);
+    feature.onDisable();
+    check(!shortcut(), "Shortcut removed on disable");
+    feature.onEnable({ document });
+    await checkVirtualizedThread();
+    output.value =
+      "Passed. Press Ctrl+Shift+F to open the long answer and Esc to return.";
+  }
+
+  run().catch((error) => (output.value = "Failed " + error.message));
+</script>
