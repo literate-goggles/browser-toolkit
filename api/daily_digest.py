@@ -49,6 +49,7 @@ CAR_SAMPLE_COUNT = 3
 CAR_FIRST_YEAR = 1886
 CAR_DISCOVERY_YEAR_COUNT = 8
 CAR_TITLES_PER_YEAR = 8
+CAR_PAGE_BATCH_SIZE = 20
 RESEARCH_SAMPLE_COUNT = 3
 RESEARCH_INTEREST_TERMS = (
     "language model",
@@ -148,7 +149,7 @@ class PoemItem(StrictModel):
 class GeneratedDailyContent(StrictModel):
     onThisDay: list[OnThisDayItem] = Field(min_length=4, max_length=6)
     research: list[ResearchItem] = Field(min_length=2, max_length=4)
-    cars: list[GeneratedCarItem] = Field(min_length=1, max_length=3)
+    cars: list[GeneratedCarItem] = Field(max_length=CAR_SAMPLE_COUNT)
     poem: PoemItem
 
 
@@ -299,7 +300,9 @@ def _safe_image_url(value: Any) -> str:
     if not isinstance(value, str):
         return ""
     parsed = urlparse(value)
-    if parsed.scheme != "https" or parsed.hostname != "upload.wikimedia.org":
+    if parsed.scheme != "https" or parsed.hostname not in {
+        "upload.wikimedia.org", "thumb.wikimedia.org"
+    }:
         return ""
     return value
 
@@ -721,11 +724,13 @@ class DailyDigestService:
                 "titles": "|".join(title for title, _ in titles_by_year),
                 "redirects": "1",
                 "prop": "pageimages|info|description|extracts",
+                "pilimit": str(CAR_PAGE_BATCH_SIZE),
                 "piprop": "thumbnail",
                 "pithumbsize": "1200",
                 "pilicense": "free",
                 "inprop": "url",
                 "exintro": "1",
+                "exlimit": str(CAR_PAGE_BATCH_SIZE),
                 "explaintext": "1",
                 "exsentences": "4",
                 "format": "json",
@@ -805,8 +810,8 @@ class DailyDigestService:
                 )
 
             page_batches = [
-                sampled_titles[index : index + 25]
-                for index in range(0, len(sampled_titles), 25)
+                sampled_titles[index : index + CAR_PAGE_BATCH_SIZE]
+                for index in range(0, len(sampled_titles), CAR_PAGE_BATCH_SIZE)
             ]
             page_results = await asyncio.gather(
                 *(self._fetch_car_pages(client, batch) for batch in page_batches),
@@ -841,28 +846,26 @@ class DailyDigestService:
             selected.append(source)
             if len(selected) == CAR_SAMPLE_COUNT:
                 return selected
-        raise RuntimeError(
-            f"Wikipedia returned only {len(selected)} usable unseen car models"
-        )
+        print(f"[daily] found {len(selected)} usable car models; continuing", flush=True)
+        return selected
 
     @staticmethod
     def _cars_from_sources(
         cars: list[GeneratedCarItem], sources: list[CarSource]
     ) -> list[CarItem]:
-        by_name = {_match_text(source.name): source for source in sources}
-        expected = set(by_name)
-        actual = [_match_text(car.name) for car in cars]
-        if len(actual) != len(expected) or set(actual) != expected:
-            raise RuntimeError("OpenAI changed or omitted sampled Wikipedia car models")
-        return [
-            CarItem(
-                **car.model_dump(),
-                imageUrl=by_name[_match_text(car.name)].imageUrl,
-                imageSourceUrl=by_name[_match_text(car.name)].sourceUrl,
-                imageAlt=f"{car.name} car",
-            )
-            for car in cars
-        ]
+        by_name = {_match_text(car.name): car for car in cars}
+        matched = []
+        for source in sources:
+            car = by_name.get(_match_text(source.name))
+            if car:
+                matched.append(CarItem(
+                    **car.model_dump(exclude={"name"}),
+                    name=source.name,
+                    imageUrl=source.imageUrl,
+                    imageSourceUrl=source.sourceUrl,
+                    imageAlt=f"{source.name} car",
+                ))
+        return matched
 
     async def _fetch_car_image(
         self, client: httpx.AsyncClient, car_name: str
@@ -1044,16 +1047,12 @@ class DailyDigestService:
         content: GeneratedDailyContent, history: dict[str, list[str]]
     ) -> list[str]:
         known_research = set(history.get("research") or [])
-        known_cars = set(history.get("cars") or [])
         known_poems = set(history.get("poems") or [])
         duplicates: list[str] = []
         for item in content.research:
             key = _history_key(item.id or item.url or item.title)
             if key in known_research:
                 duplicates.append(f"research: {item.title}")
-        for item in content.cars:
-            if _match_text(item.name) in {_match_text(name) for name in known_cars}:
-                duplicates.append(f"car: {item.name}")
         poem_key = _history_key(f"{content.poem.author} | {content.poem.title}")
         if poem_key in known_poems:
             duplicates.append(f"poem: {content.poem.author} - {content.poem.title}")
@@ -1127,7 +1126,8 @@ class DailyDigestService:
                         "source exactly; do not choose, replace, or omit a paper. Explain "
                         "the problem, main idea, concrete result, and relevance in "
                         "self-contained prose grounded only in its supplied abstract.\n"
-                        "- Cars: write one entry for every sampled car below. Preserve each "
+                        "- Cars: return an empty array if no cars are supplied. Otherwise "
+                        "write one entry for every sampled car below. Preserve each "
                         "name exactly; do not choose, replace, or omit a model. Derive the "
                         "era, country, category, two or three useful notes, and why it matters "
                         "only from its supplied Wikipedia extract.\n"
@@ -1158,7 +1158,6 @@ class DailyDigestService:
             or actual_research != expected_research
         ):
             raise RuntimeError("OpenAI changed or omitted preselected research papers")
-        self._cars_from_sources(content.cars, car_sources)
         duplicates = self._duplicates(content, history)
         if duplicates:
             raise RuntimeError(

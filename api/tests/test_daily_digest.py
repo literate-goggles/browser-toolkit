@@ -408,6 +408,29 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
         normalized = _plain_quotes({"text": "\u201cToday\u2019s\u201d"})
         self.assertEqual(normalized["text"], '"Today\'s"')
 
+    async def test_no_eligible_cars_still_publishes_digest(self) -> None:
+        self.service._fetch_car_category_titles = AsyncMock(return_value=[])
+        self.service._sample_car_sources = DailyDigestService._sample_car_sources.__get__(
+            self.service
+        )
+        self.generator.return_value = {**generated_content(), "cars": []}
+        response = await self.service.get()
+        self.assertFalse(response.stale)
+        self.assertEqual(response.digest.cars, [])
+        self.assertEqual(self.service._load_state()["history"]["cars"], [])
+        self.generator.assert_awaited_once()
+
+    def test_accepts_wikimedia_thumbnail_host_for_sampled_cars(self) -> None:
+        page = {
+            "title": "Citroën DS",
+            "extract": sampled_car_sources()[0].extract,
+            "thumbnail": {"source": "https://thumb.wikimedia.org/example.jpg"},
+        }
+        source = self.service._car_source_from_page(page, 1955)
+        self.assertEqual(source.imageUrl, page["thumbnail"]["source"])
+        page["thumbnail"]["source"] = "https://thumb.wikimedia.org.example.com/car.jpg"
+        self.assertIsNone(self.service._car_source_from_page(page, 1955))
+
     async def test_fetches_a_free_wikipedia_car_image(self) -> None:
         client = AsyncMock()
         client.get.return_value = httpx.Response(

@@ -360,6 +360,7 @@ export default function DailyDashboard() {
 
           <DailyMathPractice />
 
+          {digest.cars.length > 0 && (
           <section className="daily-section" aria-labelledby="cars-heading">
             <SectionHeading
               eyebrow="Automotive notebook"
@@ -410,6 +411,7 @@ export default function DailyDashboard() {
               ))}
             </div>
           </section>
+          )}
 
           <section
             className="daily-section daily-poetry-section"
