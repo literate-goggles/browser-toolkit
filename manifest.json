@@ -3,8 +3,25 @@
   "name": "LiterateGoggles",
   "version": "1.0.0",
   "description": "A flexible toolkit for tailoring the way websites look and behave",
-  "permissions": ["storage", "scripting", "declarativeContent", "tabs", "alarms", "notifications"],
+  "permissions": [
+    "storage",
+    "scripting",
+    "declarativeContent",
+    "tabs",
+    "alarms",
+    "notifications",
+    "declarativeNetRequest"
+  ],
   "host_permissions": ["<all_urls>"],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "block_twitch_kick",
+        "enabled": true,
+        "path": "rules/block-twitch-kick.json"
+      }
+    ]
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {

@@ -283,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     stateIcon.alt = isEnabled ? "Extension active" : "Extension paused";
     globalStatus.textContent = isEnabled
       ? "Active on supported pages"
-      : "Temporarily paused";
+      : "Tweaks paused. Site blocks stay active.";
     document.body.dataset.extensionState = isEnabled ? "enabled" : "disabled";
   }
 

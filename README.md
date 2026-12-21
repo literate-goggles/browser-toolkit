@@ -61,10 +61,11 @@ See [api/README.md](./api/README.md) for local and production setup.
 
 - Read a single ChatGPT answer in fullscreen, including its original equations, tables and code.
 - Close the Alice AI sidebar when `mail.yandex.ru` opens. You can reopen it later in the same tab.
+- Block Twitch and Kick pages and embedded players on `twitch.tv`, `kick.com` and their subdomains, even when the toolkit is paused.
 - Strip rank/file coordinate overlays from Aimchess chessboards when you'd rather rely on intuition.
 - Hide LeetCode problem difficulty labels until you want to see them.
 - Block Chess.com with a full-screen reminder once you've already played more than three games in a day.
-- Keep a global on/off switch so you can pause every tweak with a single click.
+- Pause optional tweaks with the global switch.
 - Offer a simple registry (`src/js/features.js`) where new ideas can be added without touching the rest of the codebase.
 
 ## Install from source
@@ -103,7 +104,7 @@ After updating an existing install, reload LiterateGoggles at `chrome://extensio
 3. Update `src/css` or `src/js` to include any styles or scripts your feature needs.
 4. Run `npm run build` (or `npm run watch`) and reload the unpacked extension.
 
-Features without a `storageKey` follow the global switch and have no popup entry.
+Features without a `storageKey` follow the global switch and have no popup entry. The always-on Twitch and Kick block uses the static Chrome rules in `public/rules/`.
 
 ## License
 
