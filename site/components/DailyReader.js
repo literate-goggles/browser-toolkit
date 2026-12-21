@@ -3,21 +3,52 @@
 import { useEffect, useRef, useState } from "react";
 
 const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .daily-car-card";
+const bookmarkKey = "daily-reader:bookmark";
+const mobileReader = "(max-width: 760px)";
+
+function readBookmark() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(bookmarkKey));
+    if (saved?.day === new Date().toDateString()) return saved.page;
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  return null;
+}
 
 export default function DailyReader({ children }) {
   const content = useRef(null);
   const gesture = useRef(null);
-  const activeElement = useRef(null);
   const [pages, setPages] = useState([]);
-  const [page, setPage] = useState(0);
+  const [pageKey, setPageKey] = useState(null);
   const [controls, setControls] = useState(false);
 
   useEffect(() => {
     const root = content.current;
+    const mobile = window.matchMedia(mobileReader);
+    let day = new Date().toDateString();
+    function restore() {
+      if (!mobile.matches || document.hidden) return;
+      const today = new Date().toDateString();
+      if (today !== day) {
+        root.scrollTop = 0;
+        setControls(false);
+        day = today;
+      }
+      setPageKey(readBookmark());
+    }
+    restore();
+    mobile.addEventListener("change", restore);
+    document.addEventListener("visibilitychange", restore);
+    window.addEventListener("pageshow", restore);
+
     function collect() {
       const next = [...root.children].flatMap((section) => {
         const items = [...section.querySelectorAll(cards)];
-        return (items.length ? items : [section]).map((element) => ({
+        const sectionKey = section.getAttribute("aria-labelledby") || section.classList[0];
+        return (items.length ? items : [section]).map((element, position) => ({
+          key: element.id || `${sectionKey}:${position}`,
+          sectionKey,
           section,
           element,
           label: element.dataset.readerLabel ||
@@ -25,20 +56,26 @@ export default function DailyReader({ children }) {
             section.querySelector("h2")?.textContent || "Daily brief",
         }));
       });
-      const retained = next.findIndex(({ element }) => element === activeElement.current);
-      if (retained >= 0) setPage(retained);
       setPages(next);
     }
     collect();
     const observer = new MutationObserver(collect);
     observer.observe(root, { subtree: true, childList: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener("change", restore);
+      document.removeEventListener("visibilitychange", restore);
+      window.removeEventListener("pageshow", restore);
+    };
   }, []);
 
-  const index = Math.min(page, Math.max(0, pages.length - 1));
+  // Keep the requested page while its section is still loading.
+  const requested = pages.findIndex((item) => item.key === pageKey);
+  const index = requested >= 0
+    ? requested
+    : Math.max(0, pages.findIndex((item) => `${item.sectionKey}:0` === pageKey));
   const active = pages[index];
   useEffect(() => {
-    activeElement.current = active?.element;
     for (const { section, element } of pages) {
       section.dataset.readerSection = section === active?.section ? "current" : "hidden";
       if (element !== section) {
@@ -54,7 +91,17 @@ export default function DailyReader({ children }) {
   }, [pages, active]);
 
   function go(next) {
-    setPage(Math.max(0, Math.min(next, pages.length - 1)));
+    if (!window.matchMedia(mobileReader).matches || !pages[next]) return;
+    const key = pages[next].key;
+    setPageKey(key);
+    try {
+      localStorage.setItem(bookmarkKey, JSON.stringify({
+        day: new Date().toDateString(),
+        page: key,
+      }));
+    } catch {
+      // Page turns still work without persistent storage.
+    }
     content.current.scrollTop = 0;
   }
 
