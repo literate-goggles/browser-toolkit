@@ -2,40 +2,90 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { levels } from "@/app/vocab/phrasebook/phrases";
+import { speakText } from "@/lib/speech";
 import DailyChessDrills from "./DailyChessDrills";
 import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
 import DailyTimers from "./DailyTimers";
 import DailyReader from "./DailyReader";
 
+const phraseDeck = levels.flatMap(({ level, topics }) =>
+  topics.flatMap(({ phrases }) =>
+    phrases
+      .filter(([text]) => /\s+\p{L}/u.test(text))
+      .map(([word, correct]) => ({ word, correct, level }))
+  )
+);
+
+function dailyFive(items, day) {
+  if (day === null || !items.length) return [];
+  return Array.from({ length: 5 }, (_, i) => items[(day * 5 + i) % items.length]);
+}
+
 function DailyFrench() {
-  const [words, setWords] = useState([]);
+  const [deck, setDeck] = useState([]);
+  const [day, setDay] = useState(null);
+  const [canListen, setCanListen] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    function updateDay() {
+      setDay(Math.floor(Date.now() / 86400000));
+    }
+    updateDay();
+    const interval = window.setInterval(updateDay, 60000);
+    document.addEventListener("visibilitychange", updateDay);
+    setCanListen("speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
     const controller = new AbortController();
     fetch("/vocab/vocab-fr-basic.json", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Deck unavailable");
         return response.json();
       })
-      .then(({ items }) => {
-        const day = Math.floor(Date.now() / 86400000);
-        const offset = (day * 5) % items.length;
-        setWords(Array.from({ length: 5 }, (_, i) => items[(offset + i) % items.length]));
-      })
+      .then(({ items }) => setDeck(items))
       .catch((error) => { if (error.name !== "AbortError") setFailed(true); });
-    return () => controller.abort();
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", updateDay);
+      controller.abort();
+    };
   }, []);
 
   return (
-    <section className="daily-section daily-french" aria-labelledby="practice-heading">
-      <SectionHeading eyebrow="Daily vocabulary" title="French A1" headingId="practice-heading" />
-      {words.length === 0 && <p role="status">{failed ? "Vocabulary unavailable." : "Loading today's words…"}</p>}
+    <>
+      <FrenchCards items={dailyFive(deck, day)} failed={failed} />
+      <FrenchCards items={dailyFive(phraseDeck, day)} phrases canListen={canListen} />
+    </>
+  );
+}
+
+function FrenchCards({ items, phrases, canListen, failed }) {
+  const headingId = phrases ? "phrases-heading" : "practice-heading";
+  const label = phrases ? "Phrase" : "Word";
+  return (
+    <section className="daily-section daily-french" aria-labelledby={headingId}>
+      <SectionHeading
+        eyebrow={phrases ? "Daily phrases" : "Daily vocabulary"}
+        title={phrases ? "French A0–A2" : "French A1"}
+        headingId={headingId}
+      />
+      {!phrases && items.length === 0 && <p role="status">{failed ? "Vocabulary unavailable." : "Loading today's words…"}</p>}
       <div className="daily-french-deck">
-      {words.map((item, index) => (
+      {items.map((item, index) => (
         <article className="daily-french-card" key={item.word}>
-          <span className="daily-french-position">Word {index + 1} of {words.length}</span>
+          <span className="daily-french-position">
+            {label} {index + 1} of {items.length}{item.level && ` · ${item.level}`}
+          </span>
           <h3 lang="fr">{item.word}</h3>
+          {canListen && (
+            <button
+              type="button"
+              className="daily-french-listen"
+              onClick={() => speakText(item.word, { speechLang: "fr-FR", speechRate: 0.85 })}
+            >
+              Listen
+            </button>
+          )}
           {item.pronunciation && <p className="daily-french-pronunciation">{item.pronunciation}</p>}
           <details>
             <summary><span className="french-reveal">Show translation</span><span className="french-hide">Hide translation</span></summary>
@@ -46,8 +96,9 @@ function DailyFrench() {
       ))}
       </div>
       <div className="daily-french-links">
-        <Link className="daily-french-link" href="/vocab/">Open the vocabulary quiz <span aria-hidden="true">→</span></Link>
-        <Link className="daily-french-link" href="/vocab/phrasebook/">A0–A2 phrasebook <span aria-hidden="true">→</span></Link>
+        <Link className="daily-french-link" href={phrases ? "/vocab/phrasebook/" : "/vocab/"}>
+          {phrases ? "Open the phrasebook" : "Open the vocabulary quiz"} <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   );

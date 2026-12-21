@@ -2108,6 +2108,23 @@ button {
   margin-top: 20px;
 }
 
+.daily-french-listen {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #244b48;
+  color: #fffef9;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.daily-french[aria-labelledby="phrases-heading"] .daily-french-deck {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+
 .daily-french-card summary {
   padding: 11px 12px;
   min-height: 44px;
