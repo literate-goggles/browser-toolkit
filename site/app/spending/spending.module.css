@@ -1,0 +1,36 @@
+.page {
+  min-height: 100dvh;
+  background: #f3efe6;
+  color: #193938;
+  font-variant-numeric: tabular-nums;
+}
+.wrap { width: min(940px, 100%); margin: auto; padding: 22px clamp(14px, 4vw, 36px) 48px; }
+.page h1, .page h2, .hero strong { font: 400 26px/1.15 Georgia, serif; }
+.page h1 { margin: 20px 0; font-size: clamp(40px, 6vw, 60px); letter-spacing: -.04em; }
+.page h2 { font-size: 23px; }
+.page a, .page button { font-weight: 650; color: #984832; font-size: 14px; cursor: pointer; }
+.page button { background: transparent; padding: 8px; border: 0; min-height: 40px; }
+.page button:disabled { opacity: .35; cursor: default; }
+.page select { background: #f3efe6; border: 1px solid #deddd3; border-radius: 9px; padding: 10px 6px; color: inherit; font-size: 16px; }
+.heading, .controls, .hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.controls { margin-bottom: 8px; border-top: 1px solid #d5d5c9; padding-top: 10px; }
+.controls button { font-size: 22px; min-width: 44px; }
+.hero { background: #163a37; color: #fffaf0; padding: clamp(15px,3vw,30px); border-radius: 18px; flex-wrap: wrap; }
+.hero strong { display: block; font-size: clamp(23px, 5vw, 42px); margin-top: 5px; }
+.hero small { color: #d7dcd1; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 750; }
+.card { min-width: 0; border: 1px solid #deddd3; border-radius: 16px; background: #fcfaf5; padding: clamp(16px,3vw,24px); margin-top: 14px; }
+.page p, .page footer { margin-top: 12px; color: #536662; font-size: 13px; line-height: 1.6; }
+.page footer { margin-top: 22px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr)); gap: 0 14px; align-items: start; }
+.item summary { display: grid; grid-template-columns: 1fr auto; gap: 7px; padding: 15px 0 5px; cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.item summary::-webkit-details-marker { display: none; }
+.item summary span::before { content: "+"; color: #984832; display: inline-block; width: 14px; }
+.item[open] summary span::before { content: "−"; }
+.item p { margin: 4px 0 0 14px; }
+.track { grid-column: 1 / -1; height: 5px; background: #e6e8df; border-radius: 6px; }
+.track div { height: 100%; background: #36756a; border-radius: inherit; }
+.chart { display: flex; height: 110px; margin: 18px 0 28px; }
+.chart button { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 1px; min-width: 0; }
+.chart span { width: 100%; background: #36756a; border-radius: 3px 3px 0 0; }
+.chart small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 3px; font-size: 11px; font-weight: 500; color: #526461; }
+.chart button[aria-pressed=true] span, .chart button:enabled:hover span { background: #ba5739; }

@@ -134,6 +134,7 @@ export default function DailyReader({ children }) {
       <nav className="daily-reader-controls" aria-label="Reading controls" data-open={controls}>
         <div className="daily-reader-controls-heading">
           <span aria-live="polite">Page {pages.length ? index + 1 : 0} of {pages.length}</span>
+          <a href="/spending/">AI spending</a>
           <button type="button" aria-label="Hide reading controls" onClick={() => setControls(false)}>×</button>
         </div>
         <div className="daily-reader-progress" aria-hidden="true">

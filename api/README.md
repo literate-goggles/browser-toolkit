@@ -15,6 +15,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `GET`    | `/api/health`                                          | Service and provider-key readiness                                       |
 | `GET`    | `/api/daily`                                           | Return today's cached digest, generating it when stale                   |
 | `GET`    | `/api/daily/math`                                      | Return 27 daily source-grounded problems and solutions                   |
+| `GET`    | `/api/daily/spending?month=YYYY-MM`                      | Show daily model and feature totals for a month (default current)         |
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
 | `GET`    | `/api/daily/chess`                                     | Return five repertoire-matched game positions and five theory positions  |
 | `GET`    | `/api/daily/opening-names`                             | Sample a named Lichess opening position and optional book continuation   |
@@ -93,6 +94,16 @@ pool. GPT-5.6 Terra then adds an opposite-language translation, a concise
 meaning, and a careful origin or usage note. Source wording and identifiers
 remain server-controlled, so the model cannot replace the sampled proverb.
 Selection history is stored alongside the digest in `api/daily.json`.
+
+The private spending page uses `api/spending.sqlite3`. Each metered response
+records a deduplication ID, local date, model, feature, token counts, Batch flag
+and estimated USD in billionths of a dollar. Prices in `api/spending.py` come
+from the [OpenAI model pages](https://developers.openai.com/api/docs/models).
+Update those rates for future calls when prices change. Reasoning is included
+in output, and cached reads, cache writes and speech use separate rates.
+Unknown prices or missing usage are flagged. Estimates exclude credits,
+historical calls before tracking began, other apps sharing a key and requests
+whose responses never reached the app. No billing credentials are needed.
 
 The math studio reads the nine-subject catalog in `api/math_sources.json`.
 Complete author-hosted books and readers are downloaded and converted into

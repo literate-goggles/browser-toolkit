@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 
 import httpx
 from dotenv import dotenv_values, load_dotenv
-from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi import FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import (
     BaseModel,
@@ -39,6 +39,7 @@ from pydantic import (
 try:
     from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from .openai_batch import OpenAIBatch
+    from .spending import Spending
     from .chess_drills import ChessDrillResponse, ChessDrillService
     from .chess_opening_names import (
         ChessOpeningNamesService,
@@ -79,6 +80,7 @@ try:
 except ImportError:
     from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from openai_batch import OpenAIBatch
+    from spending import Spending
     from chess_drills import ChessDrillResponse, ChessDrillService
     from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse
     from concept_memory import (
@@ -193,6 +195,7 @@ MATH_RESOURCES_DIR = Path(
     )
 ).expanduser()
 DAILY_TIMEZONE = _configuration("DAILY_TIMEZONE", "UTC")
+spending = Spending(timezone=DAILY_TIMEZONE)
 CHESS_COM_USERNAME = _configuration(
     "CHESS_COM_USERNAME",
     "unlimited_bezdarnost",
@@ -946,7 +949,10 @@ async def _openai_british_speech(topic: SpeakingTopic) -> tuple[bytes, str]:
     api_key = _require_provider_key(OPENAI_API_KEY, "OpenAI")
     voice = secrets.choice(VOICES)
     try:
-        audio = await synthesize_wav(_topic_speech_text(topic), api_key, voice, OPENAI_TTS_MODEL)
+        audio = await synthesize_wav(
+            _topic_speech_text(topic), api_key, voice, OPENAI_TTS_MODEL,
+            on_response=lambda body: spending.record(OPENAI_TTS_MODEL, "ielts_speaking_voice", body),
+        )
     except TimeoutError as exc:
         raise HTTPException(status_code=504, detail="OpenAI speech timed out") from exc
     except Exception as exc:
@@ -1038,6 +1044,7 @@ async def _openai_json(
         )
     try:
         body = response.json()
+        spending.record(payload["model"], schema_name, body)
         if body.get("status") == "incomplete":
             reason = (body.get("incomplete_details") or {}).get("reason", "unknown")
             raise ValueError(f"response was incomplete: {reason}")
@@ -1059,7 +1066,7 @@ daily_math_service = DailyMathService(
     manifest_file=MATH_SOURCES_FILE,
     resources_dir=MATH_RESOURCES_DIR,
     timezone_name=DAILY_TIMEZONE,
-    batch=OpenAIBatch(OPENAI_API_KEY, OPENAI_MATH_MODEL),
+    batch=OpenAIBatch(OPENAI_API_KEY, OPENAI_MATH_MODEL, spending.record),
 )
 chess_drill_service = ChessDrillService(
     data_file=CHESS_DRILLS_DATA_FILE,
@@ -1116,7 +1123,10 @@ async def _openai_transcribe(
             status_code=502, detail=_upstream_detail(response, "OpenAI transcription")
         )
     try:
-        transcript = str(response.json().get("text") or "").strip()
+        body = response.json()
+        spending.record(OPENAI_TRANSCRIPTION_MODEL, "ielts_transcription", body,
+                        event_id=response.headers.get("x-request-id"))
+        transcript = str(body.get("text") or "").strip()
     except (ValueError, AttributeError) as exc:
         raise HTTPException(
             status_code=502, detail="OpenAI transcription returned an invalid response"
@@ -1246,6 +1256,7 @@ async def _openai_audio_assessment(
             )
         try:
             body = response.json()
+            spending.record(OPENAI_AUDIO_MODEL, "ielts_delivery", body)
             content = body["choices"][0]["message"]["content"]
             return AudioDeliveryAssessment.model_validate(
                 _parse_json_content(content)
@@ -1611,6 +1622,15 @@ async def health() -> dict[str, Any]:
             "openai": bool(OPENAI_API_KEY),
         },
     }
+
+
+@app.get("/api/daily/spending")
+def get_spending(
+    response: Response,
+    month: str | None = Query(None, pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$"),
+) -> dict[str, Any]:
+    _no_store(response)
+    return spending.report(month)
 
 
 @app.get("/api/daily", response_model=DailyResponse)

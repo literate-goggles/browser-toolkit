@@ -1,15 +1,17 @@
 """OpenAI Batch transport. Each custom_id identifies one math subject."""
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 import httpx
 
 
 class OpenAIBatch:
-    def __init__(self, api_key: str, model: str):
+    def __init__(self, api_key: str, model: str, record: Callable | None = None):
         self.api_key = api_key
         self.model = model
+        self.record = record
 
     def _client(self) -> httpx.AsyncClient:
         if not self.api_key:
@@ -89,6 +91,14 @@ class OpenAIBatch:
                     if response.get("status_code") != 200:
                         continue
                     body = response["body"]
+                    if self.record:
+                        self.record(
+                            self.model,
+                            f"math/{row['custom_id']}",
+                            body,
+                            event_id=f"{job_id}/{row['custom_id']}",
+                            batch=True,
+                        )
                     usage = body.get("usage") or {}
                     print(
                         f"[daily-math] {job_id} {row['custom_id']} "

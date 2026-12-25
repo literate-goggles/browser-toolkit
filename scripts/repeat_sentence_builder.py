@@ -41,6 +41,9 @@ DEFAULT_LLM = "gpt-5.6-terra"
 
 sys.path.insert(0, str(ROOT))
 from api.openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
+from api.spending import Spending
+
+spending = Spending(timezone=os.getenv("DAILY_TIMEZONE") or "UTC")
 
 VOICE_ROTATION = [
     (voice, voice.title(), accent)
@@ -106,6 +109,7 @@ def openai_json(messages: list[dict], api_key: str, model: str) -> dict:
     if resp.status_code != 200:
         raise RuntimeError(f"OpenAI error {resp.status_code}: {resp.text[:500]}")
     payload = resp.json()
+    spending.record(model, "repeat_sentence", payload)
     return _extract_json(_response_text(payload))
 
 
@@ -284,7 +288,10 @@ def synth_items(
         )
         try:
             audio = asyncio.run(
-                synthesize_wav(sentence, openai_key, voice_id, tts_model, accent)
+                synthesize_wav(
+                    sentence, openai_key, voice_id, tts_model, accent,
+                    on_response=lambda body: spending.record(tts_model, "repeat_sentence_voice", body),
+                )
             )
         except Exception as exc:
             print(f"      TTS failed for {slug}: {exc}", file=sys.stderr)

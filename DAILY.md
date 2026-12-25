@@ -118,6 +118,11 @@ Select work relevant to NLP, generative models, and image generation. Summarise
 the problem, the main idea, important results, and why the work matters. Avoid
 repeating previously covered research.
 
+## AI spending
+
+Track Daily's estimated OpenAI costs by day, month, model and feature, including
+Batch discounts and speech. Keep token counts, never prompts or recordings.
+
 ## Math and ML problem studio
 
 Prepare three source-based problems every day for each scheduled subject:

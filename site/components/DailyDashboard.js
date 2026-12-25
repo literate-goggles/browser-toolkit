@@ -240,6 +240,7 @@ export default function DailyDashboard() {
                 {payload.stale ? " (saved edition)" : ""}
               </span>
             )}
+            <a href="/spending/" className="daily-sign-out">AI spending</a>
             <a href="/auth/logout" className="daily-sign-out">
               Sign out
             </a>

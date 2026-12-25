@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import wave
+from collections.abc import Callable
 from urllib.parse import urlencode
 
 from websockets.asyncio.client import connect
@@ -20,6 +21,8 @@ async def synthesize_wav(
     voice: str,
     model: str = DEFAULT_TTS_MODEL,
     accent: str = "british",
+    *,
+    on_response: Callable[[dict], None] | None = None,
 ) -> bytes:
     request = {
         "type": "response.create",
@@ -68,6 +71,8 @@ async def synthesize_wav(
                         f"OpenAI speech failed: {event['error'].get('code')}"
                     )
                 elif event["type"] == "response.done":
+                    if on_response:
+                        on_response(event["response"])
                     if (
                         event["response"]["status"] != "completed"
                         or not audio

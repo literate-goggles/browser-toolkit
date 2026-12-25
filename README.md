@@ -12,6 +12,8 @@ secure `HttpOnly` cookies.
 
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 
+- [AI spending](https://daily.chebakov.me/spending/) by day, model, and feature,
+  available in the header and mobile reader controls;
 - direct access to English vocabulary and a 1,000-word French A1 quiz on
   `daily.chebakov.me`, plus speaking and writing practice hosted exclusively on
   `sandbox.chebakov.me`, with audio-only speaking prompts read by random

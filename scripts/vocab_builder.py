@@ -33,6 +33,10 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
+sys.path.insert(0, str(ROOT))
+from api.spending import Spending
+
+spending = Spending(timezone=os.getenv("DAILY_TIMEZONE") or "UTC")
 
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 DEFAULT_MODEL = "gpt-5.6-terra"
@@ -367,6 +371,7 @@ def call_openai(messages: list[dict], api_key: str, model: str) -> dict:
     if resp.status_code != 200:
         raise RuntimeError(f"OpenAI error {resp.status_code}: {resp.text[:500]}")
     payload = resp.json()
+    spending.record(model, "vocabulary", payload)
     return _extract_json(_response_text(payload))
 
 

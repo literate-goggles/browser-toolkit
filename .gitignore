@@ -34,6 +34,7 @@ api/concept_memory.sqlite3-wal
 api/ielts_writing.sqlite3
 api/ielts_writing.sqlite3-shm
 api/ielts_writing.sqlite3-wal
+api/spending.sqlite3*
 api/resources/math_sources/*
 !api/resources/math_sources/.gitkeep
 
