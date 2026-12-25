@@ -1,12 +1,11 @@
 """Local exercise library. Only reviewed, self-contained book problems enter the pool."""
 
-import itertools
 import json
 import random
 import re
 import sqlite3
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
@@ -139,85 +138,74 @@ class Catalog:
                 )
             }
 
-    def choose(self, source, day, saved):
-        """Draw from the least-completed tier, then balance level, topics and chapters."""
-        sid = source["id"]
-        rng = random.Random(day.isoformat() + ":" + sid)
-        slots = [level for level in LEVELS if level not in saved]
-        multi = source.get("problemSourcePolicy") == "one_problem_per_source"
-        books = list(ANALYSIS) if multi else []
-        for problem in saved.values():
-            if multi:
-                origin = problem.book or ANALYSIS[LEVELS.index(problem.difficulty)]
-                if origin in books:
-                    books.remove(origin)
-        with closing(self.connect()) as db:
-            rows = [
-                dict(r)
-                for r in db.execute(
-                    "SELECT * FROM exercise WHERE subject=? AND quarantine=0 ORDER BY id",
-                    (sid,),
-                )
-            ]
-        counts = Counter()
+    def draw(self, subjects, day, saved, limit):
+        """Fill open pages without repeating any completed catalog exercise."""
+        rng = random.Random(day.isoformat())
+        held = {p.exerciseId for _, p in saved}
+        loads = Counter(sid for sid, _ in saved)
+        books = Counter(p.book for _, p in saved)
+        topics = Counter()
+        chapters = Counter()
+        pool = defaultdict(list)
         recent = set()
-        held = {p.exerciseId for p in saved.values()}
-        for r in rows:
-            counts[r["topic"].casefold()] += r["done"]
-            if r["last_day"] and r["last_day"] >= (day - timedelta(days=7)).isoformat():
-                recent.add(r["chapter"])
-        eligible = [
-            r
-            for r in rows
-            if r["id"] not in held
-            and (not r["postpone"] or r["postpone"] <= day.isoformat())
-        ]
-        distances = {
-            "warm-up": lambda n: max(0, n - 2),
-            "core": lambda n: abs(n - 3),
-            "stretch": lambda n: max(0, 4 - n),
-        }
-
-        def score(row, slot, others):
-            return (
-                3 * distances[slot](row["level"])
-                + 4 * any(r["chapter"] == row["chapter"] for r in others)
-                + 4
-                * any(r["topic"].casefold() == row["topic"].casefold() for r in others)
-                + any(r["kind"] == row["kind"] for r in others)
-                + (row["chapter"] in recent)
-                + min(counts[row["topic"].casefold()], 5)
-            )
-
-        best = None
-        choices = {}
-        for order in itertools.permutations(books) if multi else [[None] * len(slots)]:
-            selected = {}
-            others = [r for r in rows if r["id"] in held]
-            pool = eligible.copy()
-            penalty = 0
-            for slot, book in zip(slots, order):
-                candidates = [r for r in pool if not book or r["book"] == book]
-                if not candidates:
+        practiced = Counter()
+        with closing(self.connect()) as db:
+            for r in db.execute("""SELECT e.*,r.illustration FROM exercise e
+                LEFT JOIN recovery r ON r.id=e.id WHERE quarantine=0 ORDER BY e.id"""):
+                sid = r["subject"]
+                if sid not in subjects:
                     continue
-                minimum = min(r["done"] for r in candidates)
-                candidates = [r for r in candidates if r["done"] == minimum]
-                # Never call a hard task a warm-up while an equally fresh easy one exists.
-                closest = min(distances[slot](r["level"]) for r in candidates)
-                candidates = [
-                    r for r in candidates if distances[slot](r["level"]) == closest
-                ]
-                weights = [
-                    1 / (1 + score(r, slot, others) - 3 * closest) ** 3
-                    for r in candidates
-                ]
-                pick = rng.choices(candidates, weights=weights)[0]
-                penalty += score(pick, slot, others)
-                selected[slot] = pick
-                others.append(pick)
-                pool.remove(pick)
-            rank = (-len(selected), penalty)
-            if best is None or rank < best:
-                best = rank
-                choices = selected
-        return choices
+                topic = r["topic"].casefold()
+                chapter = (r["book"], r["chapter"])
+                if r["id"] in held:
+                    topics[topic] += 1
+                    chapters[chapter] += 1
+                elif r["done"]:
+                    practiced[topic] += 1
+                    if (
+                        r["last_day"]
+                        and r["last_day"] >= (day - timedelta(days=7)).isoformat()
+                    ):
+                        recent.add(chapter)
+                elif not r["postpone"] or r["postpone"] <= day.isoformat():
+                    pool[sid].append(dict(r))
+        new = []
+        while pool and len(saved) + len(new) < limit:
+            # Give each subject a turn, then distribute extra slots by remaining
+            # inventory. A large collection can also fill the entire last day.
+            least = min(loads[s] for s in pool)
+            options = [s for s in pool if loads[s] == least or least >= 2]
+            sid = rng.choices(
+                options, weights=[len(pool[s]) / (1 + loads[s]) for s in options]
+            )[0]
+            candidates = pool[sid]
+            target = (2, 3, 4)[loads[sid] % 3]
+
+            def weight(r, goal=target):
+                chapter = (r["book"], r["chapter"])
+                topic = r["topic"].casefold()
+                distance = abs(max(2, min(r["level"], 4)) - goal)
+                return (
+                    1
+                    / (
+                        1
+                        + 4 * distance
+                        + books[r["book"]]
+                        + 3 * topics[topic]
+                        + 2 * chapters[chapter]
+                        + (chapter in recent)
+                        + min(practiced[topic], 4)
+                    )
+                    ** 3
+                )
+
+            row = rng.choices(candidates, weights=[weight(r) for r in candidates])[0]
+            candidates.remove(row)
+            if not candidates:
+                del pool[sid]
+            new.append(row)
+            loads[sid] += 1
+            books[row["book"]] += 1
+            topics[row["topic"].casefold()] += 1
+            chapters[row["book"], row["chapter"]] += 1
+        return new

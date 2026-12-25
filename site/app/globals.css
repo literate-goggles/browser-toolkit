@@ -2194,8 +2194,7 @@ button {
 }
 
 @media (min-width: 761px) {
-  .math-subject-panel[data-active="false"],
-  .math-reader-subject-title {
+  .math-subject-panel[data-active="false"] {
     display: none;
   }
 }
@@ -2230,10 +2229,7 @@ button {
   .daily-reader .daily-research-index,
   .daily-reader .daily-saying-number,
   .daily-reader .daily-car-number,
-  .daily-reader .math-problem-number,
-  .daily-reader .math-subject-tabs,
-  .daily-reader .math-subject-header,
-  .daily-reader .math-source-note {
+  .daily-reader .math-subject-tabs {
     display: none;
   }
 
@@ -2252,10 +2248,8 @@ button {
     box-shadow: none;
   }
 
-  .math-reader-subject-title {
-    margin-bottom: 12px;
-    color: #172d2d;
-    font: 400 22px/1.2 Georgia, "Times New Roman", serif;
+  .daily-reader .math-problem-card {
+    padding: 0;
   }
 
   .daily-reader-controls[data-open="true"] {
@@ -3515,9 +3509,8 @@ button {
 }
 
 .math-subject-tabs {
-  width: calc(100% + 60px);
-  margin: 0 -30px;
-  padding: 2px 30px 14px;
+  flex-wrap: wrap;
+  padding: 2px 0 14px;
   overflow-x: auto;
   scrollbar-width: thin;
   display: flex;
@@ -3551,13 +3544,13 @@ button {
   font-style: italic;
 }
 
-.math-subject-tabs button[aria-selected="true"] {
+.math-subject-tabs button[aria-current="page"] {
   border-color: #1d4845;
   color: #f6f4ec;
   background: #1d4845;
 }
 
-.math-subject-tabs button[aria-selected="true"] > span {
+.math-subject-tabs button[aria-current="page"] > span {
   color: #efa27f;
 }
 
@@ -3575,84 +3568,50 @@ button {
   background: #fbfaf5;
 }
 
-.math-subject-header {
-  padding: 22px 24px 17px;
-  color: #edf2ee;
-  background: #173938;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.math-subject-header > div:first-child > span {
-  color: #e89a78;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-
-.math-subject-header h3 {
-  margin-top: 7px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(22px, 4vw, 31px);
-  font-weight: 400;
-  line-height: 1.1;
-}
-
-.math-subject-header p {
-  margin-top: 5px;
-  color: rgba(237, 242, 238, 0.64);
+.practice-page-label {
+  color: #935337;
   font-size: 11px;
-}
-
-.math-source-status {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.math-source-status > span {
-  padding: 5px 8px;
-  border: 1px solid rgba(237, 242, 238, 0.2);
-  border-radius: 999px;
-  color: rgba(237, 242, 238, 0.68);
-  font-size: 9px;
   font-weight: 750;
-  letter-spacing: 0.06em;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
-.math-source-status > span[data-cached="true"] {
-  border-color: rgba(142, 211, 170, 0.4);
-  color: #bce1c7;
+.math-illustration {
+  display: block;
+  margin: 18px auto 0;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
 }
 
-.math-source-status a {
-  color: #f0a686;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.math-progress-summary {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 36px 12px;
 }
 
-.math-source-note {
-  padding: 11px 24px;
-  border-bottom: 1px solid #e2e2da;
-  color: #6a7470;
-  background: #f1eee5;
-  font-size: 10px;
-  line-height: 1.5;
+.math-progress-summary h3 {
+  font: 400 28px/1.2 Georgia, serif;
+  color: #173938;
+  margin: 28px 0 10px;
 }
 
-.math-problem-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.math-progress-summary progress {
+  display: block;
+  width: 100%;
+  accent-color: #27645c;
+  height: 16px;
+}
+
+.math-progress-summary p {
+  margin-top: 10px;
+  color: #526461;
+  line-height: 1.6;
 }
 
 .math-problem-card {
+  max-width: 840px;
+  margin: 0 auto;
   min-width: 0;
   padding: 23px;
   display: flex;
@@ -5090,23 +5049,6 @@ button {
     margin: 0 -21px;
     padding-right: 21px;
     padding-left: 21px;
-  }
-
-  .math-subject-header {
-    padding: 20px;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .math-source-status {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .math-source-note {
-    padding-right: 20px;
-    padding-left: 20px;
   }
 
   .math-problem-card {

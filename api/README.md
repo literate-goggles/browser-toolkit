@@ -14,7 +14,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `GET`    | `/auth/logout`                                         | Clear the shared daily/sandbox session                                   |
 | `GET`    | `/api/health`                                          | Service and provider-key readiness                                       |
 | `GET`    | `/api/daily`                                           | Return today's cached digest, generating it when stale                   |
-| `GET`    | `/api/daily/math`                                      | Return up to 27 exercises, solutions and catalog progress                   |
+| `GET`    | `/api/daily/math`                                      | Return up to 20 exercises, solutions and catalog progress                   |
 | `GET`    | `/api/daily/spending?month=YYYY-MM`                      | Show daily model and feature totals for a month (default current)         |
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
 | `POST`   | `/api/daily/math/problems/{problemId}/{skip or broken}` | Defer for 14 days or quarantine a card, without completing it            |
@@ -173,18 +173,19 @@ rejection reasons; subsequent runs skip both. Ambiguous problems are
 excluded; local checks filter duplicates, missing references and KaTeX failures.
 This is automated review, not a guarantee of perfect transcription.
 
-Each new draw uses the least-completed eligible exercises per collection,
-then the closest level (1-2, 3, 4-5), weighting down recent chapters,
-frequent topics and similar tasks. Analysis tries all assignments of the
-remaining books to the open slots. The exercise and source are frozen
+The daily draw fills up to 20 numbered pages across the whole catalog.
+Carryovers retain their pages. Only unfinished exercises are eligible.
+Balance subjects first, then weight by remaining inventory, level and
+topic diversity. The final progress page estimates days remaining at
+20 completions per day. The exercise and source are frozen
 before submission. Astra (extra-high reasoning, Batch) supplies only
 teaching material, never the displayed statement. Invalid exercises are
-quarantined. Unavailable slots are listed, not filled with generated tasks.
+quarantined. Never invent replacements for gaps.
 Unopened cards persist across dates unless explicitly set aside.
 Pre-catalog cards retain their original text and are labeled legacy practice.
 Coverage counts unique completed IDs out of eligible catalog entries, not
 every exercise printed in the book. Pending jobs resume across restarts;
-only missing or invalid subjects are retried, at most once.
+only missing or invalid groups of up to three problems are retried, at most once.
 
 The chess drill service validates the checked-in book at
 `api/chess_repertoire.json`, reads Chess.com's public monthly archives

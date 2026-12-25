@@ -18,14 +18,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 if __package__:
-    from .math_catalog import ANALYSIS, LEVELS, Catalog
+    from .math_catalog import ANALYSIS, LEVELS, PROBABILITY, PROBABILITY_SOURCE, Catalog
 else:
-    from math_catalog import ANALYSIS, LEVELS, Catalog
+    from math_catalog import ANALYSIS, LEVELS, PROBABILITY, PROBABILITY_SOURCE, Catalog
 
 if TYPE_CHECKING:
     from .openai_batch import OpenAIBatch
 
-DIFFICULTIES = LEVELS
+DAILY_LIMIT = 20
 HISTORY_LIMIT = 240
 
 
@@ -60,6 +60,8 @@ class GeneratedSubjectPractice(StrictModel):
 
 
 class MathProblem(WorkedProblem):
+    page: int = 0
+    illustration: str | None = None
     exerciseId: str = ""
     book: str = ""
     disposition: Literal["", "skip", "broken"] = ""
@@ -90,7 +92,7 @@ class MathSubjectPractice(StrictModel):
     title: str
     language: Literal["en", "ru"]
     source: MathSourceInfo
-    problems: list[MathProblem] = Field(max_length=3)
+    problems: list[MathProblem] = Field(max_length=DAILY_LIMIT)
     unavailable: list[str] = Field(default_factory=list)
 
 
@@ -104,6 +106,7 @@ class MathDailyDigest(StrictModel):
 
 class MathDailyResponse(StrictModel):
     digest: MathDailyDigest
+    dailyLimit: int = DAILY_LIMIT
     coverage: dict[str, dict[str, int]] = Field(default_factory=dict)
     stale: bool = False
     warning: str = ""
@@ -291,42 +294,37 @@ class DailyMathService:
             if isinstance(raw_subject, dict):
                 self._migrate_subject_payload(raw_subject)
         try:
-            return MathDailyDigest.model_validate(current)
+            digest = MathDailyDigest.model_validate(current)
+            # Migrate the old three-per-subject view without regenerating or
+            # mutating the saved set. Give unfinished cards the first pages.
+            cards = [p for s in digest.subjects for p in s.problems]
+            if any(not p.page for p in cards):
+                cards.sort(key=lambda p: bool(p.solutionOpened or p.disposition))
+                for i, p in enumerate(cards, 1):
+                    p.page = i
+                for raw, subject in zip(
+                    current["subjects"], digest.subjects, strict=True
+                ):
+                    for original, card in zip(
+                        raw["problems"], subject.problems, strict=True
+                    ):
+                        original["page"] = card.page
+            for subject in digest.subjects:
+                subject.problems = [
+                    p for p in subject.problems if p.page <= DAILY_LIMIT
+                ]
+            return digest
         except ValidationError as exc:
             print(f"[daily-math] invalid cached digest: {exc}", flush=True)
             return None
 
-    def _carryover_problems(
-        self,
-        state: dict[str, Any],
-        target: date,
-    ) -> dict[str, dict[str, MathProblem]]:
-        current = self._current_digest(state)
-        if current is None or current.date >= target.isoformat():
-            return {}
-        carryovers: dict[str, dict[str, MathProblem]] = {}
-        for subject in current.subjects:
-            unopened = {
-                problem.difficulty: problem.model_copy(deep=True)
-                for problem in subject.problems
-                if not problem.solutionOpened and not problem.disposition
-            }
-            if unopened:
-                carryovers[subject.subjectId] = unopened
-        return carryovers
-
-    def _assemble_subject(
-        self,
-        source: dict[str, Any],
-        carryovers: dict[str, MathProblem],
-    ) -> MathSubjectPractice:
+    def _assemble_subject(self, source, problems):
         return MathSubjectPractice(
-            subjectId=str(source["id"]),
-            title=str(source["title"]),
-            language=str(source["language"]),
+            subjectId=source["id"],
+            title=source["title"],
+            language=source["language"],
             source=self._source_info(source),
-            problems=[carryovers[d] for d in DIFFICULTIES if d in carryovers],
-            unavailable=[d for d in DIFFICULTIES if d not in carryovers],
+            problems=sorted(problems, key=lambda p: p.page),
         )
 
     def _source_text_paths(self, source: dict[str, Any]) -> list[Path]:
@@ -356,43 +354,25 @@ class DailyMathService:
             and all(path.exists() and path.stat().st_size > 100 for path in text_paths),
         )
 
-    def _pending_subjects(
-        self, state: dict[str, Any], target: date
-    ) -> dict[str, MathSubjectPractice]:
-        pending = state.get("pending")
-        if (
-            not isinstance(pending, dict)
-            or pending.get("date") != target.isoformat()
-            or pending.get("sourceRevision") != self.source_revision
-        ):
-            state["pending"] = {
-                "date": target.isoformat(),
-                "sourceRevision": self.source_revision,
-                "subjects": {},
-            }
-            return {}
-        raw_subjects = pending.get("subjects")
-        if not isinstance(raw_subjects, dict):
-            pending["subjects"] = {}
-            return {}
-        subjects: dict[str, MathSubjectPractice] = {}
-        for subject_id, raw_subject in raw_subjects.items():
-            if isinstance(raw_subject, dict):
-                self._migrate_subject_payload(raw_subject)
-            try:
-                subjects[str(subject_id)] = MathSubjectPractice.model_validate(
-                    raw_subject
-                )
-            except ValidationError:
-                continue
-        return subjects
-
     def _request(self, source, selected):
         language = "Russian" if source["language"] == "ru" else "English"
         tasks = [
             {"exerciseId": row["id"], "statement": row["statement"]}
             for row in selected.values()
         ]
+        prompt = (
+            f"Write in {language}, except answer sevastyanov exercises in Russian. Exercises:\n"
+            + json.dumps(tasks, ensure_ascii=False)
+        )
+        content = [{"type": "input_text", "text": prompt}]
+        for row in selected.values():
+            if row.get("illustration"):
+                content.extend(
+                    [
+                        {"type": "input_text", "text": "Illustration for " + row["id"]},
+                        {"type": "input_image", "image_url": row["illustration"]},
+                    ]
+                )
         schema = GeneratedSubjectPractice.model_json_schema()
         schema["$defs"]["GeneratedMathProblem"]["properties"]["exerciseId"]["enum"] = [
             row["id"] for row in selected.values()
@@ -416,8 +396,7 @@ class DailyMathService:
                 },
                 {
                     "role": "user",
-                    "content": f"Write in {language}. Exercises:\n"
-                    + json.dumps(tasks, ensure_ascii=False),
+                    "content": content if len(content) > 1 else prompt,
                 },
             ],
             "reasoning": {"effort": "xhigh"},
@@ -434,13 +413,13 @@ class DailyMathService:
             "store": False,
         }
 
-    def _practice(self, source, target, selected, saved, result):
+    def _practice(self, source, target, selected, result):
         generated = GeneratedSubjectPractice.model_validate(_plain_quotes(result))
         if [p.exerciseId for p in generated.problems] != [
             row["id"] for row in selected.values()
         ]:
             raise ValueError("Mismatched exercise IDs")
-        problems = dict(saved)
+        problems = []
         for (slot, row), answer in zip(
             selected.items(), generated.problems, strict=True
         ):
@@ -451,28 +430,37 @@ class DailyMathService:
             origin = source
             if book in ANALYSIS:
                 origin = source["problemSources"][ANALYSIS.index(book)]
+            if book == PROBABILITY:
+                origin = PROBABILITY_SOURCE
             case = book == "cases"
-            problems[slot] = MathProblem(
-                **answer.model_dump(exclude={"invalid"}),
-                difficulty=slot,
-                statement=row["statement"],
-                pythonSolution="",
-                id=_problem_id(
-                    target, source["id"], DIFFICULTIES.index(slot), row["id"]
-                ),
-                sourceType="case" if case else "book",
-                sourceTitle="ML System Design companion"
-                if case
-                else origin.get("sourceTitle", origin["title"]),
-                sourceUrl=self._exercise_url(row, source, origin),
-                sourceConnection=row["ref"],
-                sourceDifficulty=str(row["level"]),
-                book=book,
+            problems.append(
+                MathProblem(
+                    **answer.model_dump(exclude={"invalid"}),
+                    difficulty=LEVELS[
+                        0 if row["level"] <= 2 else 1 if row["level"] == 3 else 2
+                    ],
+                    page=int(slot),
+                    illustration=row.get("illustration"),
+                    statement=row["statement"],
+                    pythonSolution="",
+                    id=_problem_id(target, source["id"], int(slot) - 1, row["id"]),
+                    sourceType="case" if case else "book",
+                    sourceTitle="ML System Design companion"
+                    if case
+                    else origin.get("sourceTitle", origin["title"]),
+                    sourceUrl=self._exercise_url(row, source, origin),
+                    sourceConnection=row["ref"],
+                    sourceDifficulty=str(row["level"]),
+                    book=book,
+                )
             )
-        return self._assemble_subject(source, problems)
+        return problems
 
     @staticmethod
     def _exercise_url(row, source, origin):
+        if row["book"] == PROBABILITY:
+            page = re.search(r"PDF (\d+)", row["ref"])
+            return origin["sourceUrl"] + ("#page=" + page[1] if page else "")
         if row["book"] == "cases":
             return "https://github.com/ML-SystemDesign/MLSystemDesign/tree/main/Design_Doc_Examples"
         # The catalog references the actual local edition, not the requested reprint.
@@ -499,48 +487,51 @@ class DailyMathService:
             "token"
         ):
             target = date.fromisoformat(pending["date"])
-        pending_subjects = self._pending_subjects(state, target)
-        pending = state["pending"]
-        if "kept" not in pending:
-            # Snapshot which slots to replace. Opening another solution while waiting
-            # should affect the next set, not invalidate an already submitted request.
-            pending["kept"] = {
-                sid: list(items)
-                for sid, items in self._carryover_problems(state, target).items()
-            }
-        saved = {}
+        sources = {s["id"]: s for s in self.sources}
         current = self._current_digest(state)
-        for subject in current.subjects if current else []:
-            sid = subject.subjectId
-            saved[sid] = {
-                p.difficulty: p
-                for p in subject.problems
-                if p.difficulty in pending["kept"].get(sid, [])
-            }
-
-        sources = {source["id"]: source for source in self.sources}
-        for sid, items in saved.items():
-            if len(items) == 3:
-                pending_subjects[sid] = self._assemble_subject(sources[sid], items)
-        if "selected" not in pending:
-            pending["selected"] = {
-                sid: self.catalog.choose(sources[sid], target, saved.get(sid, {}))
-                for sid in sources
-                if sid not in pending_subjects
+        cards = (
+            [(s.subjectId, p) for s in current.subjects for p in s.problems]
+            if current
+            else []
+        )
+        if (
+            pending.get("date") != target.isoformat()
+            or pending.get("sourceRevision") != self.source_revision
+        ):
+            kept = [
+                (sid, p)
+                for sid, p in cards
+                if not p.solutionOpened and not p.disposition
+            ][:DAILY_LIMIT]
+            held = {p.page for _, p in kept}
+            free = [n for n in range(1, DAILY_LIMIT + 1) if n not in held]
+            rows = self.catalog.draw(sources, target, kept, DAILY_LIMIT)
+            groups = {}
+            for n, row in zip(free, rows):
+                sid = row["subject"]
+                key = sid
+                i = 1
+                while len(groups.get(key, {})) >= 3:
+                    i += 1
+                    key = f"{sid}:{i}"
+                groups.setdefault(key, {})[str(n)] = row
+            state["pending"] = pending = {
+                "date": target.isoformat(),
+                "sourceRevision": self.source_revision,
+                "kept": [p.id for _, p in kept],
+                "selected": groups,
+                "results": {},
             }
         selected = pending["selected"]
-        for sid, items in selected.items():
-            if not items:
-                pending_subjects[sid] = self._assemble_subject(
-                    sources[sid], saved.get(sid, {})
-                )
-        missing = [sid for sid in sources if sid not in pending_subjects]
+        finished = pending["results"]
+        missing = [key for key in selected if key not in finished]
         while missing:
             if "token" not in pending:
                 if pending.get("attempts", 0) >= 2:
                     raise RuntimeError("Math batch retry limit reached")
                 requests = {
-                    sid: self._request(sources[sid], selected[sid]) for sid in missing
+                    sid: self._request(sources[sid.split(":")[0]], selected[sid])
+                    for sid in missing
                 }
                 pending["attempts"] = pending.get("attempts", 0) + 1
                 pending["token"] = uuid.uuid4().hex
@@ -563,10 +554,9 @@ class DailyMathService:
             for sid in missing:
                 try:
                     practice = self._practice(
-                        sources[sid],
+                        sources[sid.split(":")[0]],
                         target,
                         selected[sid],
-                        saved.get(sid, {}),
                         results[sid],
                     )
                 except (KeyError, ValueError, TypeError) as exc:
@@ -575,14 +565,21 @@ class DailyMathService:
                         flush=True,
                     )
                     continue
-                pending_subjects[sid] = practice
-                pending["subjects"][sid] = practice.model_dump(mode="json")
+                finished[sid] = [p.model_dump(mode="json") for p in practice]
             del pending["job"], pending["token"]
-            missing = [sid for sid in missing if sid not in pending_subjects]
+            missing = [key for key in missing if key not in finished]
             self._save_state(state)
 
+        sets = {sid: [] for sid in sources}
+        for sid, p in cards:
+            if p.id in pending["kept"]:
+                sets[sid].append(p)
+        for key, problems in finished.items():
+            sets[key.split(":")[0]].extend(
+                MathProblem.model_validate(p) for p in problems
+            )
         ordered_subjects = [
-            pending_subjects[str(source["id"])] for source in self.sources
+            self._assemble_subject(s, sets[sid]) for sid, s in sources.items()
         ]
         generated_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         digest = MathDailyDigest(
@@ -697,6 +694,9 @@ class DailyMathService:
     ):
         async with self._refresh_lock:
             state = self._load_state()
+            self._current_digest(
+                state
+            )  # Freeze legacy page numbers before changing completion.
             current = state.get("current") or {}
             card = next(
                 (
@@ -731,11 +731,6 @@ class DailyMathService:
                 if exercise:
                     self.catalog.defer(exercise, day, action == "broken")
                 card["disposition"] = action
-            pending = state.get("pending") or {}
-            for subject in pending.get("subjects", {}).values():
-                for problem in subject.get("problems", []):
-                    if problem.get("id") == problem_id:
-                        problem.update(card)
             self._save_state(state)
             return card
 

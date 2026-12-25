@@ -83,7 +83,7 @@ def answer(body, result):
     return {
         "problems": [
             {**item, "exerciseId": task["exerciseId"]}
-            for item, task in zip(result["problems"], tasks, strict=True)
+            for item, task in zip(result["problems"][: len(tasks)], tasks, strict=True)
         ]
     }
 
@@ -127,10 +127,10 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         for s in self.manifest:
             self.populate(s["id"])
 
-    def populate(self, subject):
+    def populate(self, subject, size=3):
         catalog = self.service.catalog
         with closing(catalog.connect()) as db, db:
-            for n in range(9):
+            for n in range(size):
                 book = (
                     ANALYSIS[n % 3] if subject == "mathematical-analysis" else subject
                 )
@@ -152,7 +152,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
 
-    async def test_generates_three_problems_per_subject_then_uses_cache(self) -> None:
+    async def test_generates_all_remaining_problems_then_uses_cache(self) -> None:
         first = await self.service.get()
         second = await self.service.get()
 
@@ -181,6 +181,27 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             )
         )
 
+    async def test_twenty_pages_preserve_unopened_and_finish_without_repeats(self):
+        self.populate("subject-a", 21)
+        first = await self.service.get()
+        pages = {p.page: p for s in first.digest.subjects for p in s.problems}
+        self.assertEqual(set(pages), set(range(1, 21)))
+        self.assertEqual(len({p.exerciseId for p in pages.values()}), 20)
+        self.assertEqual(len([s for s in first.digest.subjects if s.problems]), 2)
+        for n in range(1, 4):
+            await self.service.mark_solution_opened(pages[n].id)
+        self.service._local_today = lambda: date(2026, 7, 25)
+        second = await self.service.get(wait_for_refresh=True)
+        changed = {p.page: p for s in second.digest.subjects for p in s.problems}
+        self.assertEqual(len(changed), 20)
+        for n, p in changed.items():
+            if n > 3:
+                self.assertEqual(p.id, pages[n].id)
+            await self.service.mark_solution_opened(p.id)
+        self.service._local_today = lambda: date(2026, 7, 26)
+        third = await self.service.get(wait_for_refresh=True)
+        self.assertEqual(sum(len(s.problems) for s in third.digest.subjects), 1)
+
     async def test_marks_solution_opened_durably_and_idempotently(self) -> None:
         response = await self.service.get()
         problem = response.digest.subjects[0].problems[0]
@@ -204,6 +225,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         subject_a = first.digest.subjects[0]
         subject_b = first.digest.subjects[1]
         await self.service.mark_solution_opened(subject_a.problems[0].id)
+        self.populate("subject-a", 4)
         self.generator.reset_mock()
         self.generator.return_value = {
             "problems": generated_practice("Beta")["problems"][:1]
@@ -233,6 +255,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_skip_and_report_do_not_count_as_completed(self):
         first = await self.service.get()
         a, b, c = first.digest.subjects[0].problems
+        self.populate("subject-a", 5)
         await self.service.disposition(a.id, "skip")
         await self.service.disposition(b.id, "broken")
         with self.assertRaises(ValueError):
@@ -245,14 +268,14 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(
             {a.exerciseId, b.exerciseId}.intersection(p.exerciseId for p in changed)
         )
-        self.assertEqual(response.coverage["subject-a"], {"completed": 0, "total": 8})
+        self.assertEqual(response.coverage["subject-a"], {"completed": 0, "total": 4})
 
     async def test_absent_pool_does_not_invent_problems(self):
         with closing(self.service.catalog.connect()) as db, db:
             db.execute("DELETE FROM exercise WHERE subject='subject-a'")
         result = await self.service.get()
         self.assertEqual(result.digest.subjects[0].problems, [])
-        self.assertEqual(len(result.digest.subjects[0].unavailable), 3)
+        self.assertEqual(len(result.digest.subjects[1].problems), 3)
         self.assertEqual(list(self.service.batch.requests), ["subject-b"])
 
     async def test_invalid_extraction_quarantined_without_regeneration(self):
@@ -261,7 +284,6 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.generator.return_value = returned
         response = await self.service.get()
         a = response.digest.subjects[0]
-        self.assertEqual(a.unavailable, ["warm-up"])
         self.assertEqual(len(a.problems), 2)
         self.assertNotIn(
             "statement",
@@ -269,7 +291,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
                 "$defs"
             ]["GeneratedMathProblem"]["properties"],
         )
-        self.assertEqual(response.coverage["subject-a"]["total"], 8)
+        self.assertEqual(response.coverage["subject-a"]["total"], 2)
 
     async def test_skips_generation_when_every_problem_is_unopened(self) -> None:
         first = await self.service.get()
@@ -323,6 +345,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             for problem in subject.problems:
                 await self.service.mark_solution_opened(problem.id)
         self.service._local_today = lambda: date(2026, 7, 25)
+        self.populate("subject-a", 6)
         self.generator.side_effect = RuntimeError("provider unavailable")
 
         response = await self.service.get(wait_for_refresh=True)
@@ -337,7 +360,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         await self.service.get()
 
         first_call = self.generator.await_args_list[0]
-        prompt = first_call.kwargs["input"][1]["content"]
+        prompt = self.service.batch.requests["subject-a"]["input"][1]["content"]
         self.assertIn("squared, for the subject-a exercise", prompt)
         self.assertNotIn("A complete source excerpt for practice.", prompt)
         self.assertEqual(first_call.kwargs["reasoning"]["effort"], "xhigh")
@@ -389,6 +412,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.service._save_state(state)
         self.assertNotIn("followUp", (await self.service.get()).model_dump_json())
         problems = first.digest.subjects[0].problems
+        self.populate("subject-a", 4)
         await self.service.mark_solution_opened(problems[1].id)
         self.service._local_today = lambda: date(2026, 7, 25)
         batch = self.service.batch
@@ -453,7 +477,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotEqual(first.digest.sourceRevision, second.digest.sourceRevision)
         self.assertEqual(second_generator.await_count, 1)
 
-    async def test_multi_book_subject_uses_one_origin_per_problem(self) -> None:
+    async def test_multi_book_subject_cites_actual_origins(self) -> None:
         self.populate("mathematical-analysis")
         multi_source = source("mathematical-analysis", "book-one.pdf")
         multi_source["sourceTitle"] = "Three analysis books"
@@ -512,9 +536,11 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         )
         service._local_today = lambda: date(2026, 7, 24)
 
+        with closing(service.catalog.connect()) as db, db:
+            db.execute("DELETE FROM exercise WHERE id LIKE 'kaczor::%'")
         response = await service.get()
 
-        self.assertEqual(
+        self.assertCountEqual(
             [problem.sourceTitle for problem in response.digest.subjects[0].problems],
             ["Zorich", "Demidovich", "Kaczor and Nowak"],
         )

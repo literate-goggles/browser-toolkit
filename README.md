@@ -29,8 +29,8 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   usage notes;
 - daily ML research selected from Hugging Face Papers, the Hugging Face blog,
   and alphaXiv;
-- up to 27 daily math and ML problems drawn from a numbered exercise
-  catalog and labeled system design cases. See book progress, open a
+- 20 daily math and ML problem pages drawn from a numbered exercise
+  catalog and labeled system design cases. See daily and overall progress, open a
   solution to complete a problem, skip for 14 days or report broken items;
 - server-enforced 25-minute English- and Russian-reading timers, with a
   completion chime and durable SQLite history for future statistics;

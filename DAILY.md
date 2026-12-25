@@ -134,21 +134,23 @@ Batch discounts and speech. Keep token counts, never prompts or recordings.
 
 ## Math and ML problem studio
 
-Prepare three source-based problems every day for each scheduled subject:
+Prepare 20 problems total per day, one per reader page, mixing
 mathematical analysis, linear algebra, Leningrad mathematical circles, deep
-learning foundations, statistical learning, pen-and-paper ML, ML system
+learning foundations, statistical learning and probability, pen-and-paper ML, ML system
 design, ML mathematics, and proof practice.
 
 - Sample numbered exercises from the local catalog. Show book, page or
-  section, exercise number and progress. Never invent missing exercises.
+  section and exercise number. End with daily and overall progress bars
+  and days left at 20 per day. Never invent missing exercises.
   Label ML system design companion cases as adaptations.
-- For analysis, keep one exercise from each: Зорич, "Математический анализ"
+- Analysis sources: Зорич, "Математический анализ"
   I-II; Демидович, "Сборник задач и упражнений по математическому анализу";
   Kaczor & Nowak, "Problems in Mathematical Analysis I". Cite the actual
-  edition used. Assign warm-up, core and stretch by level, not by author.
-- Use GPT-6.1 Terra for one-time extraction and classification. Prefer unseen
-  exercises, different chapters, underused topics and varied task types.
-  Show gaps when no eligible exercise exists.
+  edition used. Include Севастьянов, Чистяков, Зубков, "Сборник задач по
+  теории вероятностей" (Наука, 1980) alongside ESL.
+- Use GPT-6.1 Terra for one-time extraction and classification. Keep
+  required illustrations. Draw only unfinished exercises, with varied
+  subjects, levels, topics and chapters. Stop when the catalog is complete.
 - Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch for hints and
   solutions to new selections only. Preserve the statements, render math
   with KaTeX and keep the saved set available while waiting.

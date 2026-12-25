@@ -76,7 +76,7 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
   );
 }
 
-function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress }) {
+function ProblemCard({ problem, index, onSolutionOpened, onSetAside, subject }) {
   const [saving, setSaving] = useState(false);
   async function setAside(action) {
     if (action === "broken" && !window.confirm("Set this card aside and exclude its catalog exercise from future draws?")) return;
@@ -111,9 +111,7 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress })
   return (
     <article className="math-problem-card">
       <div className="math-problem-topline">
-        <span className="math-problem-number">
-          {String(index + 1).padStart(2, "0")}
-        </span>
+        <span className="practice-page-label">Problem {index + 1} · {subject}</span>
         <span
           className={`math-difficulty math-difficulty-${problem.difficulty}`}
         >
@@ -136,7 +134,6 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress })
       {problem.exerciseId && (
         <div className="math-citation">
           {problem.sourceConnection}
-          {progress && <span>{progress.completed} / {progress.total} completed in this collection</span>}
         </div>
       )}
       <div className="math-concepts">
@@ -148,6 +145,7 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress })
       </div>
       <div className="math-statement">
         <MathText>{problem.statement}</MathText>
+        {problem.illustration && <img className="math-illustration" src={problem.illustration} alt={"Illustration for " + problem.title} />}
       </div>
 
       {problem.disposition ? (
@@ -225,7 +223,7 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress })
 
 export default function DailyMathPractice() {
   const [payload, setPayload] = useState(null);
-  const [activeSubjectId, setActiveSubjectId] = useState("");
+  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -236,12 +234,7 @@ export default function DailyMathPractice() {
       if (!response.ok) throw new Error(await responseError(response));
       const next = await response.json();
       setPayload(next);
-      setActiveSubjectId((current) => {
-        const stillExists = next.digest.subjects.some(
-          (subject) => subject.subjectId === current
-        );
-        return stillExists ? current : next.digest.subjects[0]?.subjectId || "";
-      });
+
     } catch (loadError) {
       setError(loadError.message || "Could not load today's problem set.");
     } finally {
@@ -256,13 +249,18 @@ export default function DailyMathPractice() {
   }, [load]);
 
   const subjects = payload?.digest?.subjects || [];
-  const active =
-    subjects.find((subject) => subject.subjectId === activeSubjectId) ||
-    subjects[0];
-  const problemCount = subjects.reduce(
-    (total, subject) => total + subject.problems.length,
-    0
-  );
+  const cards = subjects.flatMap(subject => subject.problems.map(problem => ({
+    problem,
+    language: problem.book === "sevastyanov" ? "ru" : subject.language,
+    title: problem.book === "sevastyanov" ? "Probability" : subject.title,
+  }))).sort((a,b) => a.problem.page - b.problem.page);
+  const completed = cards.filter(({ problem }) => problem.solutionOpened).length;
+  const coverage = Object.values(payload?.coverage || {});
+  const total = coverage.reduce((sum, item) => sum + item.total, 0);
+  const done = coverage.reduce((sum, item) => sum + item.completed, 0);
+  const pace = payload?.dailyLimit || 20;
+  const days = Math.ceil((total - done) / pace);
+  const active = Math.min(page, cards.length);
   const setAside = useCallback(async (problemId, action) => {
     const response = await fetch(
       `/api/daily/math/problems/${encodeURIComponent(problemId)}/${action}`,
@@ -295,14 +293,10 @@ export default function DailyMathPractice() {
           <span>Daily problem studio</span>
           <h2 id="math-heading">Mathematics and ML practice</h2>
         </div>
-        <p>
-          {subjects.length
-            ? `${problemCount} source-based problems across ${subjects.length} subjects, each with a hint and worked solution.`
-            : "Three sourced problems per subject, with hints and worked solutions."}
-        </p>
+        <p>{completed} of {cards.length} complete · One problem per page</p>
       </div>
 
-      {loading && !active && (
+      {loading && !payload && (
         <div className="math-loading" role="status" aria-live="polite">
           <span className="math-loading-orbit" aria-hidden="true" />
           <div>
@@ -314,7 +308,7 @@ export default function DailyMathPractice() {
         </div>
       )}
 
-      {error && !active && (
+      {error && !payload && (
         <div className="math-error" role="alert">
           <strong>Problem studio is temporarily unavailable.</strong>
           <p>{error}</p>
@@ -330,83 +324,40 @@ export default function DailyMathPractice() {
         </div>
       )}
 
-      {active && (
-        <>
-          <div
-            className="math-subject-tabs"
-            role="tablist"
-            aria-label="Math practice subjects"
-          >
-            {subjects.map((subject, index) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={subject.subjectId === active.subjectId}
-                aria-controls={`math-panel-${subject.subjectId}`}
-                id={`math-tab-${subject.subjectId}`}
-                onClick={() => setActiveSubjectId(subject.subjectId)}
-                key={subject.subjectId}
-              >
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                {subject.title}
-              </button>
-            ))}
-          </div>
-
-          {subjects.map((subject) => (
-          <div
-            className="math-subject-panel"
-            key={subject.subjectId}
-            data-active={subject.subjectId === active.subjectId}
-            data-reader-label={subject.title}
-            role="tabpanel"
-            id={`math-panel-${subject.subjectId}`}
-            aria-labelledby={`math-subject-title-${subject.subjectId}`}
-            lang={subject.language}
-          >
-            <h3 className="math-reader-subject-title" id={`math-subject-title-${subject.subjectId}`}>{subject.title}</h3>
-            <div className="math-subject-header">
-              <div>
-                <span>Today's source</span>
-                <h3>{subject.source.title}</h3>
-                <p>{subject.source.authors}</p>
-              </div>
-              <div className="math-source-status">
-                <span data-cached={subject.source.locallyCached}>
-                  {subject.source.locallyCached
-                    ? "Source files cached"
-                    : "Source outline"}
-                </span>
-                <a href={subject.source.url} target="_blank" rel="noreferrer">
-                  Open source <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
-            <p className="math-source-note">
-              {subject.source.availability}. {subject.source.license}.
-            </p>
-
-            {subject.unavailable?.length > 0 && (
-              <p className="math-warning" role="status">
-                No eligible exercise for {subject.unavailable.join(", ")}. No substitute was generated.
-              </p>
-            )}
-            <div className="math-problem-list">
-              {subject.problems.map((problem, index) => (
-                <ProblemCard
-                  problem={problem}
-                  index={index}
-                  progress={payload.coverage?.[problem.book]}
-                  onSetAside={setAside}
-                  onSolutionOpened={recordSolutionOpened}
-                  key={problem.id}
-                />
-              ))}
-            </div>
-          </div>
+      {payload && <>
+        <nav className="math-subject-tabs" aria-label="Problem pages">
+          {cards.map(({problem}, index) => (
+            <button type="button" key={problem.id} aria-current={index === active ? "page" : undefined}
+              onClick={() => setPage(index)} aria-label={`Problem ${index + 1}: ${problem.title}`}>
+              {index + 1}{problem.solutionOpened ? " ✓" : ""}
+            </button>
           ))}
-        </>
-      )}
+          <button type="button" aria-current={active === cards.length ? "page" : undefined}
+            onClick={() => setPage(cards.length)}>Progress</button>
+        </nav>
+        {cards.map(({problem, language, title}, index) => (
+          <div className="math-subject-panel" key={problem.id} lang={language}
+            data-active={index === active} id={`math-page-${index + 1}`}
+            data-reader-label={`Problem ${index + 1} · ${title}`}>
+            <ProblemCard problem={problem} index={index} subject={title}
+              onSetAside={setAside} onSolutionOpened={recordSolutionOpened} />
+          </div>
+        ))}
+        <div className="math-subject-panel" data-active={active === cards.length}
+          id="math-progress" data-reader-label="Math progress">
+          <div className="math-progress-summary">
+            <span className="practice-page-label">Daily practice · {payload.digest.date}</span>
+            <h3>{completed} of {cards.length} complete</h3>
+            <progress aria-label="Today's problems" max={cards.length || 1} value={completed} />
+            <p>Opening a worked solution counts as completion. Unopened problems carry over to tomorrow.</p>
+            <h3>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} in the catalog</h3>
+            <progress aria-label="All exercises" max={total || 1} value={done} />
+            <p>{days ? `${(total - done).toLocaleString("en-US")} left · ${days} more ${days === 1 ? "day" : "days"} at ${pace} per day.` : total ? "Catalog complete." : "No catalog exercises available."}</p>
+            {cards.some(({problem}) => !problem.exerciseId) && <p>Legacy problems count toward today's set only.</p>}
+            {cards.length < pace && days > 0 && <p>Only {cards.length} problems are ready for this set.</p>}
+          </div>
+        </div>
+      </>}
     </section>
   );
 }
