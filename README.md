@@ -15,7 +15,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 - direct access to English vocabulary and a 1,000-word French A1 quiz on
   `daily.chebakov.me`, plus speaking and writing practice hosted exclusively on
   `sandbox.chebakov.me`, with audio-only speaking prompts read by random
-  British ElevenLabs voices;
+  OpenAI voices using a British accent;
 - a preserved but currently hidden repertoire-recall feature with five drills
   from recent Chess.com games and five deeper theory drills;
 - bilingual "on this day" history from English and Russian Wikipedia;

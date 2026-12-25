@@ -464,10 +464,10 @@ export default function IeltsSpeaking() {
           throw new Error(await responseError(speechResponse));
         }
         const voiceName =
-          speechResponse.headers.get("X-ElevenLabs-Voice") || "British voice";
+          speechResponse.headers.get("X-Examiner-Voice") || "British voice";
         const speechBlob = await speechResponse.blob();
         if (!speechBlob.size) {
-          throw new Error("ElevenLabs returned an empty spoken question.");
+          throw new Error("OpenAI returned an empty spoken question.");
         }
         if (!mountedRef.current) {
           preparedStream.getTracks().forEach((track) => track.stop());
@@ -769,7 +769,7 @@ export default function IeltsSpeaking() {
           ))}
         </div>
         <p className="writing-auto-start-note">
-          The question is spoken once in a random British voice. Recording and
+          The question is spoken once in a randomly selected AI voice with a British accent. Recording and
           the answer timer start immediately when the voice finishes.
         </p>
       </section>

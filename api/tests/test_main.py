@@ -331,29 +331,7 @@ class DailyApiTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 502)
 
-    def test_british_voice_detection_uses_accent_or_verified_locale(self) -> None:
-        self.assertTrue(
-            main._is_british_voice(
-                {"labels": {"accent": "British"}, "verified_languages": []}
-            )
-        )
-        self.assertTrue(
-            main._is_british_voice(
-                {
-                    "labels": {},
-                    "verified_languages": [
-                        {"language": "en", "locale": "en-GB"}
-                    ],
-                }
-            )
-        )
-        self.assertFalse(
-            main._is_british_voice(
-                {"labels": {"accent": "American"}, "verified_languages": []}
-            )
-        )
-
-    def test_spoken_topic_endpoint_returns_elevenlabs_audio(self) -> None:
+    def test_spoken_topic_endpoint_returns_openai_audio(self) -> None:
         topic = {
             "id": "spoken-topic",
             "mode": "long",
@@ -367,19 +345,19 @@ class DailyApiTests(unittest.TestCase):
             ],
         }
         synthesis = AsyncMock(
-            return_value=(b"ID3\x04\x00\x00test-audio", "Alice - British")
+            return_value=(b"RIFFtest-audio", "Marin")
         )
 
-        with patch.object(main, "_elevenlabs_british_speech", synthesis):
+        with patch.object(main, "_openai_british_speech", synthesis):
             response = self.client.post("/api/ielts/topic/audio", json=topic)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers["content-type"], "audio/mpeg")
+        self.assertEqual(response.headers["content-type"], "audio/wav")
         self.assertEqual(
-            response.headers["x-elevenlabs-voice"],
-            "Alice - British",
+            response.headers["x-examiner-voice"],
+            "Marin",
         )
-        self.assertEqual(response.content, b"ID3\x04\x00\x00test-audio")
+        self.assertEqual(response.content, b"RIFFtest-audio")
         spoken_topic = synthesis.await_args.args[0]
         self.assertIn(
             "You should say: what it is. when you got it",

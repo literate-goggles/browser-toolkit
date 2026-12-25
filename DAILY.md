@@ -24,7 +24,7 @@ but host both tools only on `sandbox.chebakov.me`. Save every successfully
 evaluated writing response, its task, timing, criterion bands, and full feedback
 in durable history. End writing feedback with a band-7.5 rewrite that preserves
 my ideas and structure and changes only what is needed. Keep speaking prompts
-hidden as text: ElevenLabs should read each prompt once with a random British
+hidden as text: OpenAI should read each prompt once with a random British
 voice, then microphone recording and the answer timer should start together as
 soon as playback ends. In speaking feedback, show the full transcript followed
 by a complete band-7.5 version that preserves my ideas and wording and makes

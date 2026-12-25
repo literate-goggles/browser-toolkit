@@ -3,13 +3,13 @@
 
 Pipeline:
   1. Ask GPT-5.6 Terra to write PTE-style academic English sentences.
-  2. Speak each sentence with ElevenLabs, rotating through a curated set of
-     premade voices (UK/US/AU, mix of genders) so consecutive items don't
+  2. Speak each sentence with OpenAI, rotating through a curated set of
+     AI voices (UK/US/AU, mix of genders) so consecutive items don't
      sound identical.
 
 Outputs:
   site/public/repeat-sentence/problems.json
-  site/public/repeat-sentence/sentence-01.mp3 ... sentence-NN.mp3
+  site/public/repeat-sentence/sentence-01.wav ... sentence-NN.wav
 
 Run:
   .venv/bin/python scripts/repeat_sentence_builder.py --count 20
@@ -23,6 +23,7 @@ throwing away the curated sentence list.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -38,22 +39,12 @@ load_dotenv(ROOT / ".env")
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 DEFAULT_LLM = "gpt-5.6-terra"
 
-ELEVENLABS_TTS_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
-DEFAULT_TTS_MODEL = "eleven_multilingual_v2"
+sys.path.insert(0, str(ROOT))
+from api.openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
 
-# Curated rotation of premade ElevenLabs voices — deliberate variety across
-# accent (UK / US / AU) and gender so each sentence sounds different.
 VOICE_ROTATION = [
-    ("JBFqnCBsd6RMkjVDRZzb", "George",  "british"),
-    ("EXAVITQu4vr4xnSDxMaL", "Sarah",   "american"),
-    ("IKne3meq5aSn9XLyUdCD", "Charlie", "australian"),
-    ("Xb7hH8MSUJpSbSDYk0k2", "Alice",   "british"),
-    ("CwhRBWXzGAHq8TQ4Fs17", "Roger",   "american"),
-    ("pFZP5JQG7iQjIQuC4Bku", "Lily",    "british"),
-    ("onwK4e9ZLuTAKqWW03F9", "Daniel",  "british"),
-    ("cgSgspJ2msm6clMCkdW9", "Jessica", "american"),
-    ("nPczCjzI2devNBz1zQrb", "Brian",   "american"),
-    ("XrExE9yKIg1WjnnlVkGX", "Matilda", "american"),
+    (voice, voice.title(), accent)
+    for voice, accent in zip(VOICES, ("british", "american", "australian") * 2)
 ]
 
 
@@ -116,40 +107,6 @@ def openai_json(messages: list[dict], api_key: str, model: str) -> dict:
         raise RuntimeError(f"OpenAI error {resp.status_code}: {resp.text[:500]}")
     payload = resp.json()
     return _extract_json(_response_text(payload))
-
-
-def elevenlabs_tts_mp3(
-    text: str,
-    api_key: str,
-    voice_id: str,
-    model_id: str,
-) -> bytes:
-    resp = requests.post(
-        ELEVENLABS_TTS_URL.format(voice_id=voice_id),
-        headers={
-            "xi-api-key": api_key,
-            "Content-Type": "application/json",
-            "Accept": "audio/mpeg",
-        },
-        json={
-            "text": text,
-            "model_id": model_id,
-            "voice_settings": {
-                "stability": 0.5,
-                "similarity_boost": 0.75,
-                "style": 0.0,
-                "use_speaker_boost": True,
-            },
-        },
-        timeout=180,
-    )
-    if resp.status_code != 200:
-        raise RuntimeError(
-            f"ElevenLabs TTS error {resp.status_code}: {resp.text[:500]}"
-        )
-    if not resp.content:
-        raise RuntimeError("ElevenLabs returned an empty body")
-    return resp.content
 
 
 # ---------------------------------------------------------------------------
@@ -303,7 +260,7 @@ def clear_audio_files(out_dir: Path, extensions: tuple[str, ...]) -> int:
 def synth_items(
     sentences: list[str],
     start_id: int,
-    elevenlabs_key: str,
+    openai_key: str,
     tts_model: str,
     out_dir: Path,
 ) -> list[dict]:
@@ -319,19 +276,21 @@ def synth_items(
         voice_id, voice_name, accent = VOICE_ROTATION[
             (item_id - 1) % len(VOICE_ROTATION)
         ]
-        slug = f"sentence-{item_id:02d}.mp3"
+        slug = f"sentence-{item_id:02d}.wav"
         preview = sentence[:60] + ("…" if len(sentence) > 60 else "")
         print(
             f"      {offset + 1:>2}/{total}  id={item_id:<3} {voice_name:<8} "
             f"({accent:<10})  {preview}"
         )
         try:
-            mp3 = elevenlabs_tts_mp3(sentence, elevenlabs_key, voice_id, tts_model)
+            audio = asyncio.run(
+                synthesize_wav(sentence, openai_key, voice_id, tts_model, accent)
+            )
         except Exception as exc:
             print(f"      TTS failed for {slug}: {exc}", file=sys.stderr)
             time.sleep(2)
             continue
-        (out_dir / slug).write_bytes(mp3)
+        (out_dir / slug).write_bytes(audio)
         problems.append(
             {
                 "id": item_id,
@@ -350,7 +309,7 @@ def main() -> int:
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--out-dir", default="site/public/repeat-sentence")
     parser.add_argument("--llm-model", default=DEFAULT_LLM)
-    parser.add_argument("--tts-model", default=DEFAULT_TTS_MODEL)
+    parser.add_argument("--tts-model", default=os.getenv("OPENAI_TTS_MODEL", DEFAULT_TTS_MODEL))
     parser.add_argument(
         "--reuse-sentences",
         action="store_true",
@@ -372,9 +331,8 @@ def main() -> int:
     args = parser.parse_args()
 
     openai_key = os.environ.get("OPENAI_API_KEY")
-    elevenlabs_key = os.environ.get("ELEVENLABS_API_KEY")
-    if not elevenlabs_key:
-        print("ERROR: ELEVENLABS_API_KEY missing from .env", file=sys.stderr)
+    if not openai_key:
+        print("ERROR: OPENAI_API_KEY missing from .env", file=sys.stderr)
         return 1
 
     out_dir = (ROOT / args.out_dir).resolve()
@@ -384,9 +342,6 @@ def main() -> int:
     # APPEND MODE — generate N more items and merge with existing.
     # --------------------------------------------------------------
     if args.append > 0:
-        if not openai_key:
-            print("ERROR: OPENAI_API_KEY missing from .env", file=sys.stderr)
-            return 1
         existing = load_existing_manifest(out_dir)
         existing_items = existing.get("items") or []
         existing_texts = [it.get("text", "") for it in existing_items]
@@ -406,9 +361,9 @@ def main() -> int:
         if not new_sentences:
             print("ERROR: no new sentences produced", file=sys.stderr)
             return 1
-        print(f"[2/3] Voicing {len(new_sentences)} new items via ElevenLabs...")
+        print(f"[2/3] Voicing {len(new_sentences)} new items via OpenAI...")
         new_items = synth_items(
-            new_sentences, next_id, elevenlabs_key, args.tts_model, out_dir
+            new_sentences, next_id, openai_key, args.tts_model, out_dir
         )
         if not new_items:
             print("ERROR: no audio was produced", file=sys.stderr)
@@ -416,7 +371,7 @@ def main() -> int:
         merged = existing_items + new_items
         manifest = existing.copy() if isinstance(existing, dict) else {}
         meta = manifest.get("meta") or {}
-        meta["tts_provider"] = "elevenlabs"
+        meta["tts_provider"] = "openai"
         meta["tts_model"] = args.tts_model
         meta["llm_model"] = args.llm_model
         meta["voices"] = [
@@ -429,7 +384,7 @@ def main() -> int:
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         print(
-            f"[3/3] Wrote {len(new_items)} new mp3s and updated problems.json "
+            f"[3/3] Wrote {len(new_items)} new WAVs and updated problems.json "
             f"({len(merged)} total items)."
         )
         return 0
@@ -442,9 +397,6 @@ def main() -> int:
         sentences = load_existing_sentences(out_dir)
         print(f"      Got {len(sentences)} sentences to re-voice.")
     else:
-        if not openai_key:
-            print("ERROR: OPENAI_API_KEY missing from .env", file=sys.stderr)
-            return 1
         print(
             f"[1/3] Generating {args.count} sentences via {args.llm_model} "
             f"(difficulty={args.difficulty})..."
@@ -465,17 +417,17 @@ def main() -> int:
         print(f"      Cleared {removed} stale audio file(s).")
 
     print(
-        f"[2/3] Synthesising audio via ElevenLabs (model={args.tts_model}), "
+        f"[2/3] Synthesising audio via OpenAI (model={args.tts_model}), "
         f"rotating {len(VOICE_ROTATION)} voices..."
     )
-    problems = synth_items(sentences, 1, elevenlabs_key, args.tts_model, out_dir)
+    problems = synth_items(sentences, 1, openai_key, args.tts_model, out_dir)
     if not problems:
         print("ERROR: no audio was produced", file=sys.stderr)
         return 1
 
     manifest = {
         "meta": {
-            "tts_provider": "elevenlabs",
+            "tts_provider": "openai",
             "tts_model": args.tts_model,
             "llm_model": args.llm_model,
             "voices": [

@@ -29,15 +29,15 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `DELETE` | `/api/vocab/bans/<sourceId>`                           | Clear one source                                                         |
 | `DELETE` | `/api/vocab/bans/<sourceId>/<word>`                    | Unban one word                                                           |
 | `POST`   | `/api/ielts/topic`                                     | Generate a Speaking Part 1, 2, or 3 topic with GPT-5.6 Terra             |
-| `POST`   | `/api/ielts/topic/audio`                               | Read a speaking topic with a random British ElevenLabs voice             |
+| `POST`   | `/api/ielts/topic/audio`                               | Read a speaking topic with a random OpenAI voice in a British accent             |
 | `POST`   | `/api/ielts/transcribe`                                | Transcribe audio and assess audible delivery with OpenAI                 |
 | `POST`   | `/api/ielts/evaluate`                                  | Combine transcript and audio evidence into band-7.5 feedback             |
 | `POST`   | `/api/ielts/writing/topic`                             | Generate Academic visuals, General Training letters, or Task 2 essays    |
 | `POST`   | `/api/ielts/writing/evaluate`                          | Evaluate, minimally rewrite for band 7.5, and save the completed attempt |
 
 Speaking prompts are never rendered as text. The backend selects a random
-British voice available to the ElevenLabs account and synthesizes the complete
-question with `eleven_multilingual_v2`. The browser plays it once, then starts
+OpenAI voice and requests a British accent for the complete question via
+`gpt-realtime-2.1-mini` over a server-side WebSocket. The browser plays it once, then starts
 microphone recording and the answer timer together when playback ends. It
 converts the completed recording to 16 kHz mono WAV, then calls
 transcription/audio assessment and final evaluation separately so it can show
@@ -179,8 +179,7 @@ OPENAI_MATH_MODEL=gpt-5.6-sol
 OPENAI_TEXT_REASONING_EFFORT=low
 OPENAI_TRANSCRIPTION_MODEL=gpt-4o-transcribe
 OPENAI_AUDIO_MODEL=gpt-audio-1.5
-ELEVENLABS_API_KEY=
-ELEVENLABS_TTS_MODEL=eleven_multilingual_v2
+OPENAI_TTS_MODEL=gpt-realtime-2.1-mini
 DAILY_TIMEZONE=UTC
 DAILY_TIMERS_DB_FILE=api/daily_timers.sqlite3
 CONCEPT_MEMORY_DB_FILE=api/concept_memory.sqlite3

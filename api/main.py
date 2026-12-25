@@ -37,6 +37,7 @@ from pydantic import (
 )
 
 try:
+    from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from .chess_drills import ChessDrillResponse, ChessDrillService
     from .chess_opening_names import (
         ChessOpeningNamesService,
@@ -74,6 +75,7 @@ try:
     )
     from .writing_progress import WritingProgressService
 except ImportError:
+    from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from chess_drills import ChessDrillResponse, ChessDrillService
     from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse
     from concept_memory import (
@@ -201,11 +203,7 @@ OPENAI_TRANSCRIPTION_MODEL = _configuration(
     "OPENAI_TRANSCRIPTION_MODEL", "gpt-4o-transcribe"
 )
 OPENAI_AUDIO_MODEL = _configuration("OPENAI_AUDIO_MODEL", "gpt-audio-1.5")
-ELEVENLABS_API_KEY = _configuration("ELEVENLABS_API_KEY")
-ELEVENLABS_TTS_MODEL = _configuration(
-    "ELEVENLABS_TTS_MODEL",
-    "eleven_multilingual_v2",
-)
+OPENAI_TTS_MODEL = _configuration("OPENAI_TTS_MODEL", DEFAULT_TTS_MODEL)
 GOOGLE_OAUTH_CLIENT_ID = _configuration("GOOGLE_OAUTH_CLIENT_ID")
 GOOGLE_OAUTH_CLIENT_SECRET = _configuration("GOOGLE_OAUTH_CLIENT_SECRET")
 GOOGLE_OAUTH_REDIRECT_URI = _configuration(
@@ -219,14 +217,10 @@ AUTH_STATE_COOKIE_NAME = "__Host-daily_oauth_state"
 AUTH_COOKIE_DOMAIN = ".chebakov.me"
 
 MAX_AUDIO_BYTES = 12 * 1024 * 1024
-MAX_TOPIC_AUDIO_BYTES = 5 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 16_000
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 OPENAI_TRANSCRIPTION_URL = "https://api.openai.com/v1/audio/transcriptions"
 OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
-ELEVENLABS_VOICES_URL = "https://api.elevenlabs.io/v2/voices"
-ELEVENLABS_TTS_URL = "https://api.elevenlabs.io/v1/text-to-speech"
-ELEVENLABS_VOICE_CACHE_SECONDS = 6 * 60 * 60
 
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 WORD_RE = re.compile(r"\b[\w']+\b", re.UNICODE)
@@ -531,7 +525,6 @@ def google_auth_logout() -> Response:
 _store_lock = threading.Lock()
 _rate_limit_lock = threading.Lock()
 _provider_requests: defaultdict[str, deque[float]] = defaultdict(deque)
-_elevenlabs_voice_cache: tuple[float, list[tuple[str, str]]] = (0.0, [])
 _concept_question_lock = asyncio.Lock()
 
 
@@ -938,76 +931,6 @@ def _upstream_detail(response: httpx.Response, provider: str) -> str:
     return f"{provider} returned HTTP {response.status_code}"
 
 
-def _is_british_voice(voice: dict[str, Any]) -> bool:
-    labels = voice.get("labels")
-    label_values = labels.values() if isinstance(labels, dict) else []
-    descriptors = [str(value).casefold() for value in label_values]
-    for language in voice.get("verified_languages") or []:
-        if not isinstance(language, dict):
-            continue
-        descriptors.extend(
-            str(language.get(key) or "").casefold()
-            for key in ("accent", "locale")
-        )
-    return any(
-        value == "en-gb"
-        or "british" in value
-        or "english" in value
-        or value in {"uk", "united kingdom"}
-        for value in descriptors
-    )
-
-
-async def _elevenlabs_british_voices() -> list[tuple[str, str]]:
-    global _elevenlabs_voice_cache
-
-    cached_at, cached_voices = _elevenlabs_voice_cache
-    if cached_voices and time.monotonic() - cached_at < ELEVENLABS_VOICE_CACHE_SECONDS:
-        return cached_voices
-
-    api_key = _require_provider_key(ELEVENLABS_API_KEY, "ElevenLabs")
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
-            response = await client.get(
-                ELEVENLABS_VOICES_URL,
-                params={"page_size": 100, "include_total_count": "false"},
-                headers={"xi-api-key": api_key},
-            )
-    except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="ElevenLabs timed out") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Could not reach ElevenLabs",
-        ) from exc
-    if response.is_error:
-        raise HTTPException(
-            status_code=502,
-            detail=_upstream_detail(response, "ElevenLabs"),
-        )
-    try:
-        raw_voices = response.json().get("voices") or []
-        voices = [
-            (str(voice["voice_id"]), str(voice.get("name") or "British voice"))
-            for voice in raw_voices
-            if isinstance(voice, dict)
-            and voice.get("voice_id")
-            and _is_british_voice(voice)
-        ]
-    except (AttributeError, KeyError, TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="ElevenLabs returned an invalid voice list",
-        ) from exc
-    if not voices:
-        raise HTTPException(
-            status_code=503,
-            detail="No British ElevenLabs voices are available for this account",
-        )
-    _elevenlabs_voice_cache = (time.monotonic(), voices)
-    return voices
-
-
 def _topic_speech_text(topic: SpeakingTopic) -> str:
     if topic.mode != "long":
         return topic.prompt
@@ -1015,57 +938,17 @@ def _topic_speech_text(topic: SpeakingTopic) -> str:
     return f"{topic.prompt} You should say: {cues}."
 
 
-async def _elevenlabs_british_speech(
-    topic: SpeakingTopic,
-) -> tuple[bytes, str]:
-    api_key = _require_provider_key(ELEVENLABS_API_KEY, "ElevenLabs")
-    voice_id, voice_name = secrets.choice(await _elevenlabs_british_voices())
-    if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", voice_id):
-        raise HTTPException(
-            status_code=502,
-            detail="ElevenLabs returned an invalid voice ID",
-        )
+async def _openai_british_speech(topic: SpeakingTopic) -> tuple[bytes, str]:
+    api_key = _require_provider_key(OPENAI_API_KEY, "OpenAI")
+    voice = secrets.choice(VOICES)
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
-            response = await client.post(
-                f"{ELEVENLABS_TTS_URL}/{voice_id}/stream",
-                params={"output_format": "mp3_44100_128"},
-                headers={
-                    "xi-api-key": api_key,
-                    "Content-Type": "application/json",
-                    "Accept": "audio/mpeg",
-                },
-                json={
-                    "text": _topic_speech_text(topic),
-                    "model_id": ELEVENLABS_TTS_MODEL,
-                    "voice_settings": {
-                        "stability": 0.58,
-                        "similarity_boost": 0.78,
-                        "style": 0.08,
-                        "use_speaker_boost": True,
-                        "speed": 0.96,
-                    },
-                },
-            )
-    except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="ElevenLabs timed out") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Could not reach ElevenLabs",
-        ) from exc
-    if response.is_error:
-        raise HTTPException(
-            status_code=502,
-            detail=_upstream_detail(response, "ElevenLabs"),
-        )
-    audio = response.content
-    if not audio or len(audio) > MAX_TOPIC_AUDIO_BYTES:
-        raise HTTPException(
-            status_code=502,
-            detail="ElevenLabs returned invalid topic audio",
-        )
-    return audio, voice_name
+        audio = await synthesize_wav(_topic_speech_text(topic), api_key, voice, OPENAI_TTS_MODEL)
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail="OpenAI speech timed out") from exc
+    except Exception as exc:
+        print(f"[ielts] speech synthesis failed: {type(exc).__name__}", flush=True)
+        raise HTTPException(status_code=502, detail="OpenAI could not read the prompt") from exc
+    return audio, voice.title()
 
 
 def _parse_json_content(content: Any) -> dict[str, Any]:
@@ -1726,7 +1609,6 @@ async def health() -> dict[str, Any]:
         "ok": True,
         "providers": {
             "openai": bool(OPENAI_API_KEY),
-            "elevenlabs": bool(ELEVENLABS_API_KEY),
         },
     }
 
@@ -2262,14 +2144,14 @@ async def synthesize_spoken_topic(
     topic: SpeakingTopic,
 ) -> Response:
     _enforce_provider_rate_limit(request, "topic-audio", limit=30)
-    audio, voice_name = await _elevenlabs_british_speech(topic)
+    audio, voice_name = await _openai_british_speech(topic)
     safe_voice_name = re.sub(r"[^\x20-\x7E]", "", voice_name)[:100]
     return Response(
         content=audio,
-        media_type="audio/mpeg",
+        media_type="audio/wav",
         headers={
             "Cache-Control": "no-store",
-            "X-ElevenLabs-Voice": safe_voice_name,
+            "X-Examiner-Voice": safe_voice_name,
         },
     )
 
