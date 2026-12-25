@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from api.math_catalog import Catalog
+from api.math_catalog import Catalog, family
 from api.openai_batch import OpenAIBatch
 from api.spending import Spending
 
@@ -77,6 +77,8 @@ def request(page, content):
         "elements-statistical-learning": "Only printed Ex. n.m exercise statements, never prose references.",
         "ml-problems-day": "Only complete problems in Exercises, with chapter.number.",
     }.get(page["book"], "")
+    if page.get("continuation"):
+        instructions = page["continuation"]
     return {
         "input": [
             {
@@ -191,12 +193,50 @@ def pdf_pages(key, doc):
             ch = match[0] if key == "mathday" else f"Часть {key[-1]} · блок с PDF {n}"
             ref = "МЦНМО 2019 · " if key != "mathday" else ""
             yield candidate(key, n, ch, f"{ref}PDF {n}")
+            # Include continuing exercise lists, excluding new sections and theory.
+            for pos in range(n + 1, min(n + 6, len(doc) + 1)):
+                body = doc[pos - 1].get_text()
+                if key == "mathday":
+                    if re.search(
+                        r"^\d+\.\d+\s+[A-Z]", body, re.MULTILINE
+                    ) or not re.search(r"^\d+\. ", body, re.MULTILINE):
+                        break
+                else:
+                    if re.search(r"^Глава |^§ [^\n]+$", body[65:], re.MULTILINE):
+                        break
+                    if not re.search(
+                        r"^[0-9\uf600-\uf6ff]+\.\s*\S", body, re.MULTILINE
+                    ):
+                        break
+                yield candidate(
+                    key,
+                    pos,
+                    ch,
+                    f"{ref}PDF {pos}",
+                    continuation="Continuation of exercise list. Stop at any new section. Only independently worded complete numbered questions; omit any requiring shared instructions not shown.",
+                )
     else:
         toc = doc.get_toc()
         for i, (depth, title, n) in enumerate(toc[:-1]):
             if key == "pen-paper-ml":
                 if depth == 2:
                     yield candidate(key, n, title[:90], f"PDF {n}")
+                    heads = re.findall(
+                        r"^(\d+\.\d+)\s+[A-Z]", doc[n - 1].get_text(), re.MULTILINE
+                    )
+                    if heads and toc[i + 1][2] > n:
+                        for pos in range(n + 1, toc[i + 1][2]):
+                            if re.search(
+                                r"^\([a-h]\) ", doc[pos - 1].get_text(), re.MULTILINE
+                            ):
+                                yield candidate(
+                                    key,
+                                    pos,
+                                    title[:90],
+                                    f"PDF {pos}",
+                                    parent=heads[-1],
+                                    continuation=f"Chapter exercise {heads[-1]}. Only completely independent lettered subquestions (b) etc. not needing earlier setup. Include the number and letter as {heads[-1]}b. Exclude Solution paragraphs.",
+                                )
             elif title == (
                 "Review Problems" if key == "linear-algebra" else "Exercises"
             ):
@@ -251,7 +291,7 @@ def reader_pages(key):
         groups = defaultdict(list)
         for line in text.splitlines():
             if re.fullmatch(r"[0-9]{1,3}", line) and page < int(line) <= page + 2:
-                page += 1
+                page = int(line)
             if re.match(r"^Задача \d+\*?\.", line) and 8 <= page < 228:
                 groups[page].append(line)
         for n, lines in groups.items():
@@ -303,6 +343,8 @@ def prepare(db, limit, only):
 def unpack(p, item):
     num = item["number"].rstrip(".")
     if not re.fullmatch(r"\d+(?:\.\d+){0,2}(?:\(?[a-zа-я]\)?)?", num):
+        return
+    if "parent" in p and not num.startswith(p["parent"]):
         return
     if "numbers" in p and num not in p["numbers"]:
         return
@@ -394,6 +436,29 @@ def check_catalog(db):
         "UPDATE exercise SET quarantine=1 WHERE id=?", [(x,) for x in invalid]
     )
     print("Quarantined", len(invalid), "KaTeX errors")
+    # Keep mathematical case and all constants. Merge only tiny prose variations.
+    seen = set()
+    blocked = []
+    for row in db.execute(
+        "SELECT id,statement FROM exercise WHERE quarantine=0 ORDER BY done DESC,rowid"
+    ):
+        statement = row["statement"]
+        key = family(
+            re.sub(
+                r"\b(?:[Ss]how|[Pp]rove|[Vv]erify) that\b", "prove", statement
+            ).rstrip(".")
+        )
+        if key in seen or re.search(
+            r"\b(?:Definition|Theorem|Exercise|Example|Lemma|Table|Problem) +\d+\.\d+|"
+            r"\b(?:задач[еиуы]|теорем[ыеу]) +\d+|(?:as|given) in (?:the )?previous\b",
+            statement,
+            re.IGNORECASE,
+        ):
+            blocked.append((row["id"],))
+        else:
+            seen.add(key)
+    db.executemany("UPDATE exercise SET quarantine=1 WHERE id=?", blocked)
+    print("Quarantined", len(blocked), "duplicates or dependencies")
 
 
 async def main():
@@ -401,12 +466,17 @@ async def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--submit", action="store_true")
     action.add_argument("--collect", action="store_true")
+    action.add_argument("--validate", action="store_true")
     parser.add_argument("--pages", type=int, default=0, help="Maximum pages per source")
     parser.add_argument("--only", nargs="+", choices=list(FILES))
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
     catalog = Catalog()
     with closing(catalog.connect()) as db:
+        if args.validate:
+            with db:
+                check_catalog(db)
+            return
         pending = db.execute(
             "SELECT token,model,job FROM review WHERE complete=0"
         ).fetchone()
