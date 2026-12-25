@@ -76,6 +76,7 @@ function quizFromItem(item) {
     correct: item.correct,
     options: shuffle([item.correct, ...item.wrong]),
     examples: Array.isArray(item.examples) ? item.examples : [],
+    exampleTranslations: item.exampleTranslations,
   };
 }
 
@@ -492,7 +493,12 @@ export default function VocabQuiz() {
                   </div>
                   <ol className="vocab-examples-list">
                     {currentQuiz.examples.map((sentence, i) => (
-                      <li key={i}>{sentence}</li>
+                      <li key={i}>
+                        {sentence}
+                        {currentQuiz.exampleTranslations?.[i] && (
+                          <div lang="ru">{currentQuiz.exampleTranslations[i]}</div>
+                        )}
+                      </li>
                     ))}
                   </ol>
                 </div>

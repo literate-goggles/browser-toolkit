@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { levels } from "@/app/vocab/phrasebook/phrases";
 import { speakText } from "@/lib/speech";
+import FrenchGloss from "./FrenchGloss";
 import DailyChessDrills from "./DailyChessDrills";
 import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
@@ -14,7 +15,7 @@ const phraseDeck = levels.flatMap(({ level, topics }) =>
   topics.flatMap(({ phrases }) =>
     phrases
       .filter(([text]) => /\s+\p{L}/u.test(text))
-      .map(([word, correct]) => ({ word, correct, level }))
+      .map(([word, correct, words]) => ({ word, correct, words, level }))
   )
 );
 
@@ -53,9 +54,22 @@ function DailyFrench() {
 
   return (
     <>
-      <FrenchCards items={dailyFive(deck, day)} failed={failed} />
+      <FrenchCards items={dailyFive(deck, day)} failed={failed} canListen={canListen} />
       <FrenchCards items={dailyFive(phraseDeck, day)} phrases canListen={canListen} />
     </>
+  );
+}
+
+function FrenchListen({ text, children }) {
+  return (
+    <button
+      type="button"
+      className="daily-french-listen"
+      aria-label={`${children}: ${text}`}
+      onClick={() => speakText(text, { speechLang: "fr-FR", speechRate: 0.85 })}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -77,20 +91,23 @@ function FrenchCards({ items, phrases, canListen, failed }) {
             {label} {index + 1} of {items.length}{item.level && ` · ${item.level}`}
           </span>
           <h3 lang="fr">{item.word}</h3>
-          {canListen && (
-            <button
-              type="button"
-              className="daily-french-listen"
-              onClick={() => speakText(item.word, { speechLang: "fr-FR", speechRate: 0.85 })}
-            >
-              Listen
-            </button>
-          )}
           {item.pronunciation && <p className="daily-french-pronunciation">{item.pronunciation}</p>}
+          {canListen && (
+            <FrenchListen text={item.word}>{phrases ? "Listen" : "Hear word"}</FrenchListen>
+          )}
           <details>
             <summary><span className="french-reveal">Show translation</span><span className="french-hide">Hide translation</span></summary>
             <p className="daily-french-translation" lang="ru">{item.correct}</p>
-            {item.examples?.[0] && <p className="daily-french-example" lang="fr">{item.examples[0]}</p>}
+            {item.words && <FrenchGloss words={item.words} />}
+            {item.examples?.[0] && (
+              <>
+                <p className="daily-french-example" lang="fr">{item.examples[0]}</p>
+                {item.exampleTranslations?.[0] && (
+                  <p className="daily-french-example-ru" lang="ru">{item.exampleTranslations[0]}</p>
+                )}
+                {canListen && <FrenchListen text={item.examples[0]}>Hear example</FrenchListen>}
+              </>
+            )}
           </details>
         </article>
       ))}

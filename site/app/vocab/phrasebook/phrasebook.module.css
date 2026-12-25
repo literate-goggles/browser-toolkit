@@ -72,6 +72,13 @@
   font-size: 14px;
 }
 
+.phrase summary {
+  margin-top: 6px;
+  cursor: pointer;
+  color: var(--secondary-color);
+  font-size: 14px;
+}
+
 .listen {
   flex: none;
   min-height: 44px;

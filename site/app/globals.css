@@ -2108,6 +2108,31 @@ button {
   margin-top: 20px;
 }
 
+.daily-french-example-ru {
+  margin-top: 4px;
+  color: #254d4a;
+  font: 400 17px/1.4 Georgia, "Times New Roman", serif;
+}
+
+.french-gloss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dfe1da;
+  font-size: 14px;
+}
+
+.french-gloss dt {
+  color: #a64f37;
+  font-weight: 700;
+}
+
+.french-gloss dd {
+  color: #254d4a;
+}
+
 .daily-french-listen {
   margin-top: 12px;
   min-height: 44px;

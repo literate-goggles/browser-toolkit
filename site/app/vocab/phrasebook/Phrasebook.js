@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { speakText } from "@/lib/speech";
+import FrenchGloss from "@/components/FrenchGloss";
 import { levels } from "./phrases";
 import styles from "./phrasebook.module.css";
 
@@ -41,7 +42,7 @@ export default function Phrasebook() {
               <div className={styles.topic} key={topic}>
                 <h3>{topic}</h3>
                 <ul>
-                  {phrases.map(([french, russian]) => (
+                  {phrases.map(([french, russian, words]) => (
                     <li className={styles.phrase} key={french}>
                       <div>
                         <p className={styles.french} lang="fr">
@@ -50,12 +51,16 @@ export default function Phrasebook() {
                         <p className={styles.translation} lang="ru">
                           {russian}
                         </p>
+                        <details>
+                          <summary>Word by word</summary>
+                          <FrenchGloss words={words} />
+                        </details>
                       </div>
                       {speechSupported && (
                         <button
                           className={styles.listen}
                           type="button"
-                          aria-label={`Listen to “${french}”`}
+                          aria-label={`Listen to "${french}"`}
                           onClick={() => speakText(french, frenchVoice)}
                         >
                           Listen

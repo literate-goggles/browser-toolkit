@@ -33,6 +33,9 @@ DEFAULT_SOURCE_URL = "https://vocabcraft.com/decks/french"
 DEFAULT_COUNT = 1000
 MAX_A1_WORDS = 1173
 BATCH_SIZE = 40
+EXAMPLE_TRANSLATIONS = json.loads(
+    (ROOT / "site/scripts/french-examples.ru.json").read_text(encoding="utf-8")
+)
 
 
 def _plain_punctuation(value: str) -> str:
@@ -177,11 +180,13 @@ def build_french_prompt(entries: list[dict[str, str]]) -> list[dict[str, str]]:
                 "sense; `wrong`, exactly three distinct Russian distractors of the "
                 "same part of speech which are not synonyms; and `examples`, exactly "
                 "one short natural A1 French sentence using the supplied headword or "
-                "its natural conjugated or inflected form. Do not add pronunciation "
+                "its natural conjugated or inflected form. Include its natural Russian "
+                "translation in the array `exampleTranslations`. Do not add pronunciation "
                 "because it is source-controlled.\n\n"
                 "Return this shape: "
                 '{"items":[{"word":"...","correct":"...",'
-                '"wrong":["...","...","..."],"examples":["..."]}]}\n\n'
+                '"wrong":["...","...","..."],"examples":["..."],'
+                '"exampleTranslations":["..."]}]}\n\n'
                 "Source entries:\n"
                 + json.dumps(source_entries, ensure_ascii=False)
             ),
@@ -219,6 +224,16 @@ def normalize_french_item(
         return None
     if len(examples) != 1:
         return None
+    translations = raw.get("exampleTranslations") or []
+    if not translations:
+        translations = [EXAMPLE_TRANSLATIONS.get(examples[0], "")]
+    if (
+        not isinstance(translations, list)
+        or len(translations) != 1
+        or not isinstance(translations[0], str)
+        or not re.search(r"[А-Яа-яЁё]", translations[0])
+    ):
+        return None
     return {
         "word": source["word"],
         "base": source["word"],
@@ -226,6 +241,7 @@ def normalize_french_item(
         "correct": correct,
         "wrong": wrong,
         "examples": examples,
+        "exampleTranslations": [_plain_punctuation(translations[0].strip())],
     }
 
 

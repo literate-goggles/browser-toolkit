@@ -44,6 +44,16 @@ for (const file of SOURCES) {
     continue;
   }
   const payload = JSON.parse(m[1]);
+  if (file === "vocab-fr-basic.js") {
+    const translations = JSON.parse(
+      fs.readFileSync(path.join(__dirname, "french-examples.ru.json"), "utf8")
+    );
+    for (const item of payload.items) {
+      item.exampleTranslations = item.examples.map(
+        (sentence, index) => item.exampleTranslations?.[index] || translations[sentence]
+      );
+    }
+  }
   fs.writeFileSync(out, JSON.stringify(payload));
   console.log(
     `[extract-vocab] ${file} -> ${path.relative(ROOT, out)} (${payload.items?.length ?? 0} items)`
