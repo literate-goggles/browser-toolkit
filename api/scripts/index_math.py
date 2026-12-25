@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import random
@@ -19,12 +20,14 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from api.math_catalog import Catalog, family
+from api.math_catalog import PROBABILITY, PROBABILITY_SOURCE, Catalog, family
 from api.openai_batch import OpenAIBatch
+from api.scripts import math_recovery as recovery
 from api.spending import Spending
 
 SOURCES = ROOT / "api/resources/math_sources"
 FILES = {
+    PROBABILITY: PROBABILITY_SOURCE["filename"],
     "zorich1": "zorich-mathematical-analysis-part-1.pdf",
     "zorich2": "zorich-mathematical-analysis-part-2.pdf",
     "demidovich": "demidovich-analysis-problems.pdf",
@@ -122,13 +125,16 @@ def request(page, content):
     }
 
 
-def image(doc, n):
+def image(doc, n, height=1500, clip=None):
     page = doc[n - 1]
     pix = page.get_pixmap(
-        matrix=pymupdf.Matrix(1500 / page.rect.height, 1500 / page.rect.height),
+        matrix=pymupdf.Matrix(height / page.rect.height, height / page.rect.height),
+        clip=clip,
         colorspace=pymupdf.csGRAY,
     )
-    encoded = base64.b64encode(pix.tobytes("jpeg", jpg_quality=87)).decode()
+    encoded = base64.b64encode(
+        pix.tobytes("jpeg", jpg_quality=82 if clip else 87)
+    ).decode()
     return {
         "type": "input_image",
         "image_url": "data:image/jpeg;base64," + encoded,
@@ -307,12 +313,65 @@ def reader_pages(key):
                 )
 
 
+def bounds(key, doc, n):
+    page = doc[n - 1]
+    rect = page.rect
+    if key == recovery.LINEAR and n in (324, 351):
+        rect.y1 = page.search_for("Solutions")[0].y0
+    return rect
+
+
+def prepare_missing(db, limit, only):
+    pages, requests = {}, {}
+    for key in only or recovery.BOOKS:
+        path = SOURCES / FILES[key]
+        if not path.exists():
+            print("Missing", path.name)
+            continue
+        if (
+            key == PROBABILITY
+            and hashlib.sha256(path.read_bytes()).hexdigest()
+            != "d602e491aee0617c7146074633aad9bd5dd3f00ccce4e5d4a3fb888cfce223d0"
+        ):
+            raise ValueError(
+                "Check the probability edition before using the 1980 page map"
+            )
+        if key == recovery.BISHOP:
+            chunks = re.split(
+                r"--- PAGE (\d+) ---", path.with_suffix(".json.txt").read_text()
+            )
+            texts = {int(n): text for n, text in zip(chunks[1::2], chunks[2::2])}
+            toc = []
+            doc = None
+        else:
+            doc = pymupdf.open(path)
+            texts = {i + 1: p.get_text() for i, p in enumerate(doc)}
+            toc = doc.get_toc()
+        groups = list(recovery.groups(db, key, toc, texts))
+        print(len(groups), "remaining groups")
+        random.Random(key).shuffle(groups)
+        for p in groups[:limit]:
+
+            def content(n, doc=doc, texts=texts, key=key, p=p):
+                if doc is None:
+                    return {"type": "input_text", "text": texts[n]}
+                return image(doc, n, 1300 if n == p["n"] else 1050, bounds(key, doc, n))
+
+            pages[p["name"]] = p
+            requests[p["name"]] = recovery.recovery_request(
+                p, request(p, None), content
+            )
+        if doc:
+            doc.close()
+    return pages, requests
+
+
 def prepare(db, limit, only):
     pages = {}
     requests = {}
     seen = {r[0] for r in db.execute("SELECT name FROM page")}
     for key, file in FILES.items():
-        if only and key not in only:
+        if key == PROBABILITY or (only and key not in only):
             continue
         if not (SOURCES / file).exists():
             print("Missing", file)
@@ -361,7 +420,7 @@ def unpack(p, item):
         or "\ufffd" in statement
     ):
         return
-    if re.search(
+    if not item.get("crop") and re.search(
         r"\b(?:figures?|diagram|рис(?:унок|унке)?|previous exercise|above equation|предыдущ\w+)\b",
         statement,
         re.IGNORECASE,
@@ -389,7 +448,7 @@ def unpack(p, item):
     if book == "leningrad-math-circles":
         group = chapter
     return {
-        "id": f"{book}:{group}:{num}",
+        "id": p.get("targets", {}).get(num, f"{book}:{group}:{num}"),
         "subject": p["subject"],
         "book": book,
         "chapter": chapter,
@@ -401,6 +460,65 @@ def unpack(p, item):
     }
 
 
+def illustration(page, crop):
+    if not crop:
+        return None
+    if len(crop) != 5 or page["book"] == recovery.BISHOP:
+        raise ValueError("invalid illustration")
+    n, x, y, right, bottom = crop
+    if n not in page["pages"] or not (
+        0 <= x < right <= 1000 and 0 <= y < bottom <= 1000
+    ):
+        raise ValueError("invalid illustration bounds")
+    with pymupdf.open(SOURCES / FILES[page["book"]]) as doc:
+        rect = bounds(page["book"], doc, n)
+        clip = pymupdf.Rect(
+            x * rect.width / 1000,
+            y * rect.height / 1000,
+            right * rect.width / 1000,
+            bottom * rect.height / 1000,
+        )
+        if clip.width < 20 or clip.height < 10:
+            raise ValueError("illustration too small")
+        return image(doc, n, 1600, clip)["image_url"]
+
+
+def admit(db, page, result):
+    items = {i["number"].rstrip("."): i for i in result.get("items", [])}
+    rejected = {i["number"]: i["reason"] for i in result.get("rejected", [])}
+    count = 0
+    for num, uid in page["targets"].items():
+        reason = rejected.get(
+            num, "missing response" if not result else "omitted target"
+        )
+        asset = None
+        if num in items and num not in rejected:
+            row = unpack(page, items[num])
+            reason = "invalid statement, classification or reference"
+            if row:
+                try:
+                    asset = illustration(page, items[num].get("crop"))
+                except ValueError as exc:
+                    reason = str(exc)
+                else:
+                    if Catalog.insert(db, row):
+                        reason = "accepted"
+                        count += 1
+                    else:
+                        reason = "duplicate"
+        db.execute(
+            "INSERT INTO recovery VALUES(?,?,?,?,?)",
+            (
+                uid,
+                page["book"],
+                page["name"],
+                reason,
+                asset if reason == "accepted" else None,
+            ),
+        )
+    return count
+
+
 def collect(db, token, results):
     counts = Counter()
     with db:
@@ -408,13 +526,14 @@ def collect(db, token, results):
             "SELECT name,metadata FROM page WHERE token=?", (token,)
         ).fetchall():
             page = json.loads(meta)
-            if name not in results:
-                continue
-            n = 0
-            for item in results[name]["items"]:
-                row = unpack(page, item)
-                if row:
-                    n += Catalog.insert(db, row)
+            if "targets" in page:
+                n = admit(db, page, results.get(name, {}))
+            else:
+                n = 0
+                for item in results.get(name, {}).get("items", []):
+                    row = unpack(page, item)
+                    if row:
+                        n += Catalog.insert(db, row)
             db.execute("UPDATE page SET accepted=? WHERE name=?", (n, name))
             counts[page["book"]] += n
         check_catalog(db)
@@ -434,6 +553,9 @@ def check_catalog(db):
     invalid = json.loads(result.stdout)
     db.executemany(
         "UPDATE exercise SET quarantine=1 WHERE id=?", [(x,) for x in invalid]
+    )
+    db.executemany(
+        "UPDATE recovery SET reason='KaTeX failure' WHERE id=?", [(x,) for x in invalid]
     )
     print("Quarantined", len(invalid), "KaTeX errors")
     # Keep mathematical case and all constants. Merge only tiny prose variations.
@@ -458,6 +580,10 @@ def check_catalog(db):
         else:
             seen.add(key)
     db.executemany("UPDATE exercise SET quarantine=1 WHERE id=?", blocked)
+    db.executemany(
+        "UPDATE recovery SET reason='duplicate or unresolved reference' WHERE id=?",
+        blocked,
+    )
     print("Quarantined", len(blocked), "duplicates or dependencies")
 
 
@@ -468,6 +594,9 @@ async def main():
     action.add_argument("--collect", action="store_true")
     action.add_argument("--validate", action="store_true")
     parser.add_argument("--pages", type=int, default=0, help="Maximum pages per source")
+    parser.add_argument(
+        "--recover", action="store_true", help="Review only missing exercise numbers"
+    )
     parser.add_argument("--only", nargs="+", choices=list(FILES))
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
@@ -483,7 +612,13 @@ async def main():
         if not args.collect:
             if args.submit and (pending or args.pages < 1):
                 parser.error("Collect pending job first and specify a positive --pages")
-            pages, requests = prepare(db, args.pages, args.only)
+            if args.recover and set(args.only or []) - set(recovery.BOOKS):
+                parser.error("Supported recovery sources: " + ", ".join(recovery.BOOKS))
+            if not args.recover and PROBABILITY in (args.only or []):
+                parser.error("Use --recover for the probability scan")
+            pages, requests = (prepare_missing if args.recover else prepare)(
+                db, args.pages, args.only
+            )
             size = len(json.dumps(requests).encode())
             print(len(pages), "requests,", round(size / 1e6, 2), "MB")
             if not args.submit or not pages:

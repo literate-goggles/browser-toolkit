@@ -161,8 +161,16 @@ database tracks submitted pages and prevents concurrent submissions.
 Usage appears under `math_catalog`. A page may yield no usable exercises.
 PDF bookmarks, exercise headings and edition-specific ranges locate
 pages for visual transcription. The two reader indexes use numbered text.
-Partial, diagram-dependent and ambiguous items are excluded by prompt;
-local checks filter duplicates, missing references and KaTeX failures.
+For number-first recovery, put the [Nauka 1980 scan](https://www.mathprofi.com/uploads/files/2062_f_41_kniga-zadach-zubkova.pdf)
+in `api/resources/math_sources/sevastyanov-1980.pdf`. The page map is tied
+to that exact edition. Run `python api/scripts/index_math.py --recover`
+to count omissions across UC Davis (including three exams), ESL, Bishop
+and the probability collection. Add e.g. `--only sevastyanov --pages 5 --submit`
+to review five groups, then collect as above. Recovery joins continuations,
+fetches referenced material and stores required illustration crops with
+the review outcome. The SQLite `recovery` table tracks accepted IDs and
+rejection reasons; subsequent runs skip both. Ambiguous problems are
+excluded; local checks filter duplicates, missing references and KaTeX failures.
 This is automated review, not a guarantee of perfect transcription.
 
 Each new draw uses the least-completed eligible exercises per collection,

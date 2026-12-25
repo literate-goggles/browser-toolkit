@@ -12,6 +12,13 @@ from datetime import timedelta
 from pathlib import Path
 
 DEFAULT_DB = Path(__file__).with_name("math_catalog.sqlite3")
+STATISTICS = "elements-statistical-learning"
+PROBABILITY = "sevastyanov"
+PROBABILITY_SOURCE = {
+    "title": "Севастьянов, Чистяков, Зубков. Сборник задач по теории вероятностей",
+    "sourceUrl": "https://www.mathprofi.com/uploads/files/2062_f_41_kniga-zadach-zubkova.pdf",
+    "filename": "sevastyanov-1980.pdf",
+}
 ANALYSIS = ("zorich", "demidovich", "kaczor")
 LEVELS = ("warm-up", "core", "stretch")
 
@@ -41,6 +48,10 @@ class Catalog:
                 );
                 CREATE TABLE IF NOT EXISTS review(
                   token TEXT PRIMARY KEY, model TEXT NOT NULL, job TEXT, complete INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS recovery(
+                  id TEXT PRIMARY KEY, book TEXT NOT NULL, page TEXT NOT NULL,
+                  reason TEXT NOT NULL, illustration TEXT
                 );
                 CREATE TABLE IF NOT EXISTS page(
                   name TEXT PRIMARY KEY, token TEXT NOT NULL, metadata TEXT NOT NULL,
