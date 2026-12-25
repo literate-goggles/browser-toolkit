@@ -1,0 +1,29 @@
+{
+  "kaczor": [
+    ["1.1.1",3,"Supremum",2,"Establish that $\\sqrt{2}$ is the supremum of $\\{x\\in\\mathbb Q:x>0,\\ x^2<2\\}$."],
+    ["1.1.2",3,"Order reversal",1,"For nonempty $A\\subseteq\\mathbb R$ put $-A=\\{-x:x\\in A\\}$. Prove $\\sup(-A)=-\\inf A$ and $\\inf(-A)=-\\sup A$."],
+    ["1.1.3",3,"Bounds of sets",3,"For nonempty real sets $A,B$, define $A\\pm B=\\{a\\pm b:a\\in A,b\\in B\\}$. Prove $\\sup(A+B)=\\sup A+\\sup B$ and $\\sup(A-B)=\\sup A-\\inf B$. Derive the corresponding identities for both infima."],
+    ["1.1.5",4,"Bounds of unions",1,"Given nonempty real sets $A,B$, prove $\\sup(A\\cup B)=\\max(\\sup A,\\sup B)$ and $\\inf(A\\cup B)=\\min(\\inf A,\\inf B)$."],
+    ["1.1.15",6,"Density",4,"Given irrational $\\alpha$, prove that every nonempty open interval in $\\mathbb R$ meets $\\{m+n\\alpha:m,n\\in\\mathbb Z\\}$."],
+    ["1.1.16",6,"Trigonometric sequences",4,"Prove that the values $\\cos n$ for $n\\in\\mathbb N$ form a dense subset of $[-1,1]$."],
+    ["1.2.28",13,"Inequalities",2,"Prove the bound $|\\sqrt{a^2+b^2}-\\sqrt{a^2+c^2}|\\leq|b-c|$ for real $a,b,c$."],
+    ["2.4.5",41,"Subsequences",3,"Suppose each subsequence of $(a_n)$ admits a further subsequence tending to the same $a$. Prove that $a_n\\to a$."],
+    ["2.5.27",51,"Limits of roots",4,"List the positive solutions of $\\tan x=x$ in increasing order as $a_1,a_2,\\ldots$. Determine $\\lim_{n\\to\\infty}(a_{n+1}-a_n)$."],
+    ["3.2.28",77,"Condensation test",4,"For nonincreasing $a_n\\geq0$, prove that $\\sum_{n\\geq1}a_n$ converges exactly when $\\sum_{n\\geq1}2^n a_{2^n}$ converges."],
+    ["3.2.35",78,"Monotone series",3,"Assume $a_n\\geq0$ decreases monotonically and $\\sum_{n\\geq1} a_n$ converges. Deduce $n a_n\\to0$."]
+  ],
+  "cases": [
+    ["Retail","I","Demand censoring",2,"A store receives 1,000 units. Compare sales of 100, 999 and 1,000 as evidence about demand. Which observation is censored, and how should a forecasting dataset represent it?"],
+    ["Retail","II","Loss functions",3,"Unsold perishables cost 2 per unit and unmet demand costs 8 per unit. Derive the target demand quantile that minimizes expected cost, and explain when a median forecast is inappropriate."],
+    ["Retail","IV","Temporal validation",3,"A model places orders seven days ahead from daily sales. Design a rolling evaluation with four weekly folds. Explain how to prevent leakage from delayed stock records and overlapping label windows."],
+    ["Retail","V","Baselines",2,"For a weekly seasonal baseline, last Monday sales were 180 units and today's actual sales are 150. Compute absolute error and absolute percentage error. What changes if actual sales are zero?"],
+    ["Retail","XI","Monitoring",4,"A new ordering model reduces waste but stockouts rise. Design an experiment that separates underestimated demand from supplier failures. Specify assignment units, metrics, and rules for handling interference between stores."],
+    ["Retail","XII","Throughput",3,"A retailer scores 800 stores with 25,000 items each in a two-hour window. Each worker scores 500 pairs per second. How many workers are required if 20% of the window is reserved for retries? Give a fallback for missed deadlines."],
+    ["Documents","I","Versioning",2,"A retrieval system supports questions about earlier versions of a document. Define a chunk identifier and filtering rule that prevent a new version from contaminating an answer about the old one."],
+    ["Documents","II","Evaluation",3,"For a version-aware question answering service, retrieval returns sufficient evidence 80% of the time. Conditional answer accuracy is 90% with evidence and 15% otherwise. Calculate end-to-end accuracy and compare gains from improving either of the first two rates by five percentage points."],
+    ["Documents","III","Dataset splitting",3,"A document platform has ten versions per document and many near-duplicate chunks. Explain why a random chunk split overstates retrieval quality. Design separate tests of generalization to new documents and new versions."],
+    ["Documents","VI","Error analysis",4,"A retrieval system reads scanned contracts. Design a controlled evaluation that attributes wrong answers to OCR, retrieval, version selection or generation. Explain how to measure interacting failures without counting them twice."],
+    ["Documents","VIII","Index storage",2,"A search service indexes 100,000 documents with five versions and 40 chunks per version. Estimate raw storage in decimal GB for 768-dimensional float32 vectors. How much does int8 storage save before index overhead?"],
+    ["Documents","XII","Serving",5,"A version-aware retrieval service must tolerate retries and concurrent edits. Design an indexing and publication protocol that never mixes versions in one answer and honors access revocation. Specify the consistency boundary and failure tests."]
+  ]
+}

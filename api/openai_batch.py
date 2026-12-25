@@ -47,6 +47,7 @@ class OpenAIBatch:
         async with self._client() as client:
             upload = await client.post(
                 "files",
+                timeout=180,
                 data={"purpose": "batch"},
                 files={
                     "file": (

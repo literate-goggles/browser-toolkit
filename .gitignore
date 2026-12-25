@@ -36,6 +36,7 @@ api/ielts_writing.sqlite3-shm
 api/ielts_writing.sqlite3-wal
 api/spending.sqlite3*
 api/riddles.sqlite3*
+api/math_catalog.sqlite3*
 api/resources/riddle_ocr/
 api/resources/math_sources/*
 !api/resources/math_sources/.gitkeep
