@@ -2194,6 +2194,7 @@ button {
 }
 
 @media (min-width: 761px) {
+  .opening-page[data-active="false"],
   .math-subject-panel[data-active="false"] {
     display: none;
   }
@@ -4595,26 +4596,6 @@ button {
   font-size: 11px;
 }
 
-.opening-names-toolbar > button {
-  min-height: 34px;
-  margin-left: auto;
-  padding: 0 12px;
-  border: 1px solid rgba(41, 79, 75, 0.28);
-  border-radius: 8px;
-  color: #294f4b;
-  background: transparent;
-  cursor: pointer;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.opening-names-toolbar > button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
 .opening-names-layout {
   display: grid;
   grid-template-columns: minmax(320px, 0.98fr) minmax(300px, 0.86fr);
@@ -4711,8 +4692,7 @@ button {
   box-shadow: 0 0 0 3px rgba(56, 107, 104, 0.09);
 }
 
-.opening-name-reveal,
-.opening-name-next {
+.opening-name-reveal {
   width: 100%;
   min-height: 41px;
   margin-top: 11px;
@@ -5039,9 +5019,16 @@ button {
     flex-wrap: wrap;
   }
 
-  .opening-names-toolbar > button {
-    width: 100%;
-    margin-left: 0;
+  .daily-reader .opening-names-section {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .daily-reader .opening-names-toolbar {
+    margin-bottom: 12px;
+    justify-content: space-between;
   }
 
   .math-subject-tabs {

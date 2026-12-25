@@ -9,7 +9,6 @@ import chess
 
 from api.chess_opening_names import ChessOpeningNamesService
 
-
 OPENING_TSV = """eco\tname\tpgn
 C20\tKing's Pawn Game\t1. e4 e5
 C50\tItalian Game\t1. e4 e5 2. Nf3 Nc6 3. Bc4
@@ -36,7 +35,9 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
         response = await self.service.random_drill(excluded_ids=set())
 
         self.assertEqual(response.poolSize, 2)
-        self.assertIn(response.drill.name, {"Italian Game", "Italian Game: Classical Variation"})
+        self.assertIn(
+            response.drill.name, {"Italian Game", "Italian Game: Classical Variation"}
+        )
         self.assertIn(response.drill.ply, {5, 7})
         self.assertTrue(chess.Board(response.drill.fen).is_valid())
         self.assertIn(response.drill.name, response.drill.nameOptions)
@@ -50,6 +51,21 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(self.fetcher.await_count, 5)
         self.assertTrue(self.cache_file.exists())
+
+    async def test_five_distinct_positions_are_stable_for_the_day(self):
+        self.fetcher.return_value = OPENING_TSV + (
+            "B20\tSicilian Defense\t1. e4 c5 2. Nf3 d6\n"
+            "D10\tSlav Defense\t1. d4 d5 2. c4 c6\n"
+            "A10\tEnglish Opening\t1. c4 e5 2. Nc3 Nf6\n"
+            "C00\tFrench Defense\t1. e4 e6 2. d4 d5\n"
+        )
+        pages = await self.service.daily_pages("UTC")
+        self.assertEqual(pages, await self.service.daily_pages("UTC"))
+        self.assertEqual(len(pages.drills), 5)
+        self.assertEqual(len({d.fen for d in pages.drills}), 5)
+        for d in pages.drills:
+            self.assertIn(d.name, d.nameOptions)
+            self.assertEqual(len(set(d.nameOptions)), 4)
 
     async def test_named_position_can_offer_a_real_child_continuation(self) -> None:
         pool = await self.service._load()
@@ -78,7 +94,9 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(options), 4)
             self.assertIn(target.name, options)
             self.assertEqual(len({name.partition(":")[0] for name in options}), 4)
-            self.assertTrue(all((":" in name) == (":" in target.name) for name in options))
+            self.assertTrue(
+                all((":" in name) == (":" in target.name) for name in options)
+            )
 
     async def test_fresh_cache_avoids_another_source_download(self) -> None:
         await self.service.random_drill(excluded_ids=set())

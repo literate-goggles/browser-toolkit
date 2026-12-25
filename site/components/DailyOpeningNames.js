@@ -48,62 +48,97 @@ function acceptedMove(drill, uci) {
 
 export default function DailyOpeningNames() {
   const [payload, setPayload] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState({ attempted: 0, correct: 0 });
+  const [active, setActive] = useState(0);
   const [error, setError] = useState("");
-  const [guess, setGuess] = useState("");
-  const [revealed, setRevealed] = useState(false);
-  const [nameResult, setNameResult] = useState("");
-  const [boardPosition, setBoardPosition] = useState("");
-  const [selectedSquare, setSelectedSquare] = useState("");
-  const [moveTries, setMoveTries] = useState([]);
-  const [moveFeedback, setMoveFeedback] = useState("");
-  const [moveFinished, setMoveFinished] = useState(false);
-  const [solvedMove, setSolvedMove] = useState("");
-  const [progress, setProgress] = useState({
-    attempted: 0,
-    correct: 0,
-  });
 
-  const loadDrill = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadPages = useCallback(async () => {
     try {
-      const response = await fetch("/api/daily/opening-names", {
-        cache: "no-store",
-      });
+      const response = await fetch("/api/daily/opening-names/pages", {cache: "no-store"});
       if (!response.ok) throw new Error(await responseError(response));
       const next = await response.json();
-      setPayload(next);
-      setGuess("");
-      setRevealed(false);
-      setNameResult("");
-      setBoardPosition(next.drill.fen);
-      setSelectedSquare("");
-      setMoveTries([]);
-      setMoveFeedback("");
-      setMoveFinished(false);
-      setSolvedMove("");
-    } catch (loadError) {
-      setError(loadError.message || "Could not load an opening position.");
-    } finally {
-      setLoading(false);
+      setPayload(current => current?.date === next.date ? current : next);
+      setError("");
+    } catch (e) {
+      setError(e.message || "Could not load opening positions.");
     }
   }, []);
 
   useEffect(() => {
-    const stored = loadStoredProgress();
-    setProgress(stored);
-    void loadDrill();
-  }, [loadDrill]);
+    setProgress(loadStoredProgress());
+    void loadPages();
+    const interval = window.setInterval(() => void loadPages(), 5 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [loadPages]);
 
-  const drill = payload?.drill;
+  return (
+    <section className="daily-section opening-names-section" aria-labelledby="opening-names-heading">
+      <div className="daily-section-heading">
+        <div>
+          <span>Opening atlas</span>
+          <h2 id="opening-names-heading">Name the chess opening</h2>
+        </div>
+        <p>Five positions a day. Identify the opening, then try a book move when offered.</p>
+      </div>
+      {error && <div className="math-error" role="alert">
+        <p>{error}</p><button type="button" onClick={loadPages}>Try again</button>
+      </div>}
+      {!payload && !error && <p role="status">Preparing the opening atlas...</p>}
+      {payload && <>
+        <nav className="math-subject-tabs" aria-label="Opening pages">
+          {payload.drills.map((d,i) => <button key={d.id} type="button"
+            aria-current={active === i ? "page" : undefined} onClick={() => setActive(i)}>
+            Position {i + 1}
+          </button>)}
+        </nav>
+        {payload.drills.map((drill,i) => (
+          <OpeningPage key={payload.date + drill.id} payload={payload} drill={drill}
+            index={i} active={i === active} progress={progress} setProgress={setProgress} />
+        ))}
+      </>}
+    </section>
+  );
+}
+
+function OpeningPage({payload, drill, index, active, progress, setProgress}) {
+  const storageKey = STORAGE_KEY + ":page:" + index;
+  const [saved] = useState(() => {
+    try {
+      const entry = JSON.parse(localStorage.getItem(storageKey));
+      if (entry?.date === payload.date && entry.id === drill.id) return entry;
+    } catch {
+      // The board works without persistent storage.
+    }
+    return {};
+  });
+  const [guess, setGuess] = useState(saved.guess || "");
+  const [revealed, setRevealed] = useState(Boolean(saved.revealed));
+  const nameResult = guess === drill.name ? "correct" : "incorrect";
+  const [boardPosition, setBoardPosition] = useState(saved.boardPosition || drill.fen);
+  const [selectedSquare, setSelectedSquare] = useState("");
+  const [moveTries, setMoveTries] = useState(saved.moveTries || []);
+  const [moveFeedback, setMoveFeedback] = useState(saved.moveFeedback || "");
+  const [moveFinished, setMoveFinished] = useState(Boolean(saved.moveFinished));
+  const [solvedMove, setSolvedMove] = useState(saved.solvedMove || "");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        date: payload.date, id: drill.id, guess, revealed, boardPosition,
+        moveTries, moveFeedback, moveFinished, solvedMove,
+      }));
+    } catch {
+      // Keep playing in memory.
+    }
+  }, [storageKey, payload.date, drill.id, guess, revealed, boardPosition,
+      moveTries, moveFeedback, moveFinished, solvedMove]);
+
   const triesLeft = Math.max(0, MAX_MOVE_TRIES - moveTries.length);
 
   const checkName = useCallback(() => {
     if (!drill || !guess || revealed) return;
     const result = guess === drill.name ? "correct" : "incorrect";
     setRevealed(true);
-    setNameResult(result);
     setProgress((current) => {
       const next = {
         attempted: current.attempted + 1,
@@ -112,11 +147,7 @@ export default function DailyOpeningNames() {
       storeProgress(next);
       return next;
     });
-  }, [drill, guess, revealed]);
-
-  const nextDrill = useCallback(() => {
-    void loadDrill();
-  }, [loadDrill]);
+  }, [drill, guess, revealed, setProgress]);
 
   const submitMove = useCallback(
     ({ sourceSquare, targetSquare }) => {
@@ -252,58 +283,13 @@ export default function DailyOpeningNames() {
   );
 
   return (
-    <section
-      className="daily-section opening-names-section"
-      aria-labelledby="opening-names-heading"
-    >
-      <div className="daily-section-heading">
-        <div>
-          <span>Opening atlas</span>
-          <h2 id="opening-names-heading">Name the chess opening</h2>
-        </div>
-        <p>
-          Identify a real named position at a randomly sampled depth. Some
-          rounds also ask for a known continuation.
-        </p>
-      </div>
-
+    <div className="opening-page" id={`opening-page-${index + 1}`}
+      data-active={active} data-reader-label={`Chess opening ${index + 1} of ${payload.drills.length}`}>
       <div className="opening-names-toolbar">
-        <span>
-          Attempts <strong>{progress.attempted}</strong>
-        </span>
-        <span>
-          Correct <strong>{progress.correct}</strong>
-        </span>
-        <span>
-          Source positions <strong>{payload?.poolSize || "-"}</strong>
-        </span>
-        <button type="button" disabled={loading} onClick={nextDrill}>
-          {loading ? "Sampling..." : "New random position"}
-        </button>
+        <span className="practice-page-label">Opening {index + 1} / {payload.drills.length}</span>
+        <span>Correct <strong>{progress.correct} / {progress.attempted}</strong></span>
       </div>
-
-      {error && !drill && (
-        <div className="math-error" role="alert">
-          <strong>Opening-name practice is temporarily unavailable.</strong>
-          <p>{error}</p>
-          <button type="button" onClick={() => void loadDrill()}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {loading && !drill && (
-        <div className="chess-drill-loading" role="status">
-          <span className="chess-thinking-mark" aria-hidden="true">♞</span>
-          <div>
-            <strong>Sampling the opening atlas</strong>
-            <p>The first load prepares the CC0 Lichess opening-name dataset.</p>
-          </div>
-        </div>
-      )}
-
-      {drill && (
-        <div className="opening-names-layout">
+      <div className="opening-names-layout">
           <div className="opening-names-board-column">
             <div className="chess-board-frame">
               <Chessboard options={boardOptions} />
@@ -324,9 +310,9 @@ export default function DailyOpeningNames() {
                   Read the pawn structure and piece placement before checking
                   the move sequence.
                 </p>
-                <label htmlFor="opening-name-guess">Choose the opening</label>
+                <label htmlFor={`opening-name-guess-${index}`}>Choose the opening</label>
                 <select
-                  id="opening-name-guess"
+                  id={`opening-name-guess-${index}`}
                   value={guess}
                   onChange={(event) => setGuess(event.target.value)}
                 >
@@ -379,13 +365,7 @@ export default function DailyOpeningNames() {
                   <p>{drill.movesBefore}</p>
                 </details>
 
-                <button
-                  className="opening-name-next"
-                  type="button"
-                  onClick={nextDrill}
-                >
-                  Next random position
-                </button>
+
               </>
             )}
 
@@ -400,8 +380,7 @@ export default function DailyOpeningNames() {
               </a>
             )}
           </div>
-        </div>
-      )}
-    </section>
+      </div>
+    </div>
   );
 }

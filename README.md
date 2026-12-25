@@ -34,7 +34,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   solution to complete a problem, skip for 14 days or report broken items;
 - server-enforced 25-minute English- and Russian-reading timers, with a
   completion chime and durable SQLite history for future statistics;
-- random-depth, multiple-choice chess opening-name identification from
+- five daily chess opening pages with random-depth positions from
   Lichess's CC0 opening dataset, with automatic scoring, repeatable positions,
   optional movable-board continuation bonuses, and local progress;
 - short introductions to important car models;

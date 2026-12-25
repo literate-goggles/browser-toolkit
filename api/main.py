@@ -45,6 +45,7 @@ try:
     from .chess_opening_names import (
         ChessOpeningNamesService,
         OpeningNameResponse,
+        OpeningPages,
     )
     from .concept_memory import (
         ConceptCueTarget,
@@ -84,7 +85,7 @@ except ImportError:
     from spending import Spending
     from riddles import default_service as riddle_service
     from chess_drills import ChessDrillResponse, ChessDrillService
-    from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse
+    from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse, OpeningPages
     from concept_memory import (
         ConceptCueTarget,
         DuplicateConceptError,
@@ -1741,6 +1742,16 @@ async def get_daily_chess(*, refresh: bool = False) -> ChessDrillResponse:
                 "Please try again shortly."
             ),
         ) from exc
+
+
+@app.get("/api/daily/opening-names/pages", response_model=OpeningPages)
+async def get_chess_opening_pages() -> OpeningPages:
+    if not chess_opening_names_service:
+        raise HTTPException(status_code=503, detail="Opening practice is unavailable")
+    try:
+        return await chess_opening_names_service.daily_pages(DAILY_TIMEZONE)
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Could not load opening positions.") from exc
 
 
 @app.get("/api/daily/opening-names", response_model=OpeningNameResponse)

@@ -76,12 +76,14 @@ from those games and five deeper positions from opening theory.
 
 ## Chess opening names
 
-Sample real named positions at varied depths from the CC0 Lichess
+Sample five distinct named positions daily, each on its own page, at varied
+depths from the CC0 Lichess
 `chess-openings` dataset. Show the board before the move sequence and make me
 choose the opening family and variation from plausible alternatives, then mark
 the answer automatically. After revealing the answer, sometimes ask me to play
 any known book continuation on the movable board. Keep every opening in the
-random pool after a correct answer and retain local correct/attempt statistics.
+random pool after a correct answer. Keep each page's attempts and answers
+for the day and retain lifetime correct/attempt statistics locally.
 
 ## Riddles
 

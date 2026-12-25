@@ -19,6 +19,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
 | `POST`   | `/api/daily/math/problems/{problemId}/{skip or broken}` | Defer for 14 days or quarantine a card, without completing it            |
 | `GET`    | `/api/daily/chess`                                     | Return five repertoire-matched game positions and five theory positions  |
+| `GET`    | `/api/daily/opening-names/pages`                       | Five distinct opening positions with choices fixed for the local day     |
 | `GET`    | `/api/daily/opening-names`                             | Sample a named Lichess opening position and optional book continuation   |
 | `GET`    | `/api/daily/riddles`                                   | Return today's three Russian and three English riddles                   |
 | `GET`    | `/api/daily/timers`                                    | Return today's focus timers and accumulated totals                       |

@@ -8,18 +8,19 @@ import hashlib
 import io
 import json
 import os
+import random
 import secrets
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 import chess
 import chess.pgn
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
 
 FetchText = Callable[[str], Awaitable[str]]
 SOURCE_REPOSITORY = "https://github.com/lichess-org/chess-openings"
@@ -62,6 +63,14 @@ class OpeningNameDrill(StrictModel):
 class OpeningNameResponse(StrictModel):
     drill: OpeningNameDrill
     poolSize: int = Field(ge=1)
+    sourceLabel: str
+    sourceUrl: str
+
+
+class OpeningPages(StrictModel):
+    date: str
+    drills: list[OpeningNameDrill]
+    poolSize: int
     sourceLabel: str
     sourceUrl: str
 
@@ -177,8 +186,8 @@ class ChessOpeningNamesService:
     def _build_pool(source_texts: list[str]) -> list[OpeningPosition]:
         raw_entries: list[dict[str, Any]] = []
         seen_entries: set[tuple[str, tuple[str, ...]]] = set()
-        continuations: dict[tuple[str, ...], dict[str, dict[str, Any]]] = (
-            defaultdict(dict)
+        continuations: dict[tuple[str, ...], dict[str, dict[str, Any]]] = defaultdict(
+            dict
         )
 
         for source_text in source_texts:
@@ -226,9 +235,7 @@ class ChessOpeningNamesService:
                     san=str(move["san"]),
                     openingNames=sorted(move["openingNames"])[:20],
                 )
-                for uci, move in sorted(
-                    continuations.get(tuple(uci_moves), {}).items()
-                )
+                for uci, move in sorted(continuations.get(tuple(uci_moves), {}).items())
             ]
             identity = f"{entry['eco']}|{entry['name']}|{' '.join(uci_moves)}"
             positions.append(
@@ -285,6 +292,7 @@ class ChessOpeningNamesService:
     def _name_options(
         position: OpeningPosition,
         pool: list[OpeningPosition],
+        rng: random.Random | None = None,
     ) -> list[str]:
         def family(name: str) -> str:
             return name.partition(":")[0].partition(",")[0].casefold()
@@ -302,11 +310,15 @@ class ChessOpeningNamesService:
             if item.eco[0] in used_groups or family(item.name) in used_families:
                 continue
             variation, count, band = detail(item.name)
-            rank = (variation != has_variation, abs(count - qualifiers), abs(band - width))
+            rank = (
+                variation != has_variation,
+                abs(count - qualifiers),
+                abs(band - width),
+            )
             tiers[rank][item.name] = item.eco[0]
 
         options = [position.name]
-        rng = secrets.SystemRandom()
+        rng = rng or secrets.SystemRandom()
         for rank in sorted(tiers):
             candidates = list(tiers[rank].items())
             rng.shuffle(candidates)
@@ -321,8 +333,13 @@ class ChessOpeningNamesService:
                     return options
 
         # Small or partial datasets may lack four different opening groups.
-        for name in ("English Opening", "Sicilian Defense", "French Defense",
-                     "Slav Defense", "King's Indian Defense"):
+        for name in (
+            "English Opening",
+            "Sicilian Defense",
+            "French Defense",
+            "Slav Defense",
+            "King's Indian Defense",
+        ):
             if family(name) not in used_families:
                 options.append(name)
             if len(options) == 4:
@@ -333,18 +350,42 @@ class ChessOpeningNamesService:
 
     async def random_drill(self, *, excluded_ids: set[str]) -> OpeningNameResponse:
         pool = await self._load()
+        return self._sample(pool, excluded_ids, secrets.SystemRandom())
+
+    async def daily_pages(self, timezone_name: str) -> OpeningPages:
+        pool = await self._load()
+        day = datetime.now(ZoneInfo(timezone_name)).date().isoformat()
+        rng = random.Random("opening-names:" + day)
+        used = set()
+        drills = []
+        for _ in range(min(5, len(pool))):
+            response = self._sample(pool, used, rng)
+            drills.append(response.drill)
+            fen = response.drill.fen.split()[:4]
+            used.update(p.id for p in pool if p.fen.split()[:4] == fen)
+            if len(used) == len(pool):
+                break
+        return OpeningPages(
+            date=day,
+            drills=drills,
+            poolSize=len(pool),
+            sourceLabel="Lichess chess-openings (CC0)",
+            sourceUrl=SOURCE_REPOSITORY,
+        )
+
+    def _sample(self, pool, excluded_ids, rng):
         candidates = [position for position in pool if position.id not in excluded_ids]
         if not candidates:
             candidates = pool
         by_depth: dict[int, list[OpeningPosition]] = defaultdict(list)
         for candidate in candidates:
             by_depth[self._depth_bucket(candidate)].append(candidate)
-        depth_bucket = secrets.choice(list(by_depth))
-        position = secrets.choice(by_depth[depth_bucket])
+        depth_bucket = rng.choice(list(by_depth))
+        position = rng.choice(by_depth[depth_bucket])
         side_to_move: Literal["white", "black"] = (
             "white" if chess.Board(position.fen).turn else "black"
         )
-        ask_next_move = bool(position.nextMoves and secrets.randbelow(2))
+        ask_next_move = bool(position.nextMoves and rng.randrange(2))
         return OpeningNameResponse(
             drill=OpeningNameDrill(
                 id=position.id,
@@ -355,7 +396,7 @@ class ChessOpeningNamesService:
                 moveNumber=chess.Board(position.fen).fullmove_number,
                 sideToMove=side_to_move,
                 movesBefore=position.movesBefore,
-                nameOptions=self._name_options(position, pool),
+                nameOptions=self._name_options(position, pool, rng),
                 askNextMove=ask_next_move,
                 nextMoves=position.nextMoves,
             ),

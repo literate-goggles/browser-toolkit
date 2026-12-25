@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .daily-car-card, .daily-riddle";
+const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .opening-page, .daily-car-card, .daily-riddle";
 const bookmarkKey = "daily-reader:bookmark";
 const mobileReader = "(max-width: 760px)";
 
