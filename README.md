@@ -43,7 +43,7 @@ history persist in `api/daily.json`, preventing research, sayings, cars, and
 poetry from repeating across restarts. The chess book is checked in at
 `api/chess_repertoire.json`; daily chess state and non-repetition history live
 in `api/chess_drills.json`. All LLM generation uses
-OpenAI GPT-5.6 Terra through the Responses API; the problem studio keeps
+OpenAI GPT-6.1 Terra through the Responses API; the problem studio keeps
 GPT-6.3 Astra with extra-high reasoning via OpenAI Batch and stores progress in
 `api/math_daily.json`. Provider credentials remain server-side.
 
@@ -54,7 +54,7 @@ is ready for future progress charts without exposing essay history publicly.
 The French beginner ranking and simple pronunciation spellings are adapted
 from the [Vocabcraft French A1 deck](https://vocabcraft.com/decks/french),
 licensed under CC BY-SA 4.0. Russian meanings, distractors, and short examples
-are generated with GPT-5.6 Terra; pronunciation playback uses the browser's
+are generated with GPT-6.1 Terra; pronunciation playback uses the browser's
 standard French voice.
 
 See [api/README.md](./api/README.md) for local and production setup.

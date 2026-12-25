@@ -2,7 +2,7 @@
 """Generate PTE-style "Repeat Sentence" practice items with matching audio.
 
 Pipeline:
-  1. Ask GPT-5.6 Terra to write PTE-style academic English sentences.
+  1. Ask GPT-6.1 Terra to write PTE-style academic English sentences.
   2. Speak each sentence with OpenAI, rotating through a curated set of
      AI voices (UK/US/AU, mix of genders) so consecutive items don't
      sound identical.
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
-DEFAULT_LLM = "gpt-5.6-terra"
+DEFAULT_LLM = "gpt-6.1-terra"
 
 sys.path.insert(0, str(ROOT))
 from api.openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav

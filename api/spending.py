@@ -25,6 +25,7 @@ class Rates(NamedTuple):
 
 PRICES = {
     "gpt-6.3-astra": Rates(8, 0.40, 40),
+    "gpt-6.1-terra": Rates(1, 0.05, 5),
     "gpt-5.6-terra": Rates(2, 0.20, 12),
     "gpt-realtime-2.1-mini": Rates(0.60, 0.06, 2.40, 10, 20, 0.30),
     "gpt-audio-1.5": Rates(2.50, 2.50, 10, 32, 64, 32),
@@ -87,7 +88,7 @@ def cost_nanos(model: str, t: Tokens | None, batch: bool) -> int | None:
         or (t.audio_out and not rates.audio_out)
     ):
         return None
-    long = model in ("gpt-6.3-astra", "gpt-5.6-terra") and t.inputs > 272_000
+    long = model in ("gpt-6.3-astra", "gpt-6.1-terra", "gpt-5.6-terra") and t.inputs > 272_000
     # Writes are already in input. Reasoning tokens are already in output.
     input_cost = (
         (text_in - cached_text + 0.25 * t.writes) * rates.text_in

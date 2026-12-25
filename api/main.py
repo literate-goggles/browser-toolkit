@@ -201,7 +201,7 @@ CHESS_COM_USERNAME = _configuration(
     "unlimited_bezdarnost",
 )
 OPENAI_API_KEY = _configuration("OPENAI_API_KEY")
-OPENAI_TEXT_MODEL = _configuration("OPENAI_TEXT_MODEL", "gpt-5.6-terra")
+OPENAI_TEXT_MODEL = _configuration("OPENAI_TEXT_MODEL", "gpt-6.1-terra")
 OPENAI_MATH_MODEL = _configuration("OPENAI_MATH_MODEL", "gpt-6.3-astra")
 OPENAI_TEXT_REASONING_EFFORT = _configuration(
     "OPENAI_TEXT_REASONING_EFFORT", "low"

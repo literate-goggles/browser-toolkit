@@ -29,7 +29,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `POST`   | `/api/vocab/bans/<sourceId>`                           | Ban `{ "word": … }`                                                      |
 | `DELETE` | `/api/vocab/bans/<sourceId>`                           | Clear one source                                                         |
 | `DELETE` | `/api/vocab/bans/<sourceId>/<word>`                    | Unban one word                                                           |
-| `POST`   | `/api/ielts/topic`                                     | Generate a Speaking Part 1, 2, or 3 topic with GPT-5.6 Terra             |
+| `POST`   | `/api/ielts/topic`                                     | Generate a Speaking Part 1, 2, or 3 topic with GPT-6.1 Terra             |
 | `POST`   | `/api/ielts/topic/audio`                               | Read a speaking topic with a random OpenAI voice in a British accent             |
 | `POST`   | `/api/ielts/transcribe`                                | Transcribe audio and assess audible delivery with OpenAI                 |
 | `POST`   | `/api/ielts/evaluate`                                  | Combine transcript and audio evidence into band-7.5 feedback             |
@@ -45,7 +45,7 @@ transcription/audio assessment and final evaluation separately so it can show
 the real pipeline stage and retry evaluation without uploading audio again.
 Recordings are not persisted by the backend. GPT-4o Transcribe produces the
 text, GPT-Audio-1.5 listens for pronunciation, rhythm, intelligibility, and
-naturalness, and GPT-5.6 Terra produces structured IELTS feedback plus a complete
+naturalness, and GPT-6.1 Terra produces structured IELTS feedback plus a complete
 band-7.5 response rewritten with the smallest necessary changes.
 Provider-backed routes have a small per-IP, in-memory hourly limit as a second
 cost ceiling behind the private-site authentication layer.
@@ -79,7 +79,7 @@ history endpoint; the stored structured fields are ready for a future private
 progress view.
 
 The daily digest fetches both Wikipedia date pages, Hugging Face Daily Papers,
-the Hugging Face blog, and alphaXiv. GPT-5.6 Terra selects and writes
+the Hugging Face blog, and alphaXiv. GPT-6.1 Terra selects and writes
 self-contained summaries. Free car images are resolved separately through
 Wikipedia's PageImages API, so the model never supplies image URLs. The result
 and persistent non-repetition history are stored in `api/daily.json`. A
@@ -90,7 +90,7 @@ has not finished.
 The same digest fetches the complete "Русские пословицы" and alphabetical
 "English proverbs" Wikiquote pages at daily creation time, extracts their
 top-level proverb entries, and samples three unseen entries from each large
-pool. GPT-5.6 Terra then adds an opposite-language translation, a concise
+pool. GPT-6.1 Terra then adds an opposite-language translation, a concise
 meaning, and a careful origin or usage note. Source wording and identifiers
 remain server-controlled, so the model cannot replace the sampled proverb.
 Selection history is stored alongside the digest in `api/daily.json`.
@@ -187,7 +187,7 @@ AUTH_ALLOWED_EMAIL=you@example.com
 AUTH_SESSION_SECRET=<at-least-32-random-characters>
 
 # Optional overrides
-OPENAI_TEXT_MODEL=gpt-5.6-terra
+OPENAI_TEXT_MODEL=gpt-6.1-terra
 OPENAI_MATH_MODEL=gpt-6.3-astra
 OPENAI_TEXT_REASONING_EFFORT=low
 OPENAI_TRANSCRIPTION_MODEL=gpt-4o-transcribe

@@ -12,7 +12,7 @@ Common:
   --source-id ID        id embedded in the file so the extension can distinguish
                         multiple sources
   --source-name "Name"  human-readable name shown in the popup dropdown
-  --model MODEL         override the OpenAI model (default: GPT-5.6 Terra)
+  --model MODEL         override the OpenAI model (default: GPT-6.1 Terra)
 
 Backfill mode (--backfill-examples) only adds "examples" to existing items.
 """
@@ -39,7 +39,7 @@ from api.spending import Spending
 spending = Spending(timezone=os.getenv("DAILY_TIMEZONE") or "UTC")
 
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
-DEFAULT_MODEL = "gpt-5.6-terra"
+DEFAULT_MODEL = "gpt-6.1-terra"
 BATCH_SIZE = 40
 MAX_TEXT_CHARS = 45_000
 CHUNK_SIZE = 30_000

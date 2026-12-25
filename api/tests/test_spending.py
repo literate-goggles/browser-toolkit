@@ -47,6 +47,11 @@ class SpendingTests(unittest.TestCase):
         # 700 ordinary + 100 writes + 200 cache + 500 output, twice at half rate
         self.assertEqual(row["nanos"], 26_680_000)
 
+    def test_terra_standard_and_batch(self):
+        counts = tokens(self.body["usage"])
+        self.assertEqual(cost_nanos("gpt-6.1-terra", counts, False), 3_335_000)
+        self.assertEqual(cost_nanos("gpt-6.1-terra", counts, True), 1_667_500)
+
     def test_audio_usage_shapes(self):
         usage = tokens(
             {
