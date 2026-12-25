@@ -1,4 +1,4 @@
-"""OpenAI Batch transport. Each custom_id identifies one math subject."""
+"""OpenAI Batch transport for structured Responses requests."""
 
 import json
 from collections.abc import Callable
@@ -8,7 +8,15 @@ import httpx
 
 
 class OpenAIBatch:
-    def __init__(self, api_key: str, model: str, record: Callable | None = None):
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        record: Callable | None = None,
+        *,
+        feature: str = "math",
+    ):
+        self.feature = feature
         self.api_key = api_key
         self.model = model
         self.record = record
@@ -40,7 +48,13 @@ class OpenAIBatch:
             upload = await client.post(
                 "files",
                 data={"purpose": "batch"},
-                files={"file": ("math.jsonl", data.encode(), "application/jsonl")},
+                files={
+                    "file": (
+                        f"{self.feature}.jsonl",
+                        data.encode(),
+                        "application/jsonl",
+                    )
+                },
             )
             file_id = upload.raise_for_status().json()["id"]
             result = await client.post(
@@ -49,7 +63,7 @@ class OpenAIBatch:
                     "input_file_id": file_id,
                     "endpoint": "/v1/responses",
                     "completion_window": "24h",
-                    "metadata": {"daily_math": token},
+                    "metadata": {f"daily_{self.feature}": token},
                 },
             )
             return result.raise_for_status().json()["id"]
@@ -65,7 +79,9 @@ class OpenAIBatch:
                     .json()
                 )
                 for job in page["data"]:
-                    if (job.get("metadata") or {}).get("daily_math") == token:
+                    if (job.get("metadata") or {}).get(
+                        f"daily_{self.feature}"
+                    ) == token:
                         return job["id"]
                 if not page.get("has_more"):
                     return None
@@ -79,7 +95,10 @@ class OpenAIBatch:
                 return None
             results = {}
             if not job.get("output_file_id"):
-                print(f"[daily-math] {job_id}: {job['status']}, no output", flush=True)
+                print(
+                    f"[daily-{self.feature}] {job_id}: {job['status']}, no output",
+                    flush=True,
+                )
                 return results
             output = await client.get(f"files/{job['output_file_id']}/content")
             for line in output.raise_for_status().text.splitlines():
@@ -94,14 +113,16 @@ class OpenAIBatch:
                     if self.record:
                         self.record(
                             self.model,
-                            f"math/{row['custom_id']}",
+                            f"math/{row['custom_id']}"
+                            if self.feature == "math"
+                            else self.feature,
                             body,
                             event_id=f"{job_id}/{row['custom_id']}",
                             batch=True,
                         )
                     usage = body.get("usage") or {}
                     print(
-                        f"[daily-math] {job_id} {row['custom_id']} "
+                        f"[daily-{self.feature}] {job_id} {row['custom_id']} "
                         f"input={usage.get('input_tokens')} output={usage.get('output_tokens')}",
                         flush=True,
                     )

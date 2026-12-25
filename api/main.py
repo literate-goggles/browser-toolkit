@@ -40,6 +40,7 @@ try:
     from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from .openai_batch import OpenAIBatch
     from .spending import Spending
+    from .riddles import default_service as riddle_service
     from .chess_drills import ChessDrillResponse, ChessDrillService
     from .chess_opening_names import (
         ChessOpeningNamesService,
@@ -81,6 +82,7 @@ except ImportError:
     from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from openai_batch import OpenAIBatch
     from spending import Spending
+    from riddles import default_service as riddle_service
     from chess_drills import ChessDrillResponse, ChessDrillService
     from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse
     from concept_memory import (
@@ -196,6 +198,7 @@ MATH_RESOURCES_DIR = Path(
 ).expanduser()
 DAILY_TIMEZONE = _configuration("DAILY_TIMEZONE", "UTC")
 spending = Spending(timezone=DAILY_TIMEZONE)
+riddles = riddle_service(DAILY_TIMEZONE)
 CHESS_COM_USERNAME = _configuration(
     "CHESS_COM_USERNAME",
     "unlimited_bezdarnost",
@@ -370,6 +373,7 @@ google_oauth_service = GoogleOAuthService(
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
+    riddles.initialize()
     scheduler_tasks = [
         asyncio.create_task(service.scheduler())
         for service in (daily_service, daily_math_service, chess_drill_service)
@@ -1622,6 +1626,12 @@ async def health() -> dict[str, Any]:
             "openai": bool(OPENAI_API_KEY),
         },
     }
+
+
+@app.get("/api/daily/riddles")
+def get_riddles(response: Response) -> dict[str, Any]:
+    _no_store(response)
+    return riddles.today()
 
 
 @app.get("/api/daily/spending")

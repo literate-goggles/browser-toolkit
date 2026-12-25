@@ -1,0 +1,57 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 23px);
+  border: 1px solid #deded1;
+  border-top: 3px solid #b46b4e;
+  border-radius: 16px;
+  background: #fbfaf5;
+  color: #193938;
+  overflow-wrap: anywhere;
+}
+.card:lang(en) { border-top-color: #347065; }
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #a64f37;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.meta span:last-child { color: #536662; }
+.card h3 {
+  font: 400 clamp(21px, 2vw, 25px)/1.32 Georgia, serif;
+  margin: 18px 0 26px;
+}
+.reveal { margin-top: auto; }
+.card details { border-top: 1px solid #deded1; }
+.card summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.card summary::-webkit-details-marker { display: none; }
+.card summary::after { content: "+"; color: #a64f37; font-size: 20px; }
+.card details[open] summary::after { content: "−"; }
+.card strong { font: 600 21px/1.35 Georgia, serif; }
+.card p { margin: 4px 0 18px; font-size: 16px; line-height: 1.55; }
+.card footer { color: #62706c; font-size: 12px; padding-top: 12px; border-top: 1px solid #deded1; }
+@media (max-width: 760px) {
+  .grid { display: block; }
+  .section:global(.daily-section) { background: transparent; padding: 0; border: 0; box-shadow: none; }
+  .card { padding: 21px; }
+  .card h3 { margin: 32px 0; font-size: clamp(24px, 6.4vw, 31px); }
+}

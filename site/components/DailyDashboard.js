@@ -10,6 +10,7 @@ import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
 import DailyTimers from "./DailyTimers";
 import DailyReader from "./DailyReader";
+import DailyRiddles from "./DailyRiddles";
 
 const phraseDeck = levels.flatMap(({ level, topics }) =>
   topics.flatMap(({ phrases }) =>
@@ -268,6 +269,8 @@ export default function DailyDashboard() {
       {SHOW_CHESS_OPENING_RECALL && <DailyChessDrills />}
 
       <DailyOpeningNames />
+
+      <DailyRiddles />
 
       {loading && !digest && <LoadingDashboard />}
 

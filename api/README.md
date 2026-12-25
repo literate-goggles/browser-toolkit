@@ -19,6 +19,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
 | `GET`    | `/api/daily/chess`                                     | Return five repertoire-matched game positions and five theory positions  |
 | `GET`    | `/api/daily/opening-names`                             | Sample a named Lichess opening position and optional book continuation   |
+| `GET`    | `/api/daily/riddles`                                   | Return today's three Russian and three English riddles                   |
 | `GET`    | `/api/daily/timers`                                    | Return today's focus timers and accumulated totals                       |
 | `POST`   | `/api/daily/timers/{activityKey}/start`                | Irreversibly start today's 25-minute activity                            |
 | `GET`    | `/api/daily/concepts`                                  | Return due and upcoming active-recall concepts                           |
@@ -68,6 +69,29 @@ positions. Each response includes the exact name and plausible randomized
 alternatives for automatic multiple-choice scoring; correct positions remain in
 the sampling pool. When child lines exist, some drills also accept every
 represented next book move on the interactive board.
+
+The first riddle request per date in `DAILY_TIMEZONE` saves six IDs in one
+SQLite transaction. The sampler uses the least-served questions first, then
+prefers different answers (including a 30-day cooldown), difficulty levels
+and books. It relaxes these preferences when a pool runs low. Back up
+`api/riddles.sqlite3`: it holds the reviewed library, draw history and batch
+state. Fresh databases start with 24 examples from `api/resources/riddles.json`.
+
+To rebuild the full pool from the editions listed in
+`/home/literategoggles/data/share/riddles/README.md`, install
+`scripts/requirements-riddles.txt`, Tesseract with Russian language data and
+`djvutxt` (djvulibre-bin). From the repository root:
+
+```sh
+python scripts/build_riddles.py /home/literategoggles/data/share/riddles
+```
+
+This only extracts and counts candidates. OCR is cached in
+`api/resources/riddle_ocr/`. Append `--submit` for one **paid** OpenAI Batch
+review per database using `OPENAI_TEXT_MODEL` (default GPT-6.1 Terra).
+Run `python scripts/build_riddles.py --collect` to poll and import results.
+Collection records usage under `riddles` and never submits a new job.
+Normal requests need neither the books nor OpenAI.
 
 Every successful writing evaluation is durably stored in
 `api/ielts_writing.sqlite3`. Each row contains the complete task, original

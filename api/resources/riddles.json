@@ -1,0 +1,218 @@
+[
+  {
+    "book": "sadovnikov",
+    "ref": "PDF 86, №507",
+    "difficulty": "warm-up",
+    "question": "Сидит на ложке, свесив ножки.",
+    "answer": "Лапша.",
+    "hint": "Ищи в тарелке.",
+    "explanation": "Длинные полоски теста свисают с ложки, словно ноги сидящего человека."
+  },
+  {
+    "book": "sadovnikov",
+    "ref": "PDF 43, №228",
+    "difficulty": "core",
+    "question": "Четыре брата одним кушаком подпоясаны, под одной шляпой стоят.",
+    "answer": "Стол.",
+    "hint": "Посмотри на мебель снизу.",
+    "explanation": "Братья — это ножки, кушак — соединяющая их рама, а общая шляпа — столешница."
+  },
+  {
+    "book": "sadovnikov",
+    "ref": "PDF 155, №987",
+    "difficulty": "stretch",
+    "question": "Шесть ног, две головы, один хвост.",
+    "answer": "Всадник на лошади.",
+    "hint": "Не обязательно считать части одного тела.",
+    "explanation": "У лошади четыре ноги, у всадника две. Головы две, а хвост только у лошади."
+  },
+  {
+    "book": "dal",
+    "ref": "с. 589",
+    "difficulty": "core",
+    "question": "Скоро ест и мелко жуёт, сама не глотает и другим не даёт.",
+    "answer": "Пила.",
+    "hint": "Её зубы оставляют после себя мелкую крошку.",
+    "explanation": "Зубья вгрызаются в дерево. Вместо пережёванной пищи остаются опилки."
+  },
+  {
+    "book": "dal",
+    "ref": "с. 589",
+    "difficulty": "warm-up",
+    "question": "День спит, ночь глядит, утром умирает, другой сменяет.",
+    "answer": "Свеча.",
+    "hint": "До электричества без неё было трудно читать вечером.",
+    "explanation": "Ночью её зажигают. Пока она светит, воск тает, и к утру от неё мало что остаётся."
+  },
+  {
+    "book": "dal",
+    "ref": "с. 589",
+    "difficulty": "stretch",
+    "question": "Кланяется, кланяется, придёт домой — растянется.",
+    "answer": "Топор.",
+    "hint": "Это инструмент. Вспомни движение работающей руки.",
+    "explanation": "При каждом ударе по полену он словно кланяется, а после работы лежит без движения."
+  },
+  {
+    "book": "khudyakov",
+    "ref": "PDF 44, №286",
+    "difficulty": "warm-up",
+    "question": "Хоть не огонь, а жжётся.",
+    "answer": "Крапива.",
+    "hint": "Её можно встретить у забора.",
+    "explanation": "Жгучие волоски на листьях и стеблях вызывают ощущение ожога."
+  },
+  {
+    "book": "khudyakov",
+    "ref": "PDF 33, №178",
+    "difficulty": "core",
+    "question": "Маленькая собачка, свернувшись, лежит. Не кусает, не лает, а в дом не пускает.",
+    "answer": "Замок.",
+    "hint": "Как попасть в дом, если хозяин разрешил войти?",
+    "explanation": "Сторожить дверь можно и без собаки. Дужка навесного замка напоминает согнутую спину."
+  },
+  {
+    "book": "khudyakov",
+    "ref": "PDF 76, №600",
+    "difficulty": "stretch",
+    "question": "Не крылата, а перната. Как летит, так свистит. А сидит, так молчит.",
+    "answer": "Стрела.",
+    "hint": "Ей нужен человек, чтобы отправиться в полёт.",
+    "explanation": "Оперение на конце древка помогает ей лететь ровно. Крыльев у неё нет."
+  },
+  {
+    "book": "perelman",
+    "ref": "№34",
+    "difficulty": "stretch",
+    "question": "Мой заработок за последний месяц вместе со сверхурочными составляет 130 руб. Основная плата на 100 руб. больше, чем сверхурочные. Как велика моя заработная плата без сверхурочных?",
+    "answer": "115 рублей.",
+    "hint": "Вычти разницу из общей суммы.",
+    "explanation": "Из 130 вычитаем 100. Оставшиеся 30 — две одинаковые суммы по 15. Основная плата равна 100 + 15."
+  },
+  {
+    "book": "perelman",
+    "ref": "№87",
+    "difficulty": "stretch",
+    "question": "Строительный кирпич весит 4 кг. Сколько весит игрушечный кирпичик из того же материала, все размеры которого в 4 раза меньше?",
+    "answer": "62,5 г.",
+    "hint": "Сколько измерений у кирпича?",
+    "explanation": "Длина, ширина и высота уменьшились вчетверо. Объём и масса уменьшились в 4 × 4 × 4 = 64 раза. 4000 г / 64 = 62,5 г."
+  },
+  {
+    "book": "perelman",
+    "ref": "№102",
+    "difficulty": "stretch",
+    "question": "Мальчик собрал в коробку пауков и жуков — всего 8 штук. В коробке 54 ноги. Сколько пауков и сколько жуков?",
+    "answer": "3 паука и 5 жуков.",
+    "hint": "Сначала представь, что все восемь — жуки.",
+    "explanation": "У восьми жуков 48 ног. Каждый паук добавляет две ноги вместо жука, поэтому шесть лишних ног означают трёх пауков."
+  },
+  {
+    "book": "rivers",
+    "ref": "¶ 19",
+    "difficulty": "core",
+    "question": "Which is swifter, heat or cold?",
+    "answer": "Heat, because you can catch cold.",
+    "hint": "Think of a phrase people use when they get sick.",
+    "explanation": "To catch something can mean to overtake it or to become ill. You can catch a cold, but you can't catch a heat."
+  },
+  {
+    "book": "rivers",
+    "ref": "¶ 389",
+    "difficulty": "warm-up",
+    "question": "What is that which has neither flesh nor bone, yet has four fingers and a thumb?",
+    "answer": "A glove.",
+    "hint": "Think of something you wear.",
+    "explanation": "A glove has a separate space for each finger and the thumb, so it takes the shape of a hand."
+  },
+  {
+    "book": "rivers",
+    "ref": "¶ 381",
+    "difficulty": "core",
+    "question": "What four letters of the alphabet would frighten a thief?",
+    "answer": "O I C U.",
+    "hint": "Say the names of the letters aloud.",
+    "explanation": "The letters sound like \"Oh, I see you!\" The thief has been spotted."
+  },
+  {
+    "book": "ordway",
+    "ref": "¶ 1628",
+    "difficulty": "warm-up",
+    "question": "What coat is finished without buttons and put on wet?",
+    "answer": "A coat of paint.",
+    "hint": "Think of a new colour for a wall.",
+    "explanation": "A coat can mean a layer spread over a surface, not just an item of clothing."
+  },
+  {
+    "book": "ordway",
+    "ref": "¶ 1610",
+    "difficulty": "core",
+    "question": "When is silence likely to get wet?",
+    "answer": "When it reigns.",
+    "hint": "Two different verbs sound the same.",
+    "explanation": "When silence reigns, everything is quiet. The verb \"reigns\" sounds like \"rains\"."
+  },
+  {
+    "book": "ordway",
+    "ref": "¶ 236",
+    "difficulty": "warm-up",
+    "question": "How many soft-boiled eggs could the giant Goliath eat upon an empty stomach?",
+    "answer": "One.",
+    "hint": "Pay attention to the condition, not the size of the eater.",
+    "explanation": "After the first egg, his stomach is no longer empty."
+  },
+  {
+    "book": "conundrums",
+    "ref": "¶ 770",
+    "difficulty": "stretch",
+    "question": "What is it that occurs twice in a moment, once in a minute, and not once in a thousand years?",
+    "answer": "The letter M.",
+    "hint": "Look at the words instead of measuring time.",
+    "explanation": "There are two M's in \"moment\", one in \"minute\", and none in \"a thousand years\"."
+  },
+  {
+    "book": "conundrums",
+    "ref": "¶ 99",
+    "difficulty": "core",
+    "question": "Why is a room full of married folks like an empty room?",
+    "answer": "Because there is not a single person in it.",
+    "hint": "One word can describe both a number and a relationship status.",
+    "explanation": "In an empty room there is nobody at all. In the other room nobody is single, meaning unmarried."
+  },
+  {
+    "book": "conundrums",
+    "ref": "¶ 382",
+    "difficulty": "warm-up",
+    "question": "What can a man have in his pocket when it is empty?",
+    "answer": "A big hole.",
+    "hint": "It might explain why the pocket is empty.",
+    "explanation": "A hole is part of the pocket itself, and anything put inside could fall through."
+  },
+  {
+    "book": "nuts",
+    "ref": "¶ 91",
+    "difficulty": "core",
+    "question": "When is a door not a door?",
+    "answer": "When it's ajar.",
+    "hint": "Say the word for \"slightly open\" slowly.",
+    "explanation": "The adjective \"ajar\" sounds like \"a jar\", the container."
+  },
+  {
+    "book": "nuts",
+    "ref": "Batch of Puzzles #9",
+    "difficulty": "stretch",
+    "question": "A woman driving a flock of geese says, \"If I had as many more, half as many more, and 5 geese besides, I should have 30.\" How many has she?",
+    "answer": "10 geese.",
+    "hint": "Include the geese already in the flock.",
+    "explanation": "Subtract 5 from 30. The remaining 25 stand for two and a half flocks, so one flock is 10 geese."
+  },
+  {
+    "book": "dudeney",
+    "ref": "#99",
+    "difficulty": "stretch",
+    "question": "Two boys set off at the same time from opposite shops, each running at a steady speed. They meet 720 yards from the bakery. Each waits ten minutes at the opposite shop, then runs back. They meet again 400 yards from the butcher's shop. How far apart are the shops?",
+    "answer": "1,760 yards, or one mile.",
+    "hint": "Together they cover one shop-to-shop distance by the first meeting and three by the second.",
+    "explanation": "With equal stops, each boy has run three times as far by the second meeting. The bakery boy has covered 3 × 720 = 2,160 yards, including the 400 yards back. Subtract 400 to get 1,760."
+  }
+]

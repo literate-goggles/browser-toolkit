@@ -83,6 +83,15 @@ the answer automatically. After revealing the answer, sometimes ask me to play
 any known book continuation on the movable board. Keep every opening in the
 random pool after a correct answer and retain local correct/attempt statistics.
 
+## Riddles
+
+Draw three Russian and three English riddles daily from the nine-book library.
+Prefer a warm-up, a wordplay or metaphor puzzle, and a reasoning challenge in
+each language. Vary books, avoid recent answers and use each language's pool
+before repeating. Keep the day's selection across devices. Show one riddle
+per mobile page, with its source and separate reveals for a hint and the
+explained answer. Review the books once, not on every refresh.
+
 ## On this day
 
 Use the current date to read both the Russian and English Wikipedia date pages,

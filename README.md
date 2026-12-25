@@ -20,6 +20,9 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   OpenAI voices using a British accent;
 - a preserved but currently hidden repertoire-recall feature with five drills
   from recent Chess.com games and five deeper theory drills;
+- three Russian and three English riddles from nine books, with hints,
+  explained answers and source references. The daily selection and library
+  live in `api/riddles.sqlite3` and require no daily model calls;
 - bilingual "on this day" history from English and Russian Wikipedia;
 - three Russian and three English sayings sampled at daily creation from the
   full Wikiquote collections, with OpenAI-generated translation, meaning, and
