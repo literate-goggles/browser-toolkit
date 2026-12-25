@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-from api.daily_math import DailyMathService
+from api.daily_math import BatchPending, DailyMathService
 
 
 def generated_practice(prefix: str = "Alpha") -> dict:
@@ -38,22 +38,6 @@ def generated_practice(prefix: str = "Alpha") -> dict:
                 ],
                 "finalAnswer": f"$x={index + 2}$",
                 "pythonSolution": "",
-                "followUp": {
-                    "statement": (
-                        f"Repeat the same reasoning with $x={index + 3}$ and "
-                        "state the resulting value."
-                    ),
-                    "solutionSteps": [
-                        {
-                            "label": "Transfer",
-                            "explanation": (
-                                f"Substitute the modified value $x={index + 3}$."
-                            ),
-                        }
-                    ],
-                    "finalAnswer": f"$x={index + 3}$",
-                    "pythonSolution": "",
-                },
                 "sourceConnection": (
                     "This applies the substitution and verification pattern "
                     "developed in the source chapter."
@@ -82,6 +66,22 @@ def source(subject_id: str, filename: str) -> dict:
         ],
         "topics": ["substitution", "verification"],
     }
+
+
+class FakeBatch:
+    def __init__(self, generator):
+        self.generator = generator
+        self.submit = AsyncMock(side_effect=self._submit)
+        self.poll = AsyncMock(side_effect=self._poll)
+
+    async def _submit(self, requests, token):
+        self.requests = requests
+        return "batch-id"
+
+    async def _poll(self, job):
+        return {
+            key: await self.generator(**body) for key, body in self.requests.items()
+        }
 
 
 class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
@@ -116,7 +116,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             manifest_file=self.manifest_file,
             resources_dir=self.resources_dir,
             timezone_name="UTC",
-            json_generator=self.generator,
+            batch=FakeBatch(self.generator),
         )
         self.service._local_today = lambda: date(2026, 7, 24)
 
@@ -143,9 +143,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             persisted["current"]["sourceRevision"],
             self.service.source_revision,
         )
-        self.assertTrue(
-            persisted["current"]["subjects"][0]["source"]["locallyCached"]
-        )
+        self.assertTrue(persisted["current"]["subjects"][0]["source"]["locallyCached"])
         self.assertTrue(
             all(
                 not problem.solutionOpened
@@ -169,9 +167,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved_problem.solutionOpenedAt, first.solutionOpenedAt)
         persisted = json.loads(self.data_file.read_text(encoding="utf-8"))
         self.assertTrue(
-            persisted["current"]["subjects"][0]["problems"][0][
-                "solutionOpened"
-            ]
+            persisted["current"]["subjects"][0]["problems"][0]["solutionOpened"]
         )
 
     async def test_reuses_only_unopened_problems_on_the_next_day(self) -> None:
@@ -180,7 +176,9 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         subject_b = first.digest.subjects[1]
         await self.service.mark_solution_opened(subject_a.problems[0].id)
         self.generator.reset_mock()
-        self.generator.return_value = generated_practice("Beta")
+        self.generator.return_value = {
+            "problems": generated_practice("Beta")["problems"][:1]
+        }
         self.service._local_today = lambda: date(2026, 7, 25)
 
         second = await self.service.get(wait_for_refresh=True)
@@ -243,7 +241,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             manifest_file=self.manifest_file,
             resources_dir=self.resources_dir,
             timezone_name="UTC",
-            json_generator=self.generator,
+            batch=FakeBatch(self.generator),
         )
         self.service._local_today = lambda: date(2026, 7, 24)
         self.data_file.write_text(
@@ -282,14 +280,78 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.digest.date, "2026-07-24")
         self.assertIn("latest saved set", response.warning)
 
-    async def test_prompt_uses_cached_full_source_text_and_high_reasoning(self) -> None:
+    async def test_prompt_uses_cached_full_source_text_and_xhigh_reasoning(
+        self,
+    ) -> None:
         await self.service.get()
 
         first_call = self.generator.await_args_list[0]
-        prompt = first_call.kwargs["messages"][1]["content"]
+        prompt = first_call.kwargs["input"][1]["content"]
         self.assertIn("A complete source excerpt for practice.", prompt)
-        self.assertEqual(first_call.kwargs["reasoning_effort"], "high")
-        self.assertEqual(first_call.kwargs["verbosity"], "high")
+        self.assertEqual(first_call.kwargs["reasoning"]["effort"], "xhigh")
+        self.assertEqual(first_call.kwargs["text"]["verbosity"], "high")
+
+        self.assertNotIn("followUp", json.dumps(first_call.kwargs))
+
+    async def test_pending_batch_resumes_after_restart_and_midnight(self):
+        batch = self.service.batch
+        batch.poll.side_effect = [
+            None,
+            {
+                "subject-a": generated_practice(),
+                "subject-b": generated_practice(),
+            },
+        ]
+        with self.assertRaises(BatchPending):
+            await self.service.get()
+        self.assertEqual(set(batch.requests), {"subject-a", "subject-b"})
+        restarted = DailyMathService(
+            data_file=self.data_file,
+            manifest_file=self.manifest_file,
+            resources_dir=self.resources_dir,
+            timezone_name="UTC",
+            batch=batch,
+        )
+        restarted._local_today = lambda: date(2026, 7, 25)
+        result = await restarted.get(wait_for_refresh=True)
+        self.assertEqual(result.digest.date, "2026-07-24")
+        batch.submit.assert_awaited_once()
+        self.assertEqual(batch.poll.await_count, 2)
+
+    async def test_retry_only_missing_subject_once(self):
+        batch = self.service.batch
+        batch.poll.side_effect = [{"subject-b": generated_practice()}, {}]
+        for _ in range(2):
+            with self.assertRaisesRegex(RuntimeError, "retry limit"):
+                await self.service.get()
+        self.assertEqual(batch.submit.await_count, 2)
+        self.assertEqual(list(batch.requests), ["subject-a"])
+
+    async def test_legacy_cache_and_opening_during_pending_batch(self):
+        first = await self.service.get()
+        state = self.service._load_state()
+        state["current"]["subjects"][0]["problems"][0]["followUp"] = {"old": True}
+        self.service._save_state(state)
+        self.assertNotIn("followUp", (await self.service.get()).model_dump_json())
+        problems = first.digest.subjects[0].problems
+        await self.service.mark_solution_opened(problems[1].id)
+        self.service._local_today = lambda: date(2026, 7, 25)
+        batch = self.service.batch
+        batch.poll.side_effect = [
+            None,
+            {
+                "subject-a": {"problems": generated_practice("New")["problems"][1:2]},
+            },
+        ]
+        stale = await self.service.get(wait_for_refresh=True)
+        self.assertTrue(stale.stale)
+        schema = batch.requests["subject-a"]["text"]["format"]["schema"]
+        self.assertEqual(schema["properties"]["problems"]["maxItems"], 1)
+        await self.service.mark_solution_opened(problems[2].id)
+        result = await self.service.get(wait_for_refresh=True)
+        refreshed = result.digest.subjects[0].problems
+        self.assertTrue(refreshed[2].solutionOpened)
+        self.assertEqual(refreshed[1].title, "New core")
 
     async def test_manifest_revision_invalidates_same_day_cache(self) -> None:
         self.manifest_file.write_text(
@@ -302,7 +364,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             manifest_file=self.manifest_file,
             resources_dir=self.resources_dir,
             timezone_name="UTC",
-            json_generator=first_generator,
+            batch=FakeBatch(first_generator),
         )
         first_service._local_today = lambda: date(2026, 7, 24)
         first = await first_service.get()
@@ -319,7 +381,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             manifest_file=self.manifest_file,
             resources_dir=self.resources_dir,
             timezone_name="UTC",
-            json_generator=second_generator,
+            batch=FakeBatch(second_generator),
         )
         second_service._local_today = lambda: date(2026, 7, 24)
 
@@ -390,7 +452,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             manifest_file=self.manifest_file,
             resources_dir=self.resources_dir,
             timezone_name="UTC",
-            json_generator=generator,
+            batch=FakeBatch(generator),
         )
         service._local_today = lambda: date(2026, 7, 24)
 
@@ -400,11 +462,12 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             [problem.sourceTitle for problem in response.digest.subjects[0].problems],
             ["Zorich", "Demidovich", "Kaczor and Nowak"],
         )
-        prompt = generator.await_args.kwargs["messages"][1]["content"]
+        prompt = generator.await_args.kwargs["input"][1]["content"]
         self.assertIn('<book_reference index="1">', prompt)
         self.assertIn('<book_reference index="2">', prompt)
         self.assertIn('<book_reference index="3">', prompt)
         self.assertIn("Problem 1 (warm-up) must come from book_reference 1", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

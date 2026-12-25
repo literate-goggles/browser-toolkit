@@ -182,23 +182,6 @@ function ProblemCard({ problem, index, onSolutionOpened }) {
         />
       </details>
 
-      <details className="math-disclosure math-follow-up">
-        <summary>Try the follow-up</summary>
-        <div className="math-follow-up-body">
-          <div className="math-follow-up-statement">
-            <MathText>{problem.followUp.statement}</MathText>
-          </div>
-          <details className="math-disclosure math-nested-solution">
-            <summary>Open follow-up solution</summary>
-            <Solution
-              steps={problem.followUp.solutionSteps}
-              finalAnswer={problem.followUp.finalAnswer}
-              pythonSolution={problem.followUp.pythonSolution}
-            />
-          </details>
-        </div>
-      </details>
-
       <p className="math-source-connection">
         <strong>Source connection</strong>
         <MathText>{problem.sourceConnection}</MathText>
@@ -293,8 +276,8 @@ export default function DailyMathPractice() {
         </div>
         <p>
           {subjects.length
-            ? `${problemCount} source-based problems across ${subjects.length} subjects, each with a worked transfer exercise.`
-            : "Three sourced problems per subject, with hints and worked follow-ups."}
+            ? `${problemCount} source-based problems across ${subjects.length} subjects, each with a hint and worked solution.`
+            : "Three sourced problems per subject, with hints and worked solutions."}
         </p>
       </div>
 
@@ -304,8 +287,7 @@ export default function DailyMathPractice() {
           <div>
             <strong>Preparing today's problem set</strong>
             <p>
-              The first edition reads the full source library and may take a few
-              minutes. Future visits use the saved daily set.
+              New problems are prepared in the background. Your saved set stays available until they are ready.
             </p>
           </div>
         </div>

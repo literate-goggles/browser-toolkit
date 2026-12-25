@@ -122,23 +122,7 @@ class DailyApiTests(unittest.TestCase):
         self.assertIn("sandbox.chebakov.me", response.headers["location"])
 
     def test_math_generation_uses_the_dedicated_math_model(self) -> None:
-        generation = AsyncMock(return_value={"ok": True})
-        with patch.object(main, "_openai_json", generation):
-            result = asyncio.run(
-                main._openai_math_json(
-                    messages=[{"role": "user", "content": "Solve this."}],
-                    schema_name="math_test",
-                    schema={"type": "object"},
-                    max_tokens=100,
-                    reasoning_effort="high",
-                )
-            )
-
-        self.assertEqual(result, {"ok": True})
-        self.assertEqual(
-            generation.await_args.kwargs["model"],
-            main.OPENAI_MATH_MODEL,
-        )
+        self.assertEqual(main.daily_math_service.batch.model, main.OPENAI_MATH_MODEL)
 
     def test_daily_timer_start_is_server_enforced(self) -> None:
         initial = self.client.get("/api/daily/timers")

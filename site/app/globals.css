@@ -3979,28 +3979,6 @@ button {
   white-space: pre;
 }
 
-.math-follow-up-body {
-  padding-bottom: 14px;
-}
-
-.math-follow-up-statement {
-  padding: 11px;
-  border-radius: 8px;
-  color: #344845;
-  background: #edeadf;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.math-nested-solution {
-  margin-top: 8px;
-  border-top: 0;
-}
-
-.math-nested-solution > summary {
-  padding-bottom: 6px;
-}
-
 .math-source-connection {
   margin-top: auto;
   padding-top: 14px;

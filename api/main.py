@@ -38,6 +38,7 @@ from pydantic import (
 
 try:
     from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
+    from .openai_batch import OpenAIBatch
     from .chess_drills import ChessDrillResponse, ChessDrillService
     from .chess_opening_names import (
         ChessOpeningNamesService,
@@ -63,6 +64,7 @@ try:
     )
     from .daily_digest import DailyDigestService, DailyResponse
     from .daily_math import (
+        BatchPending,
         DailyMathService,
         MathDailyResponse,
         MathSolutionOpenedResponse,
@@ -76,6 +78,7 @@ try:
     from .writing_progress import WritingProgressService
 except ImportError:
     from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
+    from openai_batch import OpenAIBatch
     from chess_drills import ChessDrillResponse, ChessDrillService
     from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse
     from concept_memory import (
@@ -98,6 +101,7 @@ except ImportError:
     )
     from daily_digest import DailyDigestService, DailyResponse
     from daily_math import (
+        BatchPending,
         DailyMathService,
         MathDailyResponse,
         MathSolutionOpenedResponse,
@@ -195,7 +199,7 @@ CHESS_COM_USERNAME = _configuration(
 )
 OPENAI_API_KEY = _configuration("OPENAI_API_KEY")
 OPENAI_TEXT_MODEL = _configuration("OPENAI_TEXT_MODEL", "gpt-5.6-terra")
-OPENAI_MATH_MODEL = _configuration("OPENAI_MATH_MODEL", "gpt-5.6-sol")
+OPENAI_MATH_MODEL = _configuration("OPENAI_MATH_MODEL", "gpt-6.3-astra")
 OPENAI_TEXT_REASONING_EFFORT = _configuration(
     "OPENAI_TEXT_REASONING_EFFORT", "low"
 ).lower()
@@ -1045,10 +1049,6 @@ async def _openai_json(
         ) from exc
 
 
-async def _openai_math_json(**kwargs: Any) -> dict[str, Any]:
-    return await _openai_json(model=OPENAI_MATH_MODEL, **kwargs)
-
-
 daily_service = DailyDigestService(
     data_file=DAILY_DATA_FILE,
     timezone_name=DAILY_TIMEZONE,
@@ -1059,7 +1059,7 @@ daily_math_service = DailyMathService(
     manifest_file=MATH_SOURCES_FILE,
     resources_dir=MATH_RESOURCES_DIR,
     timezone_name=DAILY_TIMEZONE,
-    json_generator=_openai_math_json,
+    batch=OpenAIBatch(OPENAI_API_KEY, OPENAI_MATH_MODEL),
 )
 chess_drill_service = ChessDrillService(
     data_file=CHESS_DRILLS_DATA_FILE,
@@ -1639,6 +1639,8 @@ async def get_daily_math() -> MathDailyResponse:
         )
     try:
         return await daily_math_service.get()
+    except BatchPending as exc:
+        raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "300"}) from exc
     except HTTPException:
         raise
     except Exception as exc:

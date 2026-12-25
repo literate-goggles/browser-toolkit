@@ -138,10 +138,10 @@ design, ML mathematics, and proof practice.
 - Preserve each selected exercise's task, data, constraints, and attribution.
   Keep the source wording when its reuse terms allow it; otherwise use a
   minimal faithful restatement.
-- Use OpenAI GPT-5.6 Sol with high reasoning effort to create and check a
-  warm-up, core, and stretch problem.
-- Show a hint, an educational worked solution, and a modified follow-up with
-  its own solution. Render all notation with KaTeX.
+- Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch. Only generate
+  missing warm-up, core, and stretch problems. Keep the saved set available
+  while the batch runs.
+- Show a hint and an educational worked solution. Render all notation with KaTeX.
 - Record whether I open each worked solution. Treat an unopened solution as an
   unsolved problem and carry that problem into the next daily set at the same
   difficulty. Replace it only after its worked solution has been opened.

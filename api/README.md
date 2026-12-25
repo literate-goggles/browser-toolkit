@@ -94,7 +94,7 @@ meaning, and a careful origin or usage note. Source wording and identifiers
 remain server-controlled, so the model cannot replace the sampled proverb.
 Selection history is stored alongside the digest in `api/daily.json`.
 
-The math studio reads the ten-source catalog in `api/math_sources.json`.
+The math studio reads the nine-subject catalog in `api/math_sources.json`.
 Complete author-hosted books and readers are downloaded and converted into
 local text indexes before generation. The commercial Machine Learning System
 Design book is not copied: its publisher page and the authors' complete
@@ -106,11 +106,10 @@ cd api
 ../.venv/bin/python scripts/download_math_sources.py
 ```
 
-GPT-5.6 Sol uses high reasoning effort to prepare exactly three source-based
+GPT-6.3 Astra uses extra-high reasoning effort to prepare exactly three source-based
 problems per subject: warm-up, core, and stretch. It preserves the selected
 exercise's task and attribution, retaining source wording only when reuse terms
-permit it. Each includes a hint, a worked solution, and a modified follow-up
-with its own solution.
+permit it. Each includes a hint and a worked solution.
 
 Mathematical analysis uses one problem per day from each requested source:
 Zorich's "Математический анализ" (МЦНМО, 2021), Demidovich's "Сборник задач и
@@ -124,9 +123,12 @@ download is available.
 The saved daily set, non-repetition keys, and per-problem solution-open state
 live in `api/math_daily.json`. Opening the main worked solution counts the
 problem as solved. At the next refresh, each unopened problem is retained at
-the same difficulty; only solved slots receive new problems. If a midnight
-refresh is still running, the API serves the previous set until the new one is
-ready.
+the same difficulty. At midnight only solved slots are sent to OpenAI Batch
+as one structured Responses request per affected subject. The 24-hour job ID
+is saved across restarts. The scheduler checks pending work every five minutes
+and serves the previous set until the batch finishes. Only missing or invalid
+subjects get one retry. No synchronous generation fallback is used. The service
+logs input and output token counts for each returned subject.
 
 The chess drill service validates the checked-in book at
 `api/chess_repertoire.json`, reads Chess.com's public monthly archives
@@ -175,7 +177,7 @@ AUTH_SESSION_SECRET=<at-least-32-random-characters>
 
 # Optional overrides
 OPENAI_TEXT_MODEL=gpt-5.6-terra
-OPENAI_MATH_MODEL=gpt-5.6-sol
+OPENAI_MATH_MODEL=gpt-6.3-astra
 OPENAI_TEXT_REASONING_EFFORT=low
 OPENAI_TRANSCRIPTION_MODEL=gpt-4o-transcribe
 OPENAI_AUDIO_MODEL=gpt-audio-1.5
