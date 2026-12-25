@@ -1694,6 +1694,8 @@ async def mark_daily_math_solution_opened(
         )
     try:
         return await daily_math_service.mark_solution_opened(problem_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(
             status_code=404,
@@ -1705,6 +1707,19 @@ async def mark_daily_math_solution_opened(
             status_code=500,
             detail="Could not save that the solution was opened.",
         ) from exc
+
+
+@app.post("/api/daily/math/problems/{problem_id}/{action}")
+async def set_math_disposition(problem_id: str, action: Literal["skip", "broken"]):
+    if not daily_math_service:
+        raise HTTPException(status_code=503, detail="Math practice unavailable")
+    try:
+        await daily_math_service.disposition(problem_id, action)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Refresh the saved set.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"problemId": problem_id, "disposition": action}
 
 
 @app.get("/api/daily/chess", response_model=ChessDrillResponse)

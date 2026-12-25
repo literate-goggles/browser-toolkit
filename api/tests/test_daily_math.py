@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock
 
 from api.daily_math import BatchPending, DailyMathService
+from api.math_catalog import ANALYSIS
 
 
 def generated_practice(prefix: str = "Alpha") -> dict:
@@ -17,12 +19,8 @@ def generated_practice(prefix: str = "Alpha") -> dict:
         problems.append(
             {
                 "title": f"{prefix} {difficulty}",
-                "difficulty": difficulty,
+                "invalid": False,
                 "concepts": [f"concept {index}"],
-                "statement": (
-                    f"Compute the value in this original {difficulty} exercise "
-                    f"when $x={index + 2}$, and justify the result clearly."
-                ),
                 "hint": "Start by substituting the given value into the expression.",
                 "solutionSteps": [
                     {
@@ -37,11 +35,6 @@ def generated_practice(prefix: str = "Alpha") -> dict:
                     },
                 ],
                 "finalAnswer": f"$x={index + 2}$",
-                "pythonSolution": "",
-                "sourceConnection": (
-                    "This applies the substitution and verification pattern "
-                    "developed in the source chapter."
-                ),
             }
         )
     return {"problems": problems}
@@ -80,8 +73,19 @@ class FakeBatch:
 
     async def _poll(self, job):
         return {
-            key: await self.generator(**body) for key, body in self.requests.items()
+            key: answer(body, await self.generator(**body))
+            for key, body in self.requests.items()
         }
+
+
+def answer(body, result):
+    tasks = json.loads(body["input"][1]["content"].split("Exercises:\n")[-1])
+    return {
+        "problems": [
+            {**item, "exerciseId": task["exerciseId"]}
+            for item, task in zip(result["problems"], tasks, strict=True)
+        ]
+    }
 
 
 class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
@@ -119,6 +123,31 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             batch=FakeBatch(self.generator),
         )
         self.service._local_today = lambda: date(2026, 7, 24)
+
+        for s in self.manifest:
+            self.populate(s["id"])
+
+    def populate(self, subject):
+        catalog = self.service.catalog
+        with closing(catalog.connect()) as db, db:
+            for n in range(9):
+                book = (
+                    ANALYSIS[n % 3] if subject == "mathematical-analysis" else subject
+                )
+                catalog.insert(
+                    db,
+                    {
+                        "id": f"{subject}-{n}",
+                        "book": book,
+                        "subject": subject,
+                        "chapter": str(n),
+                        "statement": f"Compute the value of {n} squared, for the {subject} exercise.",
+                        "ref": "p. 10",
+                        "kind": "proof",
+                        "level": n % 3 * 2 + 1,
+                        "topic": str(n),
+                    },
+                )
 
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
@@ -201,6 +230,47 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             [problem.id for problem in subject_b.problems],
         )
 
+    async def test_skip_and_report_do_not_count_as_completed(self):
+        first = await self.service.get()
+        a, b, c = first.digest.subjects[0].problems
+        await self.service.disposition(a.id, "skip")
+        await self.service.disposition(b.id, "broken")
+        with self.assertRaises(ValueError):
+            await self.service.mark_solution_opened(a.id)
+        self.service._local_today = lambda: date(2026, 7, 25)
+        self.generator.return_value = {"problems": generated_practice()["problems"][:2]}
+        response = await self.service.get(wait_for_refresh=True)
+        changed = response.digest.subjects[0].problems
+        self.assertEqual(changed[2].id, c.id)
+        self.assertFalse(
+            {a.exerciseId, b.exerciseId}.intersection(p.exerciseId for p in changed)
+        )
+        self.assertEqual(response.coverage["subject-a"], {"completed": 0, "total": 8})
+
+    async def test_absent_pool_does_not_invent_problems(self):
+        with closing(self.service.catalog.connect()) as db, db:
+            db.execute("DELETE FROM exercise WHERE subject='subject-a'")
+        result = await self.service.get()
+        self.assertEqual(result.digest.subjects[0].problems, [])
+        self.assertEqual(len(result.digest.subjects[0].unavailable), 3)
+        self.assertEqual(list(self.service.batch.requests), ["subject-b"])
+
+    async def test_invalid_extraction_quarantined_without_regeneration(self):
+        returned = generated_practice()
+        returned["problems"][0]["invalid"] = True
+        self.generator.return_value = returned
+        response = await self.service.get()
+        a = response.digest.subjects[0]
+        self.assertEqual(a.unavailable, ["warm-up"])
+        self.assertEqual(len(a.problems), 2)
+        self.assertNotIn(
+            "statement",
+            self.service.batch.requests["subject-a"]["text"]["format"]["schema"][
+                "$defs"
+            ]["GeneratedMathProblem"]["properties"],
+        )
+        self.assertEqual(response.coverage["subject-a"]["total"], 8)
+
     async def test_skips_generation_when_every_problem_is_unopened(self) -> None:
         first = await self.service.get()
         original_ids = [
@@ -228,42 +298,23 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(KeyError):
             await self.service.mark_solution_opened("unknown-problem")
 
-    async def test_retries_a_problem_key_found_in_persistent_history(self) -> None:
-        self.manifest_file.write_text(
-            json.dumps([self.manifest[0]]),
-            encoding="utf-8",
-        )
-        self.generator = AsyncMock(
-            side_effect=[generated_practice("Alpha"), generated_practice("Beta")]
-        )
-        self.service = DailyMathService(
-            data_file=self.data_file,
-            manifest_file=self.manifest_file,
-            resources_dir=self.resources_dir,
-            timezone_name="UTC",
-            batch=FakeBatch(self.generator),
-        )
-        self.service._local_today = lambda: date(2026, 7, 24)
-        self.data_file.write_text(
-            json.dumps(
-                {
-                    "current": None,
-                    "pending": None,
-                    "history": {
-                        "subject-a": ["alpha warm-up | concept 0"],
-                    },
-                }
-            ),
-            encoding="utf-8",
-        )
+    async def test_rejects_mismatched_solution_id_and_retries_same_draw(self):
+        batch = self.service.batch
+        original = batch.poll.side_effect
+        first = {}
 
-        response = await self.service.get()
+        async def incorrect(job):
+            results = await original(job)
+            if not first:
+                first.update(batch.requests)
+                results["subject-a"]["problems"][0]["exerciseId"] = "other"
+            return results
 
-        self.assertEqual(
-            response.digest.subjects[0].problems[0].title,
-            "Beta warm-up",
-        )
-        self.assertEqual(self.generator.await_count, 2)
+        batch.poll.side_effect = incorrect
+        result = await self.service.get()
+        self.assertEqual(list(batch.requests), ["subject-a"])
+        self.assertEqual(first["subject-a"], batch.requests["subject-a"])
+        self.assertEqual(len(result.digest.subjects[0].problems), 3)
 
     async def test_serves_saved_set_if_forced_refresh_fails(self) -> None:
         first = await self.service.get()
@@ -280,14 +331,15 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.digest.date, "2026-07-24")
         self.assertIn("latest saved set", response.warning)
 
-    async def test_prompt_uses_cached_full_source_text_and_xhigh_reasoning(
+    async def test_prompt_uses_selected_exercises_and_xhigh_reasoning(
         self,
     ) -> None:
         await self.service.get()
 
         first_call = self.generator.await_args_list[0]
         prompt = first_call.kwargs["input"][1]["content"]
-        self.assertIn("A complete source excerpt for practice.", prompt)
+        self.assertIn("squared, for the subject-a exercise", prompt)
+        self.assertNotIn("A complete source excerpt for practice.", prompt)
         self.assertEqual(first_call.kwargs["reasoning"]["effort"], "xhigh")
         self.assertEqual(first_call.kwargs["text"]["verbosity"], "high")
 
@@ -295,16 +347,12 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pending_batch_resumes_after_restart_and_midnight(self):
         batch = self.service.batch
-        batch.poll.side_effect = [
-            None,
-            {
-                "subject-a": generated_practice(),
-                "subject-b": generated_practice(),
-            },
-        ]
+        original = batch.poll.side_effect
+        batch.poll.side_effect = [None]
         with self.assertRaises(BatchPending):
             await self.service.get()
         self.assertEqual(set(batch.requests), {"subject-a", "subject-b"})
+        batch.poll.side_effect = original
         restarted = DailyMathService(
             data_file=self.data_file,
             manifest_file=self.manifest_file,
@@ -320,7 +368,14 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_retry_only_missing_subject_once(self):
         batch = self.service.batch
-        batch.poll.side_effect = [{"subject-b": generated_practice()}, {}]
+        original = batch.poll.side_effect
+
+        async def missing(job):
+            result = await original(job)
+            result.pop("subject-a", None)
+            return result
+
+        batch.poll.side_effect = missing
         for _ in range(2):
             with self.assertRaisesRegex(RuntimeError, "retry limit"):
                 await self.service.get()
@@ -337,17 +392,17 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         await self.service.mark_solution_opened(problems[1].id)
         self.service._local_today = lambda: date(2026, 7, 25)
         batch = self.service.batch
-        batch.poll.side_effect = [
-            None,
-            {
-                "subject-a": {"problems": generated_practice("New")["problems"][1:2]},
-            },
-        ]
+        original = batch.poll.side_effect
+        batch.poll.side_effect = [None]
         stale = await self.service.get(wait_for_refresh=True)
         self.assertTrue(stale.stale)
         schema = batch.requests["subject-a"]["text"]["format"]["schema"]
         self.assertEqual(schema["properties"]["problems"]["maxItems"], 1)
         await self.service.mark_solution_opened(problems[2].id)
+        batch.poll.side_effect = original
+        self.generator.return_value = {
+            "problems": generated_practice("New")["problems"][1:2]
+        }
         result = await self.service.get(wait_for_refresh=True)
         refreshed = result.digest.subjects[0].problems
         self.assertTrue(refreshed[2].solutionOpened)
@@ -399,6 +454,7 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(second_generator.await_count, 1)
 
     async def test_multi_book_subject_uses_one_origin_per_problem(self) -> None:
+        self.populate("mathematical-analysis")
         multi_source = source("mathematical-analysis", "book-one.pdf")
         multi_source["sourceTitle"] = "Three analysis books"
         multi_source["problemSourcePolicy"] = "one_problem_per_source"
@@ -463,10 +519,8 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
             ["Zorich", "Demidovich", "Kaczor and Nowak"],
         )
         prompt = generator.await_args.kwargs["input"][1]["content"]
-        self.assertIn('<book_reference index="1">', prompt)
-        self.assertIn('<book_reference index="2">', prompt)
-        self.assertIn('<book_reference index="3">', prompt)
-        self.assertIn("Problem 1 (warm-up) must come from book_reference 1", prompt)
+        self.assertIn("mathematical-analysis-", prompt)
+        self.assertNotIn("book_reference", prompt)
 
 
 if __name__ == "__main__":

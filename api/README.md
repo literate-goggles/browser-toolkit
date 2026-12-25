@@ -14,9 +14,10 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `GET`    | `/auth/logout`                                         | Clear the shared daily/sandbox session                                   |
 | `GET`    | `/api/health`                                          | Service and provider-key readiness                                       |
 | `GET`    | `/api/daily`                                           | Return today's cached digest, generating it when stale                   |
-| `GET`    | `/api/daily/math`                                      | Return 27 daily source-grounded problems and solutions                   |
+| `GET`    | `/api/daily/math`                                      | Return up to 27 exercises, solutions and catalog progress                   |
 | `GET`    | `/api/daily/spending?month=YYYY-MM`                      | Show daily model and feature totals for a month (default current)         |
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
+| `POST`   | `/api/daily/math/problems/{problemId}/{skip or broken}` | Defer for 14 days or quarantine a card, without completing it            |
 | `GET`    | `/api/daily/chess`                                     | Return five repertoire-matched game positions and five theory positions  |
 | `GET`    | `/api/daily/opening-names`                             | Sample a named Lichess opening position and optional book continuation   |
 | `GET`    | `/api/daily/riddles`                                   | Return today's three Russian and three English riddles                   |
@@ -129,41 +130,53 @@ Unknown prices or missing usage are flagged. Estimates exclude credits,
 historical calls before tracking began, other apps sharing a key and requests
 whose responses never reached the app. No billing credentials are needed.
 
-The math studio reads the nine-subject catalog in `api/math_sources.json`.
-Complete author-hosted books and readers are downloaded and converted into
-local text indexes before generation. The commercial Machine Learning System
-Design book is not copied: its publisher page and the authors' complete
-MIT-licensed companion repository are used instead. Refresh the local source
-library with:
+### Math exercise catalog
+
+Back up **both** `api/math_catalog.sqlite3` (private reviewed statements,
+levels, source locators, completions, skips, quarantines and review jobs)
+and `api/math_daily.json` (current/queued cards and frozen batch selections).
+The deployed database is not checked in. The starter file supplies selected
+Kaczor & Nowak I exercises and explicitly adapted cases based on the authors'
+[companion design examples](https://github.com/ML-SystemDesign/MLSystemDesign/tree/main/Design_Doc_Examples).
+The companion is not the full Manning book. The two Zorich PDFs are the
+2019 editions; Demidovich is the 2021 edition. The Google Books preview is
+not an exercise source. To expand Kaczor & Nowak, put the text-layer AMS
+volume I PDF at `api/resources/math_sources/kaczor-nowak-analysis-I.pdf`.
+
+Run from the repository root with API dependencies, PyMuPDF and the site's
+Node dependencies installed:
 
 ```sh
-cd api
-../.venv/bin/python scripts/download_math_sources.py
+python api/scripts/download_math_sources.py
+python api/scripts/index_math.py
+python api/scripts/index_math.py --only demidovich --pages 20 --submit
+python api/scripts/index_math.py --collect
+python api/scripts/index_math.py --validate
 ```
 
-GPT-6.3 Astra uses extra-high reasoning effort to prepare exactly three source-based
-problems per subject: warm-up, core, and stretch. It preserves the selected
-exercise's task and attribution, retaining source wording only when reuse terms
-permit it. Each includes a hint and a worked solution.
+With no action the indexer reports available source pages/groups. Only
+`--submit` pays for extraction: GPT-6.1 Terra via Batch, limited to
+`--pages` per selected source. Poll with `--collect` until complete. The
+database tracks submitted pages and prevents concurrent submissions.
+Usage appears under `math_catalog`. A page may yield no usable exercises.
+PDF bookmarks, exercise headings and edition-specific ranges locate
+pages for visual transcription. The two reader indexes use numbered text.
+Partial, diagram-dependent and ambiguous items are excluded by prompt;
+local checks filter duplicates, missing references and KaTeX failures.
+This is automated review, not a guarantee of perfect transcription.
 
-Mathematical analysis uses one problem per day from each requested source:
-Zorich's "Математический анализ" (МЦНМО, 2021), Demidovich's "Сборник задач и
-упражнений по математическому анализу" (Лань, 2022), and Kaczor and Nowak's
-"Problems in Mathematical Analysis" (AMS, 2000). Complete university-hosted
-texts are indexed for Zorich and the substantively identical 2021 edition of
-Demidovich's 2022 sterile reprint. Kaczor and Nowak is indexed from official
-publisher-controlled preview material because no unrestricted legal full
-download is available.
-
-The saved daily set, non-repetition keys, and per-problem solution-open state
-live in `api/math_daily.json`. Opening the main worked solution counts the
-problem as solved. At the next refresh, each unopened problem is retained at
-the same difficulty. At midnight only solved slots are sent to OpenAI Batch
-as one structured Responses request per affected subject. The 24-hour job ID
-is saved across restarts. The scheduler checks pending work every five minutes
-and serves the previous set until the batch finishes. Only missing or invalid
-subjects get one retry. No synchronous generation fallback is used. The service
-logs input and output token counts for each returned subject.
+Each new draw uses the least-completed eligible exercises per collection,
+then the closest level (1-2, 3, 4-5), weighting down recent chapters,
+frequent topics and similar tasks. Analysis tries all assignments of the
+remaining books to the open slots. The exercise and source are frozen
+before submission. Astra (extra-high reasoning, Batch) supplies only
+teaching material, never the displayed statement. Invalid exercises are
+quarantined. Unavailable slots are listed, not filled with generated tasks.
+Unopened cards persist across dates unless explicitly set aside.
+Pre-catalog cards retain their original text and are labeled legacy practice.
+Coverage counts unique completed IDs out of eligible catalog entries, not
+every exercise printed in the book. Pending jobs resume across restarts;
+only missing or invalid subjects are retried, at most once.
 
 The chess drill service validates the checked-in book at
 `api/chess_repertoire.json`, reads Chess.com's public monthly archives
