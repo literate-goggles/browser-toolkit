@@ -139,28 +139,22 @@ mathematical analysis, linear algebra, Leningrad mathematical circles, deep
 learning foundations, statistical learning, pen-and-paper ML, ML system
 design, ML mathematics, and proof practice.
 
-- Ground each set in a complete legitimate book or author-provided source
-  cached by the backend. For a commercial book without a legal full download,
-  use its official public material and complete author companion repository.
-- For mathematical analysis, prepare exactly one problem from each of these
-  sources every day:
-  - В. А. Зорич, "Математический анализ", МЦНМО, 2021.
-  - Б. П. Демидович, "Сборник задач и упражнений по математическому анализу",
-    Лань, 2022.
-  - W. J. Kaczor and M. T. Nowak, "Problems in Mathematical Analysis",
-    AMS, 2000.
-- Preserve each selected exercise's task, data, constraints, and attribution.
-  Keep the source wording when its reuse terms allow it; otherwise use a
-  minimal faithful restatement.
-- Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch. Only generate
-  missing warm-up, core, and stretch problems. Keep the saved set available
-  while the batch runs.
-- Show a hint and an educational worked solution. Render all notation with KaTeX.
-- Record whether I open each worked solution. Treat an unopened solution as an
-  unsolved problem and carry that problem into the next daily set at the same
-  difficulty. Replace it only after its worked solution has been opened.
-- Remember prior problem concepts and structures so later days do not repeat
-  them.
+- Sample numbered exercises from the local catalog. Show book, page or
+  section, exercise number and progress. Never invent missing exercises.
+  Label ML system design companion cases as adaptations.
+- For analysis, keep one exercise from each: Зорич, "Математический анализ"
+  I-II; Демидович, "Сборник задач и упражнений по математическому анализу";
+  Kaczor & Nowak, "Problems in Mathematical Analysis I". Cite the actual
+  edition used. Assign warm-up, core and stretch by level, not by author.
+- Use GPT-6.1 Terra for one-time extraction and classification. Prefer unseen
+  exercises, different chapters, underused topics and varied task types.
+  Show gaps when no eligible exercise exists.
+- Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch for hints and
+  solutions to new selections only. Preserve the statements, render math
+  with KaTeX and keep the saved set available while waiting.
+- Carry unopened problems forward. Opening a solution counts as completion.
+  Allow skipping for 14 days or reporting broken problems to exclude them.
+  Remember completed exercise IDs across restarts.
 
 ## Cars
 

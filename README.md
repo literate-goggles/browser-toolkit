@@ -29,9 +29,9 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   usage notes;
 - daily ML research selected from Hugging Face Papers, the Hugging Face blog,
   and alphaXiv;
-- 27 daily source-grounded mathematics and ML problems, with hints and
-  worked solutions. Opening a worked solution is saved, while unopened
-  problems carry into the next daily set;
+- up to 27 daily math and ML problems drawn from a numbered exercise
+  catalog and labeled system design cases. See book progress, open a
+  solution to complete a problem, skip for 14 days or report broken items;
 - server-enforced 25-minute English- and Russian-reading timers, with a
   completion chime and durable SQLite history for future statistics;
 - random-depth, multiple-choice chess opening-name identification from
@@ -48,7 +48,7 @@ poetry from repeating across restarts. The chess book is checked in at
 in `api/chess_drills.json`. All LLM generation uses
 OpenAI GPT-6.1 Terra through the Responses API; the problem studio keeps
 GPT-6.3 Astra with extra-high reasoning via OpenAI Batch and stores progress in
-`api/math_daily.json`. Provider credentials remain server-side.
+`api/math_daily.json` and `api/math_catalog.sqlite3`. Provider credentials remain server-side.
 
 Successfully evaluated IELTS writing attempts are saved in
 `api/ielts_writing.sqlite3`, including the original response, timing, criterion

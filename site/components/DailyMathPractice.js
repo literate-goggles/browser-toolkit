@@ -76,7 +76,19 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
   );
 }
 
-function ProblemCard({ problem, index, onSolutionOpened }) {
+function ProblemCard({ problem, index, onSolutionOpened, onSetAside, progress }) {
+  const [saving, setSaving] = useState(false);
+  async function setAside(action) {
+    if (action === "broken" && !window.confirm("Set this card aside and exclude its catalog exercise from future draws?")) return;
+    setSaving(true);
+    try {
+      await onSetAside(problem.id, action);
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
   const [trackingState, setTrackingState] = useState("idle");
   const [trackingError, setTrackingError] = useState("");
   const solutionOpened = problem.solutionOpened || trackingState === "saved";
@@ -105,7 +117,7 @@ function ProblemCard({ problem, index, onSolutionOpened }) {
         <span
           className={`math-difficulty math-difficulty-${problem.difficulty}`}
         >
-          {problem.difficulty}
+          {problem.difficulty}{problem.sourceDifficulty && " · " + problem.sourceDifficulty + "/5"}
         </span>
       </div>
       <h3>
@@ -117,10 +129,16 @@ function ProblemCard({ problem, index, onSolutionOpened }) {
         target="_blank"
         rel="noreferrer"
       >
-        Source book
+        {!problem.exerciseId ? "Legacy practice" : problem.sourceType === "case" ? "Adapted case" : "Book exercise"}
         <span>{problem.sourceTitle}</span>
         <span aria-hidden="true">↗</span>
       </a>
+      {problem.exerciseId && (
+        <div className="math-citation">
+          {problem.sourceConnection}
+          {progress && <span>{progress.completed} / {progress.total} completed in this collection</span>}
+        </div>
+      )}
       <div className="math-concepts">
         {problem.concepts.map((concept) => (
           <span key={concept}>
@@ -132,6 +150,12 @@ function ProblemCard({ problem, index, onSolutionOpened }) {
         <MathText>{problem.statement}</MathText>
       </div>
 
+      {problem.disposition ? (
+        <div role="status" className="math-citation">
+          {problem.disposition === "broken" ? "Removed from future draws." : "Set aside for 14 days."}
+          {" "}A replacement will be requested at the next refresh.
+        </div>
+      ) : <>
       <div
         className="math-solution-state"
         data-opened={solutionOpened}
@@ -182,10 +206,19 @@ function ProblemCard({ problem, index, onSolutionOpened }) {
         />
       </details>
 
-      <p className="math-source-connection">
+      <div className="math-actions">
+        {!solutionOpened && problem.exerciseId && (
+          <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("skip")}>Skip 14 days</button>
+        )}
+        <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("broken")}>
+          {problem.exerciseId ? "Report broken" : "Dismiss legacy card"}
+        </button>
+      </div>
+      </>}
+      {!problem.exerciseId && <p className="math-source-connection">
         <strong>Source connection</strong>
         <MathText>{problem.sourceConnection}</MathText>
-      </p>
+      </p>}
     </article>
   );
 }
@@ -230,6 +263,15 @@ export default function DailyMathPractice() {
     (total, subject) => total + subject.problems.length,
     0
   );
+  const setAside = useCallback(async (problemId, action) => {
+    const response = await fetch(
+      `/api/daily/math/problems/${encodeURIComponent(problemId)}/${action}`,
+      { method: "POST", cache: "no-store" }
+    );
+    if (!response.ok) throw new Error(await responseError(response));
+    await load();
+  }, [load]);
+
   const recordSolutionOpened = useCallback(async (problemId) => {
     const response = await fetch(
       `/api/daily/math/problems/${encodeURIComponent(problemId)}/solution-opened`,
@@ -240,29 +282,8 @@ export default function DailyMathPractice() {
       }
     );
     if (!response.ok) throw new Error(await responseError(response));
-    const saved = await response.json();
-    setPayload((current) => {
-      if (!current?.digest?.subjects) return current;
-      return {
-        ...current,
-        digest: {
-          ...current.digest,
-          subjects: current.digest.subjects.map((subject) => ({
-            ...subject,
-            problems: subject.problems.map((problem) =>
-              problem.id === saved.problemId
-                ? {
-                    ...problem,
-                    solutionOpened: true,
-                    solutionOpenedAt: saved.solutionOpenedAt,
-                  }
-                : problem
-            ),
-          })),
-        },
-      };
-    });
-  }, []);
+    await load();
+  }, [load]);
 
   return (
     <section
@@ -353,7 +374,7 @@ export default function DailyMathPractice() {
               <div className="math-source-status">
                 <span data-cached={subject.source.locallyCached}>
                   {subject.source.locallyCached
-                    ? "Source cache ready"
+                    ? "Source files cached"
                     : "Source outline"}
                 </span>
                 <a href={subject.source.url} target="_blank" rel="noreferrer">
@@ -365,11 +386,18 @@ export default function DailyMathPractice() {
               {subject.source.availability}. {subject.source.license}.
             </p>
 
+            {subject.unavailable?.length > 0 && (
+              <p className="math-warning" role="status">
+                No eligible exercise for {subject.unavailable.join(", ")}. No substitute was generated.
+              </p>
+            )}
             <div className="math-problem-list">
               {subject.problems.map((problem, index) => (
                 <ProblemCard
                   problem={problem}
                   index={index}
+                  progress={payload.coverage?.[problem.book]}
+                  onSetAside={setAside}
                   onSolutionOpened={recordSolutionOpened}
                   key={problem.id}
                 />

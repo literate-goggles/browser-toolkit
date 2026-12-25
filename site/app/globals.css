@@ -3754,11 +3754,44 @@ button {
 }
 
 .math-statement {
+  max-width: 100%;
+  overflow-x: auto;
   min-height: 180px;
   margin-top: 14px;
   color: #2d3f3c;
   font-size: 12px;
   line-height: 1.68;
+}
+
+.math-citation {
+  margin: 8px 0;
+  color: #435d56;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.math-citation span {
+  display: block;
+  color: #855034;
+}
+
+.math-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.math-actions button {
+  color: #576965;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 12px 0;
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .math-solution-state {
