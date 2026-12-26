@@ -2246,6 +2246,8 @@ button {
   z-index: 5;
   margin-inline: auto;
   max-width: 620px;
+  max-height: calc(100% - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
   display: grid;
   gap: 10px;
   padding: 8px 14px 14px;
@@ -2256,7 +2258,25 @@ button {
 }
 
 .daily-reader:has(.daily-reader-controls[data-open="true"]) .daily-dashboard {
-  padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  padding-bottom: calc(218px + env(safe-area-inset-bottom));
+}
+
+.daily-app-controls {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #386b68;
+}
+
+.daily-reader-controls .daily-app-controls button {
+  background: transparent;
+  color: #244b48;
+  font: inherit;
+  font-weight: 700;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 
 .daily-reader-controls-heading,

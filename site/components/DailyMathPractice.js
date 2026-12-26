@@ -1,5 +1,6 @@
 "use client";
 
+import { useOffline } from "./DailyAppControls";
 import katex from "katex";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -76,7 +77,7 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
   );
 }
 
-function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
+function ProblemCard({ problem, onSolutionOpened, onSetAside, subject, offline }) {
   const [saving, setSaving] = useState(false);
   async function setAside(action) {
     if (action === "broken" && !window.confirm("Set this card aside and exclude its catalog exercise from future draws?")) return;
@@ -94,7 +95,7 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
   const solutionOpened = problem.solutionOpened || trackingState === "saved";
 
   const recordSolutionOpened = useCallback(async () => {
-    if (solutionOpened || trackingState === "saving") return;
+    if (offline || solutionOpened || trackingState === "saving") return;
     setTrackingState("saving");
     setTrackingError("");
     try {
@@ -106,7 +107,7 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
         saveError.message || "The solution view could not be saved."
       );
     }
-  }, [onSolutionOpened, problem.id, solutionOpened, trackingState]);
+  }, [offline, onSolutionOpened, problem.id, solutionOpened, trackingState]);
 
   return (
     <article className="math-problem-card">
@@ -167,12 +168,14 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
           <p>
             {solutionOpened
               ? "Counted as solved; a new problem can replace it tomorrow."
+              : offline
+                ? "Offline preview. Reopen the solution online to count it as solved."
               : trackingState === "error"
                 ? trackingError
                 : "Not counted as solved; this problem will remain eligible for tomorrow."}
           </p>
         </div>
-        {trackingState === "error" && !solutionOpened && (
+        {!offline && trackingState === "error" && !solutionOpened && (
           <button type="button" onClick={() => void recordSolutionOpened()}>
             Retry
           </button>
@@ -202,9 +205,9 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
 
       <div className="math-actions">
         {!solutionOpened && (
-          <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("skip")}>Skip 14 days</button>
+          <button type="button" disabled={offline || saving || trackingState === "saving"} onClick={() => setAside("skip")}>Skip 14 days</button>
         )}
-        <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("broken")}>
+        <button type="button" disabled={offline || saving || trackingState === "saving"} onClick={() => setAside("broken")}>
           Report broken
         </button>
       </div>
@@ -214,6 +217,7 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
 }
 
 export default function DailyMathPractice() {
+  const offline = useOffline();
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -321,7 +325,7 @@ export default function DailyMathPractice() {
           <div className="math-subject-panel" key={problem.id} lang={language}
             id={`math-page-${problem.page}`}
             data-reader-label={`Problem ${problem.page} · ${title}`}>
-            <ProblemCard problem={problem} subject={title}
+            <ProblemCard offline={offline} problem={problem} subject={title}
               onSetAside={setAside} onSolutionOpened={recordSolutionOpened} />
           </div>
         ))}

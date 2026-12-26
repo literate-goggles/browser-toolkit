@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOffline } from "./DailyAppControls";
 
 const ACTIVITY_MARKS = {
   "english-reading": "EN",
@@ -39,6 +40,7 @@ function addChimeTone(context, startAt, frequency) {
 }
 
 export default function DailyTimers() {
+  const offline = useOffline();
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState("");
   const [startingKey, setStartingKey] = useState("");
@@ -104,13 +106,14 @@ export default function DailyTimers() {
   }, [unlockAudio]);
 
   useEffect(() => {
+    if (offline) return;
     void loadTimers();
     const refreshInterval = window.setInterval(
       () => void loadTimers(),
       15 * 1000
     );
     return () => window.clearInterval(refreshInterval);
-  }, [loadTimers]);
+  }, [loadTimers, offline]);
 
   useEffect(() => {
     const clockInterval = window.setInterval(() => setNowMs(Date.now()), 250);
@@ -275,7 +278,7 @@ export default function DailyTimers() {
               {effectiveStatus === "available" ? (
                 <button
                   type="button"
-                  disabled={Boolean(startingKey)}
+                  disabled={offline || Boolean(startingKey)}
                   onClick={() => void startTimer(activity.key)}
                 >
                   {startingKey === activity.key
@@ -294,12 +297,13 @@ export default function DailyTimers() {
         })}
       </div>
 
-      {!payload && !error && (
+      {offline && <p role="status">Connect to start a focus timer.</p>}
+      {!offline && !payload && !error && (
         <div className="daily-timer-loading" role="status">
           Loading focus timers...
         </div>
       )}
-      {error && (
+      {!offline && error && (
         <div className="daily-timer-error" role="alert">
           <span>{error}</span>
           <button type="button" onClick={() => void loadTimers()}>

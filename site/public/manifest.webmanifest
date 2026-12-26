@@ -1,0 +1,43 @@
+{
+  "id": "/",
+  "name": "Daily Morning Reader",
+  "short_name": "Daily",
+  "description": "Your morning reading, French practice, chess openings and math problems.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#102b2d",
+  "background_color": "#f7f3e8",
+  "icons": [
+    {
+      "src": "/daily-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/daily-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/daily-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "French practice",
+      "url": "/?section=french"
+    },
+    {
+      "name": "Chess openings",
+      "url": "/?section=chess"
+    },
+    {
+      "name": "Math problems",
+      "url": "/?section=math"
+    }
+  ]
+}

@@ -1,6 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import DailyAppControls from "./DailyAppControls";
+
+const shortcuts = new Map([
+  ["french", "practice-heading:0"],
+  ["chess", "opening-page-1"],
+  ["math", "math-page-1"],
+]);
+
+function saveBookmark(page) {
+  try {
+    localStorage.setItem(bookmarkKey, JSON.stringify({ day: new Date().toDateString(), page }));
+  } catch {
+    // Page turns still work without persistent storage.
+  }
+}
 
 const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .opening-page, .daily-car-card, .daily-riddle";
 const bookmarkKey = "daily-reader:bookmark";
@@ -36,7 +51,16 @@ export default function DailyReader({ children }) {
       }
       setPageKey(readBookmark());
     }
-    restore();
+    const url = new URL(location.href);
+    const shortcut = shortcuts.get(url.searchParams.get("section"));
+    if (shortcut) {
+      saveBookmark(shortcut);
+      setPageKey(shortcut);
+      url.searchParams.delete("section");
+      history.replaceState(history.state, "", url);
+    } else {
+      restore();
+    }
     document.addEventListener("visibilitychange", restore);
     window.addEventListener("pageshow", restore);
 
@@ -91,14 +115,7 @@ export default function DailyReader({ children }) {
     if (!pages[next]) return;
     const key = pages[next].key;
     setPageKey(key);
-    try {
-      localStorage.setItem(bookmarkKey, JSON.stringify({
-        day: new Date().toDateString(),
-        page: key,
-      }));
-    } catch {
-      // Page turns still work without persistent storage.
-    }
+    saveBookmark(key);
     content.current.scrollTop = 0;
   }, [pages]);
 
@@ -165,6 +182,7 @@ export default function DailyReader({ children }) {
           </label>
           <button type="button" aria-label="Next page" disabled={index >= pages.length - 1} onClick={() => go(index + 1)}>→</button>
         </div>
+        <DailyAppControls />
       </nav>
       {!controls && <button className="daily-reader-show" aria-label="Show reading controls" onClick={() => setControls(true)}>☰</button>}
     </div>

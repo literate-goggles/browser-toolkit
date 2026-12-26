@@ -14,6 +14,20 @@ The homepage is a full-screen reader on desktop and mobile. Click or tap
 the edges or use the left and right arrow keys to turn pages. The center
 toggles the page menu. Each browser remembers its place for the day.
 
+Install Daily from the browser or the reader menu where supported. The app
+includes shortcuts to French, chess and math. Opening the reader online
+automatically saves the current UTC day's edition on that device. Look for
+"Today is ready offline" in the menu before disconnecting. Reading, chess,
+French cards and math solutions work offline; progress writes, timers and
+spending require a connection. Reopen offline solution previews online to
+count them. Car photos are best effort.
+
+Use a trusted device: cached reading material is available locally without
+rechecking Google while disconnected. The worker clears its cache at sign-out
+or a login redirect, and ignores expired editions, pruning them on next use.
+Only the manifest, app icons and service worker need public nginx routes in
+addition to the favicons. Keep the reader HTML and APIs behind Google auth.
+
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 
 - [AI spending](https://daily.chebakov.me/spending/) by day, model, and feature,

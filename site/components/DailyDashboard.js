@@ -451,6 +451,7 @@ export default function DailyDashboard() {
                       >
                         <img
                           src={car.imageUrl}
+                          onError={event => { event.currentTarget.closest("figure").hidden = true; }}
                           alt={car.imageAlt || `${car.name} car`}
                           loading="lazy"
                           decoding="async"
