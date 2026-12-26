@@ -111,8 +111,8 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
     }
     return {};
   });
-  const [guess, setGuess] = useState(saved.guess || "");
-  const [revealed, setRevealed] = useState(Boolean(saved.revealed));
+  const [guess, setGuess] = useState(saved.revealed ? saved.guess : "");
+  const revealed = Boolean(guess);
   const nameResult = guess === drill.name ? "correct" : "incorrect";
   const [boardPosition, setBoardPosition] = useState(saved.boardPosition || drill.fen);
   const [selectedSquare, setSelectedSquare] = useState("");
@@ -135,19 +135,17 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
 
   const triesLeft = Math.max(0, MAX_MOVE_TRIES - moveTries.length);
 
-  const checkName = useCallback(() => {
-    if (!drill || !guess || revealed) return;
-    const result = guess === drill.name ? "correct" : "incorrect";
-    setRevealed(true);
-    setProgress((current) => {
-      const next = {
-        attempted: current.attempted + 1,
-        correct: current.correct + (result === "correct" ? 1 : 0),
-      };
-      storeProgress(next);
-      return next;
-    });
-  }, [drill, guess, revealed, setProgress]);
+  function checkName(event) {
+    const choice = event.target.value;
+    if (!choice || revealed) return;
+    setGuess(choice);
+    const next = {
+      attempted: progress.attempted + 1,
+      correct: progress.correct + (choice === drill.name ? 1 : 0),
+    };
+    setProgress(next);
+    storeProgress(next);
+  }
 
   const submitMove = useCallback(
     ({ sourceSquare, targetSquare }) => {
@@ -314,7 +312,7 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
                 <select
                   id={`opening-name-guess-${index}`}
                   value={guess}
-                  onChange={(event) => setGuess(event.target.value)}
+                  onChange={checkName}
                 >
                   <option value="">Select an opening...</option>
                   {drill.nameOptions.map((option) => (
@@ -323,14 +321,6 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
                     </option>
                   ))}
                 </select>
-                <button
-                  className="opening-name-reveal"
-                  type="button"
-                  disabled={!guess}
-                  onClick={checkName}
-                >
-                  Check answer
-                </button>
               </>
             ) : (
               <>
@@ -342,7 +332,7 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
                   </p>
                 </div>
 
-                <div className="opening-name-result" data-result={nameResult}>
+                <div className="opening-name-result" role="status" data-result={nameResult}>
                   {nameResult === "correct"
                     ? "Correct. This opening remains in the random pool."
                     : "Not quite. Compare your choice with the opening above."}

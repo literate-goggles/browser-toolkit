@@ -4107,26 +4107,6 @@ button {
   box-shadow: 0 0 0 3px rgba(56, 107, 104, 0.09);
 }
 
-.opening-name-reveal {
-  width: 100%;
-  min-height: 41px;
-  margin-top: 11px;
-  border: 0;
-  border-radius: 9px;
-  color: #fff;
-  background: #294f4b;
-  cursor: pointer;
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.opening-name-reveal:disabled {
-  cursor: default;
-  opacity: 0.42;
-}
-
 .opening-name-answer {
   padding: 18px;
   border: 1px solid rgba(52, 79, 70, 0.17);
