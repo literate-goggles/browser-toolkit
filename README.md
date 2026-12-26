@@ -10,10 +10,14 @@ IELTS routes are protected by Google OpenID Connect and a single verified-email
 allowlist; OAuth tokens and application sessions remain server-side or in
 secure `HttpOnly` cookies.
 
+The homepage is a full-screen reader on desktop and mobile. Click or tap
+the edges or use the left and right arrow keys to turn pages. The center
+toggles the page menu. Each browser remembers its place for the day.
+
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 
 - [AI spending](https://daily.chebakov.me/spending/) by day, model, and feature,
-  available in the header and mobile reader controls;
+  available in the header and reader controls;
 - direct access to English vocabulary and a 1,000-word French A1 quiz on
   `daily.chebakov.me`, plus speaking and writing practice hosted exclusively on
   `sandbox.chebakov.me`, with audio-only speaking prompts read by random

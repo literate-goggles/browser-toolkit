@@ -14,6 +14,9 @@ source of truth for the features I want on the site.
 - Make every block self-contained: include the useful content directly and
   treat external links as optional references.
 - Prefer a few relevant, high-quality items over long feeds.
+- Use a full-screen reader on desktop and mobile. Turn pages with the edges
+  or arrow keys, toggle the menu in the center, and resume the last page
+  on the same day. Start a new day on the cover.
 
 ## IELTS
 
@@ -63,7 +66,7 @@ Draw three Russian and three English riddles daily from the nine-book library.
 Prefer a warm-up, a wordplay or metaphor puzzle, and a reasoning challenge in
 each language. Vary books, avoid recent answers and use each language's pool
 before repeating. Keep the day's selection across devices. Show one riddle
-per mobile page, with its source and separate reveals for a hint and the
+per reader page, with its source and separate reveals for a hint and the
 explained answer. Review the books once, not on every refresh.
 
 ## On this day

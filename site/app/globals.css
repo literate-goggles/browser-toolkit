@@ -2069,9 +2069,7 @@ button {
 /* Daily morning dashboard */
 
 .daily-french-deck {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: 12px;
+  display: block;
 }
 
 .daily-french-card {
@@ -2146,10 +2144,6 @@ button {
   cursor: pointer;
 }
 
-.daily-french[aria-labelledby="phrases-heading"] .daily-french-deck {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-}
-
 .daily-french-card summary {
   padding: 11px 12px;
   min-height: 44px;
@@ -2193,168 +2187,160 @@ button {
   display: none;
 }
 
-@media (min-width: 761px) {
-  .opening-page[data-active="false"],
-  .math-subject-panel[data-active="false"] {
-    display: none;
-  }
+.daily-reader {
+  position: fixed;
+  inset: 0;
+  background: #f7f3e8;
+  z-index: 20;
 }
 
-@media (max-width: 760px) {
-  .daily-reader {
-    position: fixed;
-    inset: 0;
-    background: #f7f3e8;
-    z-index: 20;
-  }
+.daily-reader .daily-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
 
-  .daily-reader .daily-dashboard {
-    display: block;
-    height: 100%;
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
-  }
+.daily-reader .daily-dashboard > :not([data-reader-section]):not(:first-child),
+.daily-reader [data-reader-section="hidden"],
+.daily-reader [data-reader-page="hidden"],
+.daily-reader .daily-sayings-language:not(:has([data-reader-page="current"])) {
+  display: none;
+}
 
-  .daily-reader [data-reader-section="hidden"],
-  .daily-reader [data-reader-page="hidden"],
-  .daily-reader .daily-sayings-language:not(:has([data-reader-page="current"])) {
-    display: none;
-  }
+.daily-reader :is(.daily-history-grid, .daily-car-grid, .daily-sayings-languages, .math-problem-list) {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-  .daily-reader :is(.daily-history-grid, .daily-car-grid, .daily-sayings-languages, .math-problem-list) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.daily-reader .daily-section-heading,
+.daily-reader .daily-research-index,
+.daily-reader .daily-saying-number,
+.daily-reader .daily-car-number {
+  display: none;
+}
 
-  .daily-reader .daily-section-heading,
-  .daily-reader .daily-research-index,
-  .daily-reader .daily-saying-number,
-  .daily-reader .daily-car-number,
-  .daily-reader .math-subject-tabs {
-    display: none;
-  }
+.daily-reader .daily-research-card,
+.daily-reader .daily-research-summary {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
 
-  .daily-reader .daily-research-card,
-  .daily-reader .daily-research-summary {
-    grid-template-columns: minmax(0, 1fr);
-    overflow-wrap: anywhere;
-  }
+.daily-reader .daily-math-section,
+.daily-reader .math-subject-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
-  .daily-reader .daily-math-section,
-  .daily-reader .math-subject-panel {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
+.daily-reader .math-problem-card {
+  padding: 0;
+}
 
-  .daily-reader .math-problem-card {
-    padding: 0;
-  }
+.daily-reader-controls[data-open="true"] {
+  position: absolute;
+  inset: auto 16px max(12px, env(safe-area-inset-bottom));
+  z-index: 5;
+  margin-inline: auto;
+  max-width: 620px;
+  display: grid;
+  gap: 10px;
+  padding: 8px 14px 14px;
+  border: 1px solid #dfe1da;
+  border-radius: 20px;
+  background: #fbfaf5;
+  box-shadow: 0 16px 36px rgba(32, 46, 43, 0.18);
+}
 
-  .daily-reader-controls[data-open="true"] {
-    position: absolute;
-    inset: auto 16px max(12px, env(safe-area-inset-bottom));
-    display: grid;
-    gap: 10px;
-    padding: 8px 14px 14px;
-    border: 1px solid #dfe1da;
-    border-radius: 20px;
-    background: #fbfaf5;
-    box-shadow: 0 16px 36px rgba(32, 46, 43, 0.18);
-  }
+.daily-reader:has(.daily-reader-controls[data-open="true"]) .daily-dashboard {
+  padding-bottom: calc(160px + env(safe-area-inset-bottom));
+}
 
-  .daily-reader:has(.daily-reader-controls[data-open="true"]) .daily-dashboard {
-    padding-bottom: calc(160px + env(safe-area-inset-bottom));
-  }
+.daily-reader-controls-heading,
+.daily-reader-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 
-  .daily-french-deck {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.daily-reader-progress {
+  background: #e3e7df;
+  height: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+}
 
-  .daily-reader-controls-heading,
-  .daily-reader-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
+.daily-reader-progress span {
+  display: block;
+  height: 100%;
+  background: #b46b4e;
+}
 
-  .daily-reader-progress {
-    background: #e3e7df;
-    height: 3px;
-    border-radius: 4px;
-    overflow: hidden;
-  }
+.daily-reader-actions label {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
 
-  .daily-reader-progress span {
-    display: block;
-    height: 100%;
-    background: #b46b4e;
-  }
+.daily-reader-actions label > span {
+  position: absolute;
+  inset: 9px 12px auto auto;
+  pointer-events: none;
+  color: #386b68;
+}
 
-  .daily-reader-actions label {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-  }
+.daily-reader-controls :is(button, select) {
+  min-height: 44px;
+  font-size: 16px;
+  border: 1px solid #dfe1da;
+  border-radius: 10px;
+}
 
-  .daily-reader-actions label > span {
-    position: absolute;
-    inset: 9px 12px auto auto;
-    pointer-events: none;
-    color: #386b68;
-  }
+.daily-reader-controls select {
+  appearance: none;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 30px 0 10px;
+  background: #fffef9;
+  color: #193938;
+  text-overflow: ellipsis;
+}
 
-  .daily-reader-controls :is(button, select) {
-    min-height: 44px;
-    font-size: 16px;
-    border: 1px solid #dfe1da;
-    border-radius: 10px;
-  }
+.daily-reader-controls button {
+  min-width: 44px;
+  padding: 0;
+  color: #fffef9;
+  background: #244b48;
+  font-size: 22px;
+}
 
-  .daily-reader-controls select {
-    appearance: none;
-    width: 100%;
-    padding: 0 30px 0 10px;
-    background: #fffef9;
-    color: #193938;
-    text-overflow: ellipsis;
-  }
+.daily-reader-controls-heading button {
+  color: #244b48;
+  background: transparent;
+  border-color: transparent;
+}
 
-  .daily-reader-controls button {
-    min-width: 44px;
-    padding: 0;
-    color: #fffef9;
-    background: #244b48;
-    font-size: 22px;
-  }
+.daily-reader-controls button:disabled {
+  background: #e8eeea;
+  color: #596e67;
+}
 
-  .daily-reader-controls-heading button {
-    color: #244b48;
-    background: transparent;
-    border-color: transparent;
-  }
+.daily-reader-show {
+  display: block;
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
 
-  .daily-reader-controls button:disabled {
-    background: #e8eeea;
-    color: #596e67;
-  }
-
-  .daily-reader-show {
-    display: block;
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .daily-reader-show:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
+.daily-reader-show:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .daily-page-shell {
@@ -2374,17 +2360,67 @@ button {
   gap: 0;
 }
 
-.daily-dashboard {
+.daily-dashboard > * {
+  flex: none;
   width: 100%;
+  max-width: 820px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+  margin-inline: auto;
 }
 
-.daily-dashboard > * {
-  max-width: 100%;
-  min-width: 0;
+.daily-dashboard > :is(.daily-hero, .opening-names-section, .daily-poetry-section, .daily-timers-section) {
+  max-width: 960px;
+}
+
+.daily-reader-tip {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #d3ded7;
+}
+
+@media (min-width: 761px) {
+  .daily-reader .daily-dashboard {
+    padding: clamp(32px, 6vh, 80px) clamp(36px, 6vw, 128px);
+  }
+
+  .daily-dashboard > * {
+    margin-block: auto;
+  }
+
+  .daily-reader :is(.daily-history-card p, .daily-saying-card > p,
+      .daily-research-summary p, .daily-car-card ul, .daily-car-why p,
+      .math-statement, .math-solution li, .math-final-answer, .math-hint > div) {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+
+  .daily-reader :is(.daily-history-card h3, .math-problem-card > h3, .daily-car-card h3) {
+    min-height: 0;
+    font-size: 30px;
+  }
+
+  .daily-reader :is(.math-disclosure > summary, .math-solution li > strong,
+      .daily-saying-origin span, .daily-poetry-note span) {
+    font-size: 14px;
+  }
+
+  .daily-reader :is(.math-statement, .math-concepts) {
+    min-height: 0;
+  }
+
+  .daily-reader .daily-car-image a {
+    max-height: 40vh;
+    width: 100%;
+  }
+
+  .daily-reader .daily-car-image img {
+    object-fit: contain;
+  }
+
+  .daily-reader-controls :is(button:not(:disabled), select) {
+    cursor: pointer;
+  }
 }
 
 .daily-hero {
@@ -3509,53 +3545,6 @@ button {
   font-size: 12px;
 }
 
-.math-subject-tabs {
-  flex-wrap: wrap;
-  padding: 2px 0 14px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  display: flex;
-  gap: 7px;
-}
-
-.math-subject-tabs button {
-  min-height: 48px;
-  flex: 0 0 auto;
-  padding: 9px 13px;
-  border: 1px solid #dfe1da;
-  border-radius: 11px;
-  color: #42514e;
-  background: #fbfaf5;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition:
-    color 150ms ease,
-    border-color 150ms ease,
-    background 150ms ease;
-}
-
-.math-subject-tabs button > span {
-  color: #b46b4e;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 10px;
-  font-style: italic;
-}
-
-.math-subject-tabs button[aria-current="page"] {
-  border-color: #1d4845;
-  color: #f6f4ec;
-  background: #1d4845;
-}
-
-.math-subject-tabs button[aria-current="page"] > span {
-  color: #efa27f;
-}
-
-.math-subject-tabs button:focus-visible,
 .math-disclosure summary:focus-visible {
   outline: 3px solid rgba(37, 99, 235, 0.32);
   outline-offset: 2px;
@@ -4327,10 +4316,6 @@ button {
     padding: 12px 10px 42px;
   }
 
-  .daily-dashboard {
-    gap: 12px;
-  }
-
   .daily-hero {
     min-height: 440px;
     padding: 20px;
@@ -4416,13 +4401,6 @@ button {
   .daily-reader .opening-names-toolbar {
     margin-bottom: 12px;
     justify-content: space-between;
-  }
-
-  .math-subject-tabs {
-    width: calc(100% + 42px);
-    margin: 0 -21px;
-    padding-right: 21px;
-    padding-left: 21px;
   }
 
   .math-problem-card {

@@ -1,13 +1,9 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
+.grid { display: block; }
 .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(16px, 2vw, 23px);
+  padding: clamp(21px, 3vw, 34px);
   border: 1px solid #deded1;
   border-top: 3px solid #b46b4e;
   border-radius: 16px;
@@ -28,8 +24,8 @@
 }
 .meta span:last-child { color: #536662; }
 .card h3 {
-  font: 400 clamp(21px, 2vw, 25px)/1.32 Georgia, serif;
-  margin: 18px 0 26px;
+  font: 400 clamp(24px, 6.4vw, 31px)/1.32 Georgia, serif;
+  margin: 32px 0;
 }
 .reveal { margin-top: auto; }
 .card details { border-top: 1px solid #deded1; }
@@ -49,9 +45,4 @@
 .card strong { font: 600 21px/1.35 Georgia, serif; }
 .card p { margin: 4px 0 18px; font-size: 16px; line-height: 1.55; }
 .card footer { color: #62706c; font-size: 12px; padding-top: 12px; border-top: 1px solid #deded1; }
-@media (max-width: 760px) {
-  .grid { display: block; }
-  .section:global(.daily-section) { background: transparent; padding: 0; border: 0; box-shadow: none; }
-  .card { padding: 21px; }
-  .card h3 { margin: 32px 0; font-size: clamp(24px, 6.4vw, 31px); }
-}
+.section:global(.daily-section) { background: transparent; padding: 0; border: 0; box-shadow: none; }

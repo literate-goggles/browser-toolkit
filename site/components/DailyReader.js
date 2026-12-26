@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .opening-page, .daily-car-card, .daily-riddle";
 const bookmarkKey = "daily-reader:bookmark";
-const mobileReader = "(max-width: 760px)";
+const interactive = "a, button, input, select, textarea, summary, label, [role=button], [contenteditable], .chess-board-frame";
 
 function readBookmark() {
   try {
@@ -25,10 +25,9 @@ export default function DailyReader({ children }) {
 
   useEffect(() => {
     const root = content.current;
-    const mobile = window.matchMedia(mobileReader);
     let day = new Date().toDateString();
     function restore() {
-      if (!mobile.matches || document.hidden) return;
+      if (document.hidden) return;
       const today = new Date().toDateString();
       if (today !== day) {
         root.scrollTop = 0;
@@ -38,7 +37,6 @@ export default function DailyReader({ children }) {
       setPageKey(readBookmark());
     }
     restore();
-    mobile.addEventListener("change", restore);
     document.addEventListener("visibilitychange", restore);
     window.addEventListener("pageshow", restore);
 
@@ -63,7 +61,6 @@ export default function DailyReader({ children }) {
     observer.observe(root, { subtree: true, childList: true });
     return () => {
       observer.disconnect();
-      mobile.removeEventListener("change", restore);
       document.removeEventListener("visibilitychange", restore);
       window.removeEventListener("pageshow", restore);
     };
@@ -75,7 +72,7 @@ export default function DailyReader({ children }) {
     ? requested
     : Math.max(0, pages.findIndex((item) => `${item.sectionKey}:0` === pageKey));
   const active = pages[index];
-  useEffect(() => {
+  useLayoutEffect(() => {
     for (const { section, element } of pages) {
       section.dataset.readerSection = section === active?.section ? "current" : "hidden";
       if (element !== section) {
@@ -90,8 +87,8 @@ export default function DailyReader({ children }) {
     };
   }, [pages, active]);
 
-  function go(next) {
-    if (!window.matchMedia(mobileReader).matches || !pages[next]) return;
+  const go = useCallback((next) => {
+    if (!pages[next]) return;
     const key = pages[next].key;
     setPageKey(key);
     try {
@@ -103,7 +100,25 @@ export default function DailyReader({ children }) {
       // Page turns still work without persistent storage.
     }
     content.current.scrollTop = 0;
-  }
+  }, [pages]);
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.isComposing) return;
+      if (event.key === "Escape") {
+        setControls(false);
+        return;
+      }
+      if (event.target.closest(interactive) || window.getSelection()?.toString()) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        go(index + (event.key === "ArrowLeft" ? -1 : 1));
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [go, index]);
 
   return (
     <div className="daily-reader">
@@ -112,8 +127,7 @@ export default function DailyReader({ children }) {
         ref={content}
         onPointerDown={(event) => {
           gesture.current = null;
-          if (event.pointerType !== "touch" || !event.isPrimary ||
-              event.target.closest("a, button, input, select, textarea, summary, label, [role=button], .chess-board-frame")) return;
+          if (!event.isPrimary || event.button !== 0 || event.target.closest(interactive)) return;
           gesture.current = [event.clientX, event.clientY];
         }}
         onPointerCancel={() => { gesture.current = null; }}
@@ -121,7 +135,8 @@ export default function DailyReader({ children }) {
           if (!gesture.current || !event.isPrimary) return;
           const [x, y] = gesture.current;
           gesture.current = null;
-          if (Math.abs(event.clientX - x) > 12 || Math.abs(event.clientY - y) > 12 ||
+          if (event.target.closest(interactive) ||
+              Math.abs(event.clientX - x) > 12 || Math.abs(event.clientY - y) > 12 ||
               window.getSelection()?.toString()) return;
           const fraction = x / content.current.clientWidth;
           if (fraction < 0.25) go(index - 1);

@@ -215,7 +215,6 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
 
 export default function DailyMathPractice() {
   const [payload, setPayload] = useState(null);
-  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -254,7 +253,6 @@ export default function DailyMathPractice() {
   const done = coverage.reduce((sum, item) => sum + item.completed, 0);
   const pace = payload?.dailyLimit || 20;
   const days = Math.ceil((total - done) / pace);
-  const active = Math.min(page, cards.length);
   const setAside = useCallback(async (problemId, action) => {
     const response = await fetch(
       `/api/daily/math/problems/${encodeURIComponent(problemId)}/${action}`,
@@ -319,25 +317,15 @@ export default function DailyMathPractice() {
       )}
 
       {payload && <>
-        <nav className="math-subject-tabs" aria-label="Problem pages">
-          {cards.map(({problem}, index) => (
-            <button type="button" key={problem.id} aria-current={index === active ? "page" : undefined}
-              onClick={() => setPage(index)} aria-label={`Problem ${problem.page}: ${problem.title}`}>
-              {problem.page}{problem.solutionOpened ? " ✓" : ""}
-            </button>
-          ))}
-          <button type="button" aria-current={active === cards.length ? "page" : undefined}
-            onClick={() => setPage(cards.length)}>Progress</button>
-        </nav>
-        {cards.map(({problem, language, title}, index) => (
+        {cards.map(({problem, language, title}) => (
           <div className="math-subject-panel" key={problem.id} lang={language}
-            data-active={index === active} id={`math-page-${problem.page}`}
+            id={`math-page-${problem.page}`}
             data-reader-label={`Problem ${problem.page} · ${title}`}>
             <ProblemCard problem={problem} subject={title}
               onSetAside={setAside} onSolutionOpened={recordSolutionOpened} />
           </div>
         ))}
-        <div className="math-subject-panel" data-active={active === cards.length}
+        <div className="math-subject-panel"
           id="math-progress" data-reader-label="Math progress">
           <div className="math-progress-summary">
             <span className="practice-page-label">Daily practice · {payload.digest.date}</span>

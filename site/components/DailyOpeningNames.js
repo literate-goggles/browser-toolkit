@@ -49,7 +49,6 @@ function acceptedMove(drill, uci) {
 export default function DailyOpeningNames() {
   const [payload, setPayload] = useState(null);
   const [progress, setProgress] = useState({ attempted: 0, correct: 0 });
-  const [active, setActive] = useState(0);
   const [error, setError] = useState("");
 
   const loadPages = useCallback(async () => {
@@ -84,23 +83,15 @@ export default function DailyOpeningNames() {
         <p>{error}</p><button type="button" onClick={loadPages}>Try again</button>
       </div>}
       {!payload && !error && <p role="status">Preparing the opening atlas...</p>}
-      {payload && <>
-        <nav className="math-subject-tabs" aria-label="Opening pages">
-          {payload.drills.map((d,i) => <button key={d.id} type="button"
-            aria-current={active === i ? "page" : undefined} onClick={() => setActive(i)}>
-            Position {i + 1}
-          </button>)}
-        </nav>
-        {payload.drills.map((drill,i) => (
-          <OpeningPage key={payload.date + drill.id} payload={payload} drill={drill}
-            index={i} active={i === active} progress={progress} setProgress={setProgress} />
-        ))}
-      </>}
+      {payload?.drills.map((drill, i) => (
+        <OpeningPage key={payload.date + drill.id} payload={payload} drill={drill}
+          index={i} progress={progress} setProgress={setProgress} />
+      ))}
     </section>
   );
 }
 
-function OpeningPage({payload, drill, index, active, progress, setProgress}) {
+function OpeningPage({payload, drill, index, progress, setProgress}) {
   const storageKey = STORAGE_KEY + ":page:" + index;
   const [saved] = useState(() => {
     try {
@@ -282,7 +273,7 @@ function OpeningPage({payload, drill, index, active, progress, setProgress}) {
 
   return (
     <div className="opening-page" id={`opening-page-${index + 1}`}
-      data-active={active} data-reader-label={`Chess opening ${index + 1} of ${payload.drills.length}`}>
+      data-reader-label={`Chess opening ${index + 1} of ${payload.drills.length}`}>
       <div className="opening-names-toolbar">
         <span className="practice-page-label">Opening {index + 1} / {payload.drills.length}</span>
         <span>Correct <strong>{progress.correct} / {progress.attempted}</strong></span>

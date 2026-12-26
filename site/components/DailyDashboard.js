@@ -259,6 +259,9 @@ export default function DailyDashboard() {
             <span>{digest.timezone}</span>
           </div>
         )}
+        <div className="daily-reader-tip">
+          Tap or click the edges to turn pages, or the center for the menu. Arrow keys work too.
+        </div>
       </header>
 
       <DailyFrench />
@@ -500,7 +503,7 @@ export default function DailyDashboard() {
 
           <DailyTimers />
 
-          <footer className="daily-footer">
+          <footer className="daily-footer" data-reader-label="Sources and more practice">
             <div>
               <span>Sources checked</span>
               <div className="daily-source-list">
