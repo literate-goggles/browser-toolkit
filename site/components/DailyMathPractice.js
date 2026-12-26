@@ -1,40 +1,13 @@
 "use client";
 
 import { useOffline } from "./DailyAppControls";
-import katex from "katex";
+import { renderMathMarkdown, stepTitle } from "@/lib/math-markdown.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-function MathText({ children }) {
-  const parts = useMemo(
-    () => String(children || "").split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g),
-    [children]
-  );
-
-  return (
-    <span className="math-text">
-      {parts.map((part, index) => {
-        const display = part.startsWith("$$") && part.endsWith("$$");
-        const inline = !display && part.startsWith("$") && part.endsWith("$");
-        if (!display && !inline) {
-          return <span key={`${index}-${part.slice(0, 12)}`}>{part}</span>;
-        }
-        const source = part.slice(display ? 2 : 1, display ? -2 : -1);
-        const rendered = katex.renderToString(source, {
-          displayMode: display,
-          throwOnError: false,
-          strict: "warn",
-          trust: false,
-        });
-        return (
-          <span
-            className={display ? "math-display" : "math-inline"}
-            dangerouslySetInnerHTML={{ __html: rendered }}
-            key={`${index}-${source.slice(0, 12)}`}
-          />
-        );
-      })}
-    </span>
-  );
+function MathText({ children, inline = false }) {
+  const html = useMemo(() => renderMathMarkdown(children || "", inline), [children, inline]);
+  const Tag = inline ? "span" : "div";
+  return <Tag className="math-text" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 async function responseError(response) {
@@ -53,7 +26,7 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
       <ol>
         {steps.map((step, index) => (
           <li key={`${step.label}-${index}`}>
-            <strong>{step.label}</strong>
+            <strong><MathText inline>{stepTitle(step.label, index + 1)}</MathText></strong>
             <MathText>{step.explanation}</MathText>
           </li>
         ))}
@@ -120,7 +93,7 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject, offline }
         </span>
       </div>
       <h3>
-        <MathText>{problem.title}</MathText>
+        <MathText inline>{problem.title}</MathText>
       </h3>
       <a
         className="math-problem-source"
@@ -132,11 +105,11 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject, offline }
         <span>{problem.sourceTitle}</span>
         <span aria-hidden="true">↗</span>
       </a>
-      <div className="math-citation">{problem.sourceConnection}</div>
+      <div className="math-citation"><MathText>{problem.sourceConnection}</MathText></div>
       <div className="math-concepts">
         {problem.concepts.map((concept) => (
           <span key={concept}>
-            <MathText>{concept}</MathText>
+            <MathText inline>{concept}</MathText>
           </span>
         ))}
       </div>

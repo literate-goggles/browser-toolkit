@@ -2410,7 +2410,7 @@ button {
 
   .daily-reader :is(.daily-history-card p, .daily-saying-card > p,
       .daily-research-summary p, .daily-car-card ul, .daily-car-why p,
-      .math-statement, .math-solution li, .math-final-answer, .math-hint > div) {
+      .math-statement, .math-solution > ol > li, .math-final-answer, .math-hint > div) {
     font-size: 17px;
     line-height: 1.65;
   }
@@ -2420,7 +2420,7 @@ button {
     font-size: 30px;
   }
 
-  .daily-reader :is(.math-disclosure > summary, .math-solution li > strong,
+  .daily-reader :is(.math-disclosure > summary, .math-solution > ol > li > strong,
       .daily-saying-origin span, .daily-poetry-note span) {
     font-size: 14px;
   }
@@ -3711,6 +3711,7 @@ button {
 }
 
 .math-concepts > span {
+  max-width: 100%;
   height: fit-content;
   padding: 3px 6px;
   border: 1px solid #d8dad2;
@@ -3738,11 +3739,6 @@ button {
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-.math-citation span {
-  display: block;
-  color: #855034;
 }
 
 .math-actions {
@@ -3825,11 +3821,48 @@ button {
 }
 
 .math-text {
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.math-text > * + * {
+  margin-top: 0.75em;
+}
+
+.math-text :is(ul, ol) {
+  padding-left: 1.5em;
+}
+
+.math-text a {
+  text-decoration: underline;
+}
+
+.math-text :is(table, pre) {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.math-text :is(th, td) {
+  border: 1px solid #d8dad2;
+  padding: 0.3em 0.6em;
+}
+
+.math-text code {
+  background: #e8e7df;
+  border-radius: 4px;
+  padding: 0.1em 0.25em;
+}
+
+.math-text blockquote {
+  border-left: 2px solid #b46b4e;
+  padding-left: 0.8em;
 }
 
 .math-inline {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
   white-space: normal;
 }
 
@@ -3851,6 +3884,8 @@ button {
 
 .math-problem-card .katex {
   font-size: 1.02em;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .math-disclosure {
@@ -3898,22 +3933,22 @@ button {
   padding: 2px 2px 15px;
 }
 
-.math-solution ol {
+.math-solution > ol {
   padding-left: 17px;
   color: #42514e;
 }
 
-.math-solution li {
+.math-solution > ol > li {
   padding-left: 2px;
   font-size: 11px;
   line-height: 1.6;
 }
 
-.math-solution li + li {
+.math-solution > ol > li + li {
   margin-top: 9px;
 }
 
-.math-solution li > strong {
+.math-solution > ol > li > strong {
   margin-bottom: 2px;
   color: #263f3c;
   font-size: 10px;
