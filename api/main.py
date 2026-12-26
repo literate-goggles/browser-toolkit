@@ -41,7 +41,6 @@ try:
     from .openai_batch import OpenAIBatch
     from .spending import Spending
     from .riddles import default_service as riddle_service
-    from .chess_drills import ChessDrillResponse, ChessDrillService
     from .chess_opening_names import (
         ChessOpeningNamesService,
         OpeningNameResponse,
@@ -84,7 +83,6 @@ except ImportError:
     from openai_batch import OpenAIBatch
     from spending import Spending
     from riddles import default_service as riddle_service
-    from chess_drills import ChessDrillResponse, ChessDrillService
     from chess_opening_names import ChessOpeningNamesService, OpeningNameResponse, OpeningPages
     from concept_memory import (
         ConceptCueTarget,
@@ -145,9 +143,6 @@ DAILY_DATA_FILE = Path(
 MATH_DATA_FILE = Path(
     os.getenv("MATH_DATA_FILE", str(API_DIR / "math_daily.json"))
 ).expanduser()
-CHESS_DRILLS_DATA_FILE = Path(
-    os.getenv("CHESS_DRILLS_DATA_FILE", str(API_DIR / "chess_drills.json"))
-).expanduser()
 CHESS_OPENING_NAMES_CACHE_FILE = Path(
     os.getenv(
         "CHESS_OPENING_NAMES_CACHE_FILE",
@@ -180,14 +175,6 @@ IELTS_WRITING_DB_FILE = Path(
 ).expanduser()
 if not IELTS_WRITING_DB_FILE.is_absolute():
     IELTS_WRITING_DB_FILE = PROJECT_DIR / IELTS_WRITING_DB_FILE
-CHESS_REPERTOIRE_FILE = Path(
-    os.getenv(
-        "CHESS_REPERTOIRE_FILE",
-        str(API_DIR / "chess_repertoire.json"),
-    )
-).expanduser()
-if not CHESS_REPERTOIRE_FILE.is_absolute():
-    CHESS_REPERTOIRE_FILE = PROJECT_DIR / CHESS_REPERTOIRE_FILE
 MATH_SOURCES_FILE = Path(
     os.getenv("MATH_SOURCES_FILE", str(API_DIR / "math_sources.json"))
 ).expanduser()
@@ -200,10 +187,6 @@ MATH_RESOURCES_DIR = Path(
 DAILY_TIMEZONE = _configuration("DAILY_TIMEZONE", "UTC")
 spending = Spending(timezone=DAILY_TIMEZONE)
 riddles = riddle_service(DAILY_TIMEZONE)
-CHESS_COM_USERNAME = _configuration(
-    "CHESS_COM_USERNAME",
-    "unlimited_bezdarnost",
-)
 OPENAI_API_KEY = _configuration("OPENAI_API_KEY")
 OPENAI_TEXT_MODEL = _configuration("OPENAI_TEXT_MODEL", "gpt-6.1-terra")
 OPENAI_MATH_MODEL = _configuration("OPENAI_MATH_MODEL", "gpt-6.3-astra")
@@ -358,7 +341,6 @@ WRITING_MODE_SPECS: dict[str, dict[str, str | int]] = {
 
 daily_service: DailyDigestService | None = None
 daily_math_service: DailyMathService | None = None
-chess_drill_service: ChessDrillService | None = None
 chess_opening_names_service: ChessOpeningNamesService | None = None
 daily_timer_service: DailyTimerService | None = None
 concept_memory_service: ConceptMemoryService | None = None
@@ -377,7 +359,7 @@ async def _lifespan(_: FastAPI):
     riddles.initialize()
     scheduler_tasks = [
         asyncio.create_task(service.scheduler())
-        for service in (daily_service, daily_math_service, chess_drill_service)
+        for service in (daily_service, daily_math_service)
         if service is not None
     ]
     try:
@@ -1073,12 +1055,6 @@ daily_math_service = DailyMathService(
     timezone_name=DAILY_TIMEZONE,
     batch=OpenAIBatch(OPENAI_API_KEY, OPENAI_MATH_MODEL, spending.record),
 )
-chess_drill_service = ChessDrillService(
-    data_file=CHESS_DRILLS_DATA_FILE,
-    username=CHESS_COM_USERNAME,
-    timezone_name=DAILY_TIMEZONE,
-    repertoire_file=CHESS_REPERTOIRE_FILE,
-)
 chess_opening_names_service = ChessOpeningNamesService(
     cache_file=CHESS_OPENING_NAMES_CACHE_FILE,
 )
@@ -1721,27 +1697,6 @@ async def set_math_disposition(problem_id: str, action: Literal["skip", "broken"
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"problemId": problem_id, "disposition": action}
-
-
-@app.get("/api/daily/chess", response_model=ChessDrillResponse)
-async def get_daily_chess(*, refresh: bool = False) -> ChessDrillResponse:
-    if not chess_drill_service:
-        raise HTTPException(
-            status_code=503, detail="The chess drill service is unavailable"
-        )
-    try:
-        return await chess_drill_service.get(force_refresh=refresh)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        print(f"[chess-drills] could not prepare drills: {exc}", flush=True)
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "Could not prepare today's chess drills. "
-                "Please try again shortly."
-            ),
-        ) from exc
 
 
 @app.get("/api/daily/opening-names/pages", response_model=OpeningPages)

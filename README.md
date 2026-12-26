@@ -18,8 +18,6 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   `daily.chebakov.me`, plus speaking and writing practice hosted exclusively on
   `sandbox.chebakov.me`, with audio-only speaking prompts read by random
   OpenAI voices using a British accent;
-- a preserved but currently hidden repertoire-recall feature with five drills
-  from recent Chess.com games and five deeper theory drills;
 - three Russian and three English riddles from nine books, with hints,
   explained answers and source references. The daily selection and library
   live in `api/riddles.sqlite3` and require no daily model calls;
@@ -43,9 +41,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 FastAPI refreshes the digest at midnight in the configured timezone, with a
 first-visit fallback after a date change. The generated digest and selection
 history persist in `api/daily.json`, preventing research, sayings, cars, and
-poetry from repeating across restarts. The chess book is checked in at
-`api/chess_repertoire.json`; daily chess state and non-repetition history live
-in `api/chess_drills.json`. All LLM generation uses
+poetry from repeating across restarts. All LLM generation uses
 OpenAI GPT-6.1 Terra through the Responses API; the problem studio keeps
 GPT-6.3 Astra with extra-high reasoning via OpenAI Batch and stores progress in
 `api/math_daily.json` and `api/math_catalog.sqlite3`. Provider credentials remain server-side.

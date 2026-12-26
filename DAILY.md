@@ -45,34 +45,6 @@ then play a chime. Preserve every session in durable storage so future pages
 can show totals, streaks, and other statistics. Allow only one focus timer to
 run at a time and only one completion per activity per day.
 
-## Chess drills
-
-Keep this repertoire-recall block hidden from the daily page until I ask to
-restore it. Preserve its implementation and stored progress for later work.
-
-Pull the latest 100 standard games for `unlimited_bezdarnost` from Chess.com
-and prepare ten repertoire-recall positions every day: five matched positions
-from those games and five deeper positions from opening theory.
-
-- For White, practise the Italian Game Classical Center Attack; the Knights
-  Attack/Polerio line with the Be2 retreat after `...Na5`, `...c6`, and
-  `...bxc6`; the French Advance with c3 and Bd3 after the
-  `...Nc6`/`...Qb6` setup; the Caro-Kann Advance with immediate c4 after
-  `...Bf5`, `Nf3`, `...e6`, `Be2`, `...c5`; and the g3/Bg2 fianchetto against
-  the Sicilian Najdorf.
-- For Black, practise the Sicilian Accelerated Dragon, including anti-Sicilian
-  sidelines such as early h3, c4, c3, Bc4, and closed setups; play the Slav
-  Defense against 1.d4 and c4.
-- Keep game positions between moves 3 and 9. Theory positions may go
-  substantially deeper.
-- Let me move pieces on a real board and give me three wrong legal tries.
-  Illegal moves should not consume a try.
-- Grade against the repertoire book and accept every saved book continuation,
-  even when Stockfish ranks another move first. Use Stockfish to explain and
-  compare moves, not as the single answer key.
-- After completion, show the accepted continuation, engine comparisons, and,
-  for a game sample, the move I played and the source game.
-- Remember prior positions and rotate across both colours and opening families.
 
 ## Chess opening names
 

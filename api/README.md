@@ -18,7 +18,6 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `GET`    | `/api/daily/spending?month=YYYY-MM`                      | Show daily model and feature totals for a month (default current)         |
 | `POST`   | `/api/daily/math/problems/{problemId}/solution-opened` | Save that a worked solution was opened                                   |
 | `POST`   | `/api/daily/math/problems/{problemId}/{skip or broken}` | Defer for 14 days or quarantine a card, without completing it            |
-| `GET`    | `/api/daily/chess`                                     | Return five repertoire-matched game positions and five theory positions  |
 | `GET`    | `/api/daily/opening-names/pages`                       | Five distinct opening positions with choices fixed for the local day     |
 | `GET`    | `/api/daily/opening-names`                             | Sample a named Lichess opening position and optional book continuation   |
 | `GET`    | `/api/daily/riddles`                                   | Return today's three Russian and three English riddles                   |
@@ -188,24 +187,6 @@ Coverage counts unique completed IDs out of eligible catalog entries, not
 every exercise printed in the book. Pending jobs resume across restarts;
 only missing or invalid groups of up to three problems are retried, at most once.
 
-The chess drill service validates the checked-in book at
-`api/chess_repertoire.json`, reads Chess.com's public monthly archives
-serially, collects the latest 100 standard games, and parses their PGNs with
-`python-chess`. It returns five early game positions whose exact board states
-occur in the repertoire, plus five deeper theory positions balanced across
-White and Black. The sampler rotates unseen positions and opening families.
-Its daily cache and least-recently-used history live in
-`api/chess_drills.json`.
-
-Move legality and optional Stockfish 18 comparison run locally in the browser.
-Correctness comes from every accepted move in the repertoire book, so a sound
-book move is not rejected just because the engine ranks another move first.
-The build
-copies the recommended lite single-threaded Stockfish.js WebAssembly assets
-from the npm package, including its GPLv3 license. No Chess.com credentials are
-required because the game archive is public. Add `?refresh=true` to the chess
-endpoint to pull newer games and rotate the current set manually.
-
 Daily focus sessions are stored in SQLite at `api/daily_timers.sqlite3` by
 default. SQLite is built into Python, so no separate database daemon or package
 is required. The API owns the start and end timestamps: reloading or closing
@@ -244,8 +225,6 @@ DAILY_TIMEZONE=UTC
 DAILY_TIMERS_DB_FILE=api/daily_timers.sqlite3
 CONCEPT_MEMORY_DB_FILE=api/concept_memory.sqlite3
 IELTS_WRITING_DB_FILE=api/ielts_writing.sqlite3
-CHESS_COM_USERNAME=unlimited_bezdarnost
-CHESS_REPERTOIRE_FILE=api/chess_repertoire.json
 CHESS_OPENING_NAMES_CACHE_FILE=api/chess_opening_names.json
 ```
 
@@ -275,8 +254,7 @@ sudo journalctl -u daily-vocab-bans -f
 ```
 
 Runtime bans remain in `api/bans.json`; the daily digest lives in
-`api/daily.json`; the math set lives in `api/math_daily.json`; and chess drill
-state lives in `api/chess_drills.json`. Timer history lives in
+`api/daily.json`; the math set lives in `api/math_daily.json`. Timer history lives in
 `api/daily_timers.sqlite3`; completed writing attempts live in
 `api/ielts_writing.sqlite3`; concept recall state and history live in
 `api/concept_memory.sqlite3`. All runtime files are excluded from git.

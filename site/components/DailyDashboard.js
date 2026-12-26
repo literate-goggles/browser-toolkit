@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { levels } from "@/app/vocab/phrasebook/phrases";
 import { speakText } from "@/lib/speech";
 import FrenchGloss from "./FrenchGloss";
-import DailyChessDrills from "./DailyChessDrills";
 import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
 import DailyTimers from "./DailyTimers";
@@ -141,8 +140,6 @@ const SAYING_GROUPS = [
   },
 ];
 
-const SHOW_CHESS_OPENING_RECALL = false;
-
 async function responseError(response) {
   try {
     const payload = await response.json();
@@ -265,8 +262,6 @@ export default function DailyDashboard() {
       </header>
 
       <DailyFrench />
-
-      {SHOW_CHESS_OPENING_RECALL && <DailyChessDrills />}
 
       <DailyOpeningNames />
 
