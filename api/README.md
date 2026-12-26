@@ -184,7 +184,9 @@ quarantined. Never invent replacements for gaps.
 Unopened cards persist across dates unless explicitly set aside.
 Pre-catalog cards retain their original text and are labeled legacy practice.
 Coverage counts unique completed IDs out of eligible catalog entries, not
-every exercise printed in the book. Pending jobs resume across restarts;
+every exercise printed in the book. While a math batch is pending, the scheduler
+and any page displaying the previous set check every 30 seconds.
+Pending jobs resume across restarts;
 only missing or invalid groups of up to three problems are retried, at most once.
 
 Daily focus sessions are stored in SQLite at `api/daily_timers.sqlite3` by

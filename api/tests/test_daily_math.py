@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import unittest
 from contextlib import closing
 from datetime import date
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call, patch
 
 from api.daily_math import BatchPending, DailyMathService
 from api.math_catalog import ANALYSIS
@@ -367,6 +368,45 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first_call.kwargs["text"]["verbosity"], "high")
 
         self.assertNotIn("followUp", json.dumps(first_call.kwargs))
+
+    async def test_scheduler_polls_same_batch_after_30_seconds(self):
+        for cached in (False, True):
+            with self.subTest(cached=cached):
+                if cached:
+                    self.service._save_state(self.service._empty_state())
+                    await self.service.get()
+                    self.populate("subject-a", 4)
+                    self.service._local_today = lambda: date(2026, 7, 25)
+                    first = self.service._current_digest(self.service._load_state())
+                    await self.service.mark_solution_opened(
+                        first.subjects[0].problems[0].id
+                    )
+                batch = self.service.batch
+                batch.submit.reset_mock()
+                batch.poll.reset_mock()
+                original = batch.poll.side_effect
+
+                async def delayed(job, poll=original, transport=batch):
+                    if transport.poll.await_count == 1:
+                        return None
+                    return await poll(job)
+
+                batch.poll.side_effect = delayed
+                with (
+                    patch(
+                        "api.daily_math.asyncio.sleep",
+                        side_effect=[None, None, asyncio.CancelledError],
+                    ) as sleep,
+                    self.assertRaises(asyncio.CancelledError),
+                ):
+                    await self.service.scheduler()
+                self.assertEqual(sleep.await_args_list[:2], [call(7), call(30)])
+                self.assertEqual(
+                    batch.poll.await_args_list, [call("batch-id"), call("batch-id")]
+                )
+                batch.submit.assert_awaited_once()
+                self.assertIsNone(self.service._load_state()["pending"])
+                batch.poll.side_effect = original
 
     async def test_pending_batch_resumes_after_restart_and_midnight(self):
         batch = self.service.batch

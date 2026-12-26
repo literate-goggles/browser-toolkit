@@ -234,7 +234,6 @@ export default function DailyMathPractice() {
       if (!response.ok) throw new Error(await responseError(response));
       const next = await response.json();
       setPayload(next);
-
     } catch (loadError) {
       setError(loadError.message || "Could not load today's problem set.");
     } finally {
@@ -244,9 +243,12 @@ export default function DailyMathPractice() {
 
   useEffect(() => {
     void load();
-    const interval = window.setInterval(() => void load(), 5 * 60 * 1000);
-    return () => window.clearInterval(interval);
   }, [load]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => void load(), payload?.preparing ? 30_000 : 300_000);
+    return () => window.clearInterval(interval);
+  }, [load, payload?.preparing]);
 
   const subjects = payload?.digest?.subjects || [];
   const cards = subjects.flatMap(subject => subject.problems.map(problem => ({

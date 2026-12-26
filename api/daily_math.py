@@ -25,6 +25,7 @@ else:
 if TYPE_CHECKING:
     from .openai_batch import OpenAIBatch
 
+BATCH_POLL_SECONDS = 30
 DAILY_LIMIT = 20
 HISTORY_LIMIT = 240
 
@@ -109,6 +110,7 @@ class MathDailyResponse(StrictModel):
     dailyLimit: int = DAILY_LIMIT
     coverage: dict[str, dict[str, int]] = Field(default_factory=dict)
     stale: bool = False
+    preparing: bool = False
     warning: str = ""
 
 
@@ -658,6 +660,7 @@ class DailyMathService:
             return MathDailyResponse(
                 digest=current,
                 stale=True,
+                preparing=True,
                 warning=(
                     "Today's new problem set is being prepared; showing the latest "
                     "saved set for now."
@@ -671,6 +674,7 @@ class DailyMathService:
                 return MathDailyResponse(
                     digest=current,
                     stale=True,
+                    preparing=True,
                     warning="Preparing new problems in the background.",
                 )
             raise
@@ -747,6 +751,9 @@ class DailyMathService:
         while True:
             try:
                 response = await self.get(wait_for_refresh=True)
+                if response.preparing:
+                    await asyncio.sleep(BATCH_POLL_SECONDS)
+                    continue
                 if (
                     response.stale
                     or response.digest.date != self._local_today().isoformat()
@@ -754,7 +761,7 @@ class DailyMathService:
                     await asyncio.sleep(5 * 60)
                     continue
             except BatchPending:
-                await asyncio.sleep(5 * 60)
+                await asyncio.sleep(BATCH_POLL_SECONDS)
                 continue
             except asyncio.CancelledError:
                 raise
