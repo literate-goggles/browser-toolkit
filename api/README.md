@@ -182,7 +182,8 @@ before submission. Astra (extra-high reasoning, Batch) supplies only
 teaching material, never the displayed statement. Invalid exercises are
 quarantined. Never invent replacements for gaps.
 Unopened cards persist across dates unless explicitly set aside.
-Pre-catalog cards retain their original text and are labeled legacy practice.
+Pre-catalog cards without a book or exercise ID are discarded on load.
+Only their empty pages are refilled, even for an otherwise current set.
 Coverage counts unique completed IDs out of eligible catalog entries, not
 every exercise printed in the book. While a math batch is pending, the scheduler
 and any page displaying the previous set check every 30 seconds.

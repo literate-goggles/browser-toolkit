@@ -408,6 +408,40 @@ class DailyMathServiceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(self.service._load_state()["pending"])
                 batch.poll.side_effect = original
 
+    async def test_replace_legacy_on_same_day_and_resume_only_missing_pages(self):
+        first = await self.service.get()
+        one, two, three = first.digest.subjects[0].problems
+        await self.service.mark_solution_opened(two.id)
+        state = self.service._load_state()
+        raw = state["current"]["subjects"][0]["problems"]
+        raw[0].pop("exerciseId")
+        raw[2].update(exerciseId="", book="")
+        self.service._save_state(state)
+        batch = self.service.batch
+        batch.submit.reset_mock()
+        poll = batch.poll.side_effect
+        batch.poll.side_effect = [None]
+        waiting = await self.service.get(wait_for_refresh=True)
+        self.assertTrue(waiting.preparing)
+        self.assertEqual([p.id for p in waiting.digest.subjects[0].problems], [two.id])
+        saved = self.service._load_state()
+        self.assertEqual(
+            set(saved["pending"]["selected"]["subject-a"]),
+            {str(one.page), str(three.page)},
+        )
+        with self.assertRaises(KeyError):
+            await self.service.mark_solution_opened(one.id)
+        batch.poll.side_effect = poll
+        response = await self.service.get(wait_for_refresh=True)
+        pages = response.digest.subjects[0].problems
+        self.assertEqual(len(pages), 3)
+        self.assertTrue(all(p.exerciseId and p.book for p in pages))
+        self.assertEqual(pages[1].id, two.id)
+        self.assertTrue(pages[1].solutionOpened)
+        self.assertNotIn("refill", self.service._load_state())
+        await self.service.get()
+        batch.submit.assert_awaited_once()
+
     async def test_pending_batch_resumes_after_restart_and_midnight(self):
         batch = self.service.batch
         original = batch.poll.side_effect

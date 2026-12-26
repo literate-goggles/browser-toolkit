@@ -3972,24 +3972,6 @@ button {
   white-space: pre;
 }
 
-.math-source-connection {
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid #e1e1d9;
-  color: #737c78;
-  font-size: 9px;
-  line-height: 1.55;
-}
-
-.math-source-connection strong {
-  margin-bottom: 3px;
-  color: #4c5c58;
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  display: block;
-}
-
 .chess-board-frame {
   width: 100%;
   max-width: 560px;

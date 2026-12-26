@@ -128,7 +128,7 @@ design, ML mathematics, and proof practice.
 - Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch for hints and
   solutions to new selections only. Preserve the statements, render math
   with KaTeX and keep the saved set available while waiting.
-- Carry unopened problems forward. Opening a solution counts as completion.
+- Carry only unopened catalog problems forward. Opening a solution counts as completion.
   Allow skipping for 14 days or reporting broken problems to exclude them.
   Remember completed exercise IDs across restarts.
 

@@ -76,7 +76,7 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
   );
 }
 
-function ProblemCard({ problem, index, onSolutionOpened, onSetAside, subject }) {
+function ProblemCard({ problem, onSolutionOpened, onSetAside, subject }) {
   const [saving, setSaving] = useState(false);
   async function setAside(action) {
     if (action === "broken" && !window.confirm("Set this card aside and exclude its catalog exercise from future draws?")) return;
@@ -111,7 +111,7 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, subject }) 
   return (
     <article className="math-problem-card">
       <div className="math-problem-topline">
-        <span className="practice-page-label">Problem {index + 1} · {subject}</span>
+        <span className="practice-page-label">Problem {problem.page} · {subject}</span>
         <span
           className={`math-difficulty math-difficulty-${problem.difficulty}`}
         >
@@ -127,15 +127,11 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, subject }) 
         target="_blank"
         rel="noreferrer"
       >
-        {!problem.exerciseId ? "Legacy practice" : problem.sourceType === "case" ? "Adapted case" : "Book exercise"}
+        {problem.sourceType === "case" ? "Adapted case" : "Book exercise"}
         <span>{problem.sourceTitle}</span>
         <span aria-hidden="true">↗</span>
       </a>
-      {problem.exerciseId && (
-        <div className="math-citation">
-          {problem.sourceConnection}
-        </div>
-      )}
+      <div className="math-citation">{problem.sourceConnection}</div>
       <div className="math-concepts">
         {problem.concepts.map((concept) => (
           <span key={concept}>
@@ -205,18 +201,14 @@ function ProblemCard({ problem, index, onSolutionOpened, onSetAside, subject }) 
       </details>
 
       <div className="math-actions">
-        {!solutionOpened && problem.exerciseId && (
+        {!solutionOpened && (
           <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("skip")}>Skip 14 days</button>
         )}
         <button type="button" disabled={saving || trackingState === "saving"} onClick={() => setAside("broken")}>
-          {problem.exerciseId ? "Report broken" : "Dismiss legacy card"}
+          Report broken
         </button>
       </div>
       </>}
-      {!problem.exerciseId && <p className="math-source-connection">
-        <strong>Source connection</strong>
-        <MathText>{problem.sourceConnection}</MathText>
-      </p>}
     </article>
   );
 }
@@ -330,8 +322,8 @@ export default function DailyMathPractice() {
         <nav className="math-subject-tabs" aria-label="Problem pages">
           {cards.map(({problem}, index) => (
             <button type="button" key={problem.id} aria-current={index === active ? "page" : undefined}
-              onClick={() => setPage(index)} aria-label={`Problem ${index + 1}: ${problem.title}`}>
-              {index + 1}{problem.solutionOpened ? " ✓" : ""}
+              onClick={() => setPage(index)} aria-label={`Problem ${problem.page}: ${problem.title}`}>
+              {problem.page}{problem.solutionOpened ? " ✓" : ""}
             </button>
           ))}
           <button type="button" aria-current={active === cards.length ? "page" : undefined}
@@ -339,9 +331,9 @@ export default function DailyMathPractice() {
         </nav>
         {cards.map(({problem, language, title}, index) => (
           <div className="math-subject-panel" key={problem.id} lang={language}
-            data-active={index === active} id={`math-page-${index + 1}`}
-            data-reader-label={`Problem ${index + 1} · ${title}`}>
-            <ProblemCard problem={problem} index={index} subject={title}
+            data-active={index === active} id={`math-page-${problem.page}`}
+            data-reader-label={`Problem ${problem.page} · ${title}`}>
+            <ProblemCard problem={problem} subject={title}
               onSetAside={setAside} onSolutionOpened={recordSolutionOpened} />
           </div>
         ))}
@@ -355,7 +347,6 @@ export default function DailyMathPractice() {
             <h3>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} in the catalog</h3>
             <progress aria-label="All exercises" max={total || 1} value={done} />
             <p>{days ? `${(total - done).toLocaleString("en-US")} left · ${days} more ${days === 1 ? "day" : "days"} at ${pace} per day.` : total ? "Catalog complete." : "No catalog exercises available."}</p>
-            {cards.some(({problem}) => !problem.exerciseId) && <p>Legacy problems count toward today's set only.</p>}
             {cards.length < pace && days > 0 && <p>Only {cards.length} problems are ready for this set.</p>}
           </div>
         </div>

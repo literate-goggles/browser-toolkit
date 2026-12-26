@@ -63,8 +63,8 @@ class GeneratedSubjectPractice(StrictModel):
 class MathProblem(WorkedProblem):
     page: int = 0
     illustration: str | None = None
-    exerciseId: str = ""
-    book: str = ""
+    exerciseId: str = Field(min_length=1)
+    book: str = Field(min_length=1)
     disposition: Literal["", "skip", "broken"] = ""
     difficulty: Literal["warm-up", "core", "stretch"]
     statement: str = Field(min_length=30, max_length=2500)
@@ -240,6 +240,17 @@ class DailyMathService:
             except (OSError, ValueError, TypeError) as exc:
                 print(f"[daily-math] failed to read state: {exc}", flush=True)
                 return self._empty_state()
+
+        # Old generated cards were never in the catalog. Keep real pages visible
+        # while filling just the vacated slots, even for an otherwise fresh digest.
+        current = parsed.get("current")
+        if isinstance(current, dict):
+            for subject in current.get("subjects") or []:
+                cards = subject.get("problems") or []
+                numbered = [p for p in cards if p.get("exerciseId") and p.get("book")]
+                if len(numbered) != len(cards):
+                    subject["problems"] = numbered
+                    parsed["refill"] = True
 
         raw_history = parsed.get("history")
         history = raw_history if isinstance(raw_history, dict) else {}
@@ -503,7 +514,8 @@ class DailyMathService:
             kept = [
                 (sid, p)
                 for sid, p in cards
-                if not p.solutionOpened and not p.disposition
+                if current.date == target.isoformat()
+                or (not p.solutionOpened and not p.disposition)
             ][:DAILY_LIMIT]
             held = {p.page for _, p in kept}
             free = [n for n in range(1, DAILY_LIMIT + 1) if n not in held]
@@ -603,6 +615,7 @@ class DailyMathService:
             )[-HISTORY_LIMIT:]
         state["current"] = digest.model_dump(mode="json")
         state["pending"] = None
+        state.pop("refill", None)
         self._save_state(state)
         return digest
 
@@ -612,6 +625,7 @@ class DailyMathService:
             current = self._current_digest(state)
             if (
                 current
+                and not state.get("refill")
                 and current.date == target.isoformat()
                 and current.sourceRevision == self.source_revision
             ):
@@ -650,6 +664,7 @@ class DailyMathService:
         current = self._current_digest(state)
         if (
             current
+            and not state.get("refill")
             and current.date == target.isoformat()
             and current.sourceRevision == self.source_revision
         ):
@@ -700,7 +715,7 @@ class DailyMathService:
             state = self._load_state()
             self._current_digest(
                 state
-            )  # Freeze legacy page numbers before changing completion.
+            )  # Freeze page numbers before changing completion.
             current = state.get("current") or {}
             card = next(
                 (
