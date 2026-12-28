@@ -9,6 +9,7 @@ import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
 import DailyTimers from "./DailyTimers";
 import DailyReader from "./DailyReader";
+import DailyResearch from "./DailyResearch";
 import DailyRiddles from "./DailyRiddles";
 
 const phraseDeck = levels.flatMap(({ level, topics }) =>
@@ -381,53 +382,7 @@ export default function DailyDashboard() {
             </div>
           </section>
 
-          <section
-            className="daily-section daily-research-section"
-            aria-labelledby="research-heading"
-          >
-            <SectionHeading
-              eyebrow="Research radar"
-              title="Machine learning"
-              note="Selected for NLP, generative models, and image generation."
-              headingId="research-heading"
-            />
-            <div className="daily-research-list">
-              {digest.research.map((item, index) => (
-                <article className="daily-research-card" key={item.id}>
-                  <div className="daily-research-index">
-                    {String(index + 1).padStart(2, "0")}
-                  </div>
-                  <div className="daily-research-body">
-                    <div className="daily-research-meta">
-                      <span>{item.field}</span>
-                      <span>{item.source}</span>
-                      {item.published && <span>{item.published}</span>}
-                    </div>
-                    <h3>{item.title}</h3>
-                    <div className="daily-research-summary">
-                      <div>
-                        <strong>Problem</strong>
-                        <p>{item.problem}</p>
-                      </div>
-                      <div>
-                        <strong>Main idea</strong>
-                        <p>{item.mainIdea}</p>
-                      </div>
-                      <div>
-                        <strong>Result</strong>
-                        <p>{item.result}</p>
-                      </div>
-                      <div className="daily-research-why">
-                        <strong>Why it matters</strong>
-                        <p>{item.whyItMatters}</p>
-                      </div>
-                    </div>
-                    <SourceLink href={item.url}>Read the source</SourceLink>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+          <DailyResearch items={digest.research} />
 
           <DailyMathPractice />
 

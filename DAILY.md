@@ -107,10 +107,17 @@ Review the day's notable papers and posts from:
 - `https://huggingface.co/papers/`
 - `https://huggingface.co/blog`
 - `https://www.alphaxiv.org/`
+- Explore arXiv neuroscience, quantum computing and computational physics too.
 
-Select work relevant to NLP, generative models, and image generation. Summarise
-the problem, the main idea, important results, and why the work matters. Avoid
-repeating previously covered research.
+Use [my profile](api/research_profile.md) to pick 0-10 worthwhile items total,
+one reader page per paper or post. Start at 30/20/15/10/10/5/5/5 for LLM
+post-training, agents, reasoning, fundamental RL, generation, deep learning,
+science and mind. Learn from explicit feedback. Aim for 65% direct matches,
+20% adjacent ideas and 15% surprises over time. Do not pad the list.
+
+Cover TL;DR, relevance, novelty, method, results, criticism, opportunities,
+reproducibility and reading advice. Track prior recommendations and revisit
+them only for meaningful new evidence.
 
 ## AI spending
 

@@ -19,6 +19,7 @@ from api.daily_digest import (
     _plain_quotes,
 )
 from api.daily_sayings import DailySaying
+from api.daily_research import ResearchItem
 
 
 def generated_content(*, car_name: str = "Citroen DS") -> dict:
@@ -191,19 +192,21 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.data_file = Path(self.temporary_directory.name) / "daily.json"
-        self.generator = AsyncMock(return_value=generated_content())
+        example = generated_content()
+        research = [ResearchItem(**item) for item in example.pop("research")]
+        self.generator = AsyncMock(return_value=example)
         self.service = DailyDigestService(
             data_file=self.data_file,
             timezone_name="UTC",
             json_generator=self.generator,
         )
+        self.service._research = AsyncMock(return_value=(research, []))
         self.service._local_today = lambda: date(2026, 7, 24)
         self.service._fetch_sources = AsyncMock(
             return_value=(
                 {
                     "English Wikipedia": "Events and births",
                     "Russian Wikipedia": "События и родившиеся",
-                    "Hugging Face Papers": "Daily paper abstracts",
                 },
                 [
                     SourceStatus(
@@ -413,7 +416,7 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
         self.service._sample_car_sources = DailyDigestService._sample_car_sources.__get__(
             self.service
         )
-        self.generator.return_value = {**generated_content(), "cars": []}
+        self.generator.return_value["cars"] = []
         response = await self.service.get()
         self.assertFalse(response.stale)
         self.assertEqual(response.digest.cars, [])
@@ -471,44 +474,11 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
         request_params = client.get.await_args.kwargs["params"]
         self.assertEqual(request_params["pilicense"], "free")
 
-    async def test_prefilters_used_research_before_the_model_call(self) -> None:
-        client = AsyncMock()
-        entries = []
-        for index in range(5):
-            paper_id = f"2610.0000{index}"
-            entries.append(
-                {
-                    "title": f"Language model research {index}",
-                    "summary": (
-                        "This language model study reports a concrete evaluation "
-                        "of a new generative method."
-                    ),
-                    "paper": {
-                        "id": paper_id,
-                        "authors": [{"name": "Researcher"}],
-                        "publishedAt": "2026-10-18",
-                    },
-                }
-            )
-        client.get.return_value = httpx.Response(
-            200,
-            request=httpx.Request(
-                "GET", "https://huggingface.co/api/daily_papers"
-            ),
-            json=entries,
-        )
-
-        payload, _ = await self.service._fetch_hf_papers(
-            client,
-            ["2610.00000"],
-        )
-
-        selected = json.loads(payload)
-        self.assertEqual(
-            [paper["id"] for paper in selected],
-            ["2610.00001", "2610.00002", "2610.00003"],
-        )
-        self.assertNotIn("2610.00000", payload)
+    async def test_no_research_does_not_block_the_rest_of_the_digest(self):
+        self.service._research.return_value = ([], [])
+        response = await self.service.get()
+        self.assertEqual(response.digest.research, [])
+        self.assertFalse(response.stale)
 
 
 if __name__ == "__main__":

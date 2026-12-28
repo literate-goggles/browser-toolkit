@@ -3248,8 +3248,37 @@ button {
   padding: 26px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.11);
   display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.daily-research-body {
+  width: min(100%, 760px);
+  margin: auto;
+  min-width: 0;
+}
+
+.research-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.research-feedback button {
+  padding: 8px 12px;
+  min-height: 44px;
+  border: 1px solid #61827d;
+  border-radius: 12px;
+  background: transparent;
+  color: #eaf0ed;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.research-feedback button[aria-pressed="true"] {
+  background: #e89a78;
+  color: #122a2b;
 }
 
 .daily-research-meta {
@@ -3289,17 +3318,25 @@ button {
   background: rgba(255, 255, 255, 0.025);
 }
 
-.daily-research-summary strong {
+.daily-research-summary > div > strong {
   color: #e89a78;
   font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.daily-research-summary p {
+.daily-research-summary > div {
+  min-width: 0;
+}
+
+.daily-research-summary .math-text code {
+  background: #122a2b;
+}
+
+.daily-research-summary .math-text, .daily-research-summary > div > p {
   margin-top: 7px;
-  color: rgba(234, 240, 237, 0.72);
-  font-size: 11.5px;
+  color: #d3e1dc;
+  font-size: 15px;
   line-height: 1.65;
 }
 

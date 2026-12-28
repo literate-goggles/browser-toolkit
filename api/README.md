@@ -103,9 +103,19 @@ than creating duplicates. Essay contents are not exposed through a public
 history endpoint; the stored structured fields are ready for a future private
 progress view.
 
-The daily digest fetches both Wikipedia date pages, Hugging Face Daily Papers,
-the Hugging Face blog, and alphaXiv. GPT-6.1 Terra selects and writes
-self-contained summaries. Free car images are resolved separately through
+Research runs separately from the Wikipedia, cars and poetry prompt. GPT-6.1
+Terra ranks Hugging Face Daily Papers, Hugging Face Blog RSS, alphaXiv and
+arXiv's q-bio.NC, quant-ph and physics.comp-ph feeds together using
+`research_profile.md`. One selection call and up to ten review calls are
+metered separately. Articles and arXiv HTML supply excerpts; abstract-only
+fallbacks are marked. There is no minimum. Failure of an individual review
+does not invalidate the digest. The archive in `daily.json` retains versions,
+findings and discovery strategies. Previously seen IDs without historical
+version metadata stay suppressed. Explicit feedback in `reader.sqlite3`
+adjusts normalized area weights (last 100 votes, bounded to 0.5-2x the prior
+before normalization); the latest 20 titles also inform semantic selection.
+
+Free car images are resolved separately through
 Wikipedia's PageImages API, so the model never supplies image URLs. The result
 and persistent non-repetition history are stored in `api/daily.json`. A
 background scheduler refreshes after midnight in `DAILY_TIMEZONE`; the first

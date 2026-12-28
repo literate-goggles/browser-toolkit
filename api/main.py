@@ -66,6 +66,7 @@ try:
         OAuthIdentityError,
         OAuthStateError,
     )
+    from .daily_research import feedback as research_feedback
     from .daily_digest import DailyDigestService, DailyResponse
     from .daily_math import (
         BatchPending,
@@ -104,6 +105,7 @@ except ImportError:
         OAuthIdentityError,
         OAuthStateError,
     )
+    from daily_research import feedback as research_feedback
     from daily_digest import DailyDigestService, DailyResponse
     from daily_math import (
         BatchPending,
@@ -1690,6 +1692,28 @@ async def french_reader_audio(sentence_id: int, voice: Literal["marin", "cedar",
                 db.execute("INSERT OR REPLACE INTO french_audio VALUES (?, ?, ?)",
                            (sentence_id, voice, audio))
         return _no_store(Response(audio, media_type="audio/wav"))
+
+
+class ResearchVote(StrictModel):
+    id: str = Field(min_length=1, max_length=300)
+    rating: Literal[-1, 0, 1]
+
+
+@app.get("/api/daily/research/feedback")
+def get_research_feedback(response: Response):
+    _no_store(response)
+    return {entry["id"]: entry["rating"] for entry in research_feedback(READER_DB)}
+
+
+@app.put("/api/daily/research/feedback")
+def rate_research(response: Response, vote: ResearchVote):
+    _no_store(response)
+    digest = daily_service._current_digest(daily_service._load_state())
+    item = next((i for i in digest.research if i.id == vote.id), None) if digest else None
+    if not item:
+        raise HTTPException(404, "Not in the current edition")
+    research_feedback(READER_DB, (item, vote.rating))
+    return vote
 
 
 @app.get("/api/daily/riddles")

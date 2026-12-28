@@ -55,8 +55,9 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 - three Russian and three English sayings sampled at daily creation from the
   full Wikiquote collections, with OpenAI-generated translation, meaning, and
   usage notes;
-- daily ML research selected from Hugging Face Papers, the Hugging Face blog,
-  and alphaXiv;
+- up to ten personalized research reviews across Hugging Face Papers and Blog,
+  alphaXiv and exploratory arXiv feeds. Use "More like this" or "Less like this"
+  to tune future editions; press the same button again to undo;
 - 20 daily math and ML problem pages drawn from a numbered exercise
   catalog and labeled system design cases. See daily and overall progress, open a
   solution to complete a problem, skip for 14 days or report broken items;
