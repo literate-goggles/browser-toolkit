@@ -26,6 +26,7 @@ api/math_daily.json
 api/chess_drills.json
 api/chess_opening_names.json
 api/daily_timers.sqlite3
+api/reader.sqlite3*
 api/daily_timers.sqlite3-shm
 api/daily_timers.sqlite3-wal
 api/concept_memory.sqlite3

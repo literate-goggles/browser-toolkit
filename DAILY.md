@@ -16,7 +16,7 @@ source of truth for the features I want on the site.
 - Prefer a few relevant, high-quality items over long feeds.
 - Use a full-screen reader on desktop and mobile. Turn pages with the edges
   or arrow keys, toggle the menu in the center, and resume the last page
-  on the same day. Start a new day on the cover.
+  across devices on the same day. Start a new day on the cover.
 - Make Daily installable and automatically preload today's reader for offline
   use. Clear saved editions on sign-out. Keep server changes online-only.
 

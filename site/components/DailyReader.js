@@ -9,9 +9,11 @@ const shortcuts = new Map([
   ["math", "math-page-1"],
 ]);
 
-function saveBookmark(page) {
+const today = () => new Date().toISOString().slice(0, 10);
+
+function saveBookmark(bookmark) {
   try {
-    localStorage.setItem(bookmarkKey, JSON.stringify({ day: new Date().toDateString(), page }));
+    localStorage.setItem(bookmarkKey, JSON.stringify(bookmark));
   } catch {
     // Page turns still work without persistent storage.
   }
@@ -24,7 +26,10 @@ const interactive = "a, button, input, select, textarea, summary, label, [role=b
 function readBookmark() {
   try {
     const saved = JSON.parse(localStorage.getItem(bookmarkKey));
-    if (saved?.day === new Date().toDateString()) return saved.page;
+    if (saved?.day === today()) return saved;
+    if (saved?.day === new Date().toDateString()) {
+      return { day: today(), page: saved.page, updatedAt: 1, pending: true };
+    }
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -37,25 +42,61 @@ export default function DailyReader({ children }) {
   const [pages, setPages] = useState([]);
   const [pageKey, setPageKey] = useState(null);
   const [controls, setControls] = useState(false);
+  const sequence = useRef(0);
+
+  const sync = useCallback(async (local) => {
+    const request = ++sequence.current;
+    try {
+      const response = await fetch("/api/daily/bookmark", {
+        cache: "no-store",
+        redirect: "error",
+        ...(local?.pending && {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ day: local.day, page: local.page, updatedAt: local.updatedAt }),
+          keepalive: true,
+        }),
+      });
+      if (!response.ok) return;
+      const remote = await response.json();
+      if (request !== sequence.current || remote.day !== today() || !remote.page) return;
+      const current = readBookmark();
+      if (current?.updatedAt > remote.updatedAt && current.updatedAt !== local?.updatedAt) return;
+      saveBookmark(remote);
+      setPageKey(remote.page);
+    } catch {
+      // The next reconnect or resume retries only the last unsent turn.
+    }
+  }, []);
+
+  const turn = useCallback((page) => {
+    const bookmark = { day: today(), page, updatedAt: Date.now(), pending: true };
+    saveBookmark(bookmark);
+    setPageKey(page);
+    void sync(bookmark);
+  }, [sync]);
+
+  useLayoutEffect(() => {
+    content.current.scrollTop = 0;
+  }, [pageKey]);
 
   useEffect(() => {
     const root = content.current;
-    let day = new Date().toDateString();
+    let day = today();
     function restore() {
       if (document.hidden) return;
-      const today = new Date().toDateString();
-      if (today !== day) {
-        root.scrollTop = 0;
+      if (today() !== day) {
         setControls(false);
-        day = today;
+        day = today();
       }
-      setPageKey(readBookmark());
+      const bookmark = readBookmark();
+      setPageKey(bookmark?.page || null);
+      void sync(bookmark);
     }
     const url = new URL(location.href);
     const shortcut = shortcuts.get(url.searchParams.get("section"));
     if (shortcut) {
-      saveBookmark(shortcut);
-      setPageKey(shortcut);
+      turn(shortcut);
       url.searchParams.delete("section");
       history.replaceState(history.state, "", url);
     } else {
@@ -63,6 +104,8 @@ export default function DailyReader({ children }) {
     }
     document.addEventListener("visibilitychange", restore);
     window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", restore);
+    window.addEventListener("online", restore);
 
     function collect() {
       const next = [...root.children].flatMap((section) => {
@@ -87,8 +130,10 @@ export default function DailyReader({ children }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", restore);
       window.removeEventListener("pageshow", restore);
+      window.removeEventListener("focus", restore);
+      window.removeEventListener("online", restore);
     };
-  }, []);
+  }, [sync, turn]);
 
   // Keep the requested page while its section is still loading.
   const requested = pages.findIndex((item) => item.key === pageKey);
@@ -113,11 +158,9 @@ export default function DailyReader({ children }) {
 
   const go = useCallback((next) => {
     if (!pages[next]) return;
-    const key = pages[next].key;
-    setPageKey(key);
-    saveBookmark(key);
+    turn(pages[next].key);
     content.current.scrollTop = 0;
-  }, [pages]);
+  }, [pages, turn]);
 
   useEffect(() => {
     function onKeyDown(event) {

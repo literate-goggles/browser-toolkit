@@ -13,12 +13,14 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import unicodedata
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager, suppress
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlencode
@@ -119,6 +121,7 @@ except ImportError:
 
 
 API_DIR = Path(__file__).resolve().parent
+READER_DB = API_DIR / "reader.sqlite3"
 PROJECT_DIR = API_DIR.parent
 load_dotenv(PROJECT_DIR / ".env")
 
@@ -1603,6 +1606,46 @@ async def health() -> dict[str, Any]:
             "openai": bool(OPENAI_API_KEY),
         },
     }
+
+
+class ReaderBookmark(StrictModel):
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    page: str = Field(pattern=r"^[a-zA-Z0-9:_-]{1,120}$")
+    updatedAt: int = Field(strict=True, ge=0, le=9_999_999_999_999)
+
+
+def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None):
+    _no_store(response)
+    now = datetime.now(daily_timer_service.timezone)
+    day = now.date().isoformat()
+    if bookmark:
+        if bookmark.day != day:
+            raise HTTPException(409, "Bookmark belongs to a different edition")
+        # A misconfigured device clock must not lock out other devices.
+        bookmark.updatedAt = min(bookmark.updatedAt, int(now.timestamp() * 1000))
+    with sqlite3.connect(READER_DB) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS bookmark (
+            day TEXT PRIMARY KEY, page TEXT NOT NULL, updated_ms INTEGER NOT NULL
+        )""")
+        if bookmark:
+            db.execute("DELETE FROM bookmark WHERE day < ?", (day,))
+            db.execute("""
+                INSERT INTO bookmark VALUES (?, ?, ?)
+                ON CONFLICT(day) DO UPDATE SET page=excluded.page, updated_ms=excluded.updated_ms
+                WHERE excluded.updated_ms > bookmark.updated_ms
+            """, (day, bookmark.page, bookmark.updatedAt))
+        row = db.execute("SELECT page, updated_ms FROM bookmark WHERE day=?", (day,)).fetchone()
+    return {"day": day, "page": row[0] if row else None, "updatedAt": row[1] if row else 0}
+
+
+@app.get("/api/daily/bookmark")
+def get_reader_bookmark(response: Response):
+    return reader_bookmark(response)
+
+
+@app.put("/api/daily/bookmark")
+def save_reader_bookmark(response: Response, bookmark: ReaderBookmark):
+    return reader_bookmark(response, bookmark)
 
 
 @app.get("/api/daily/riddles")

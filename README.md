@@ -12,7 +12,9 @@ secure `HttpOnly` cookies.
 
 The homepage is a full-screen reader on desktop and mobile. Click or tap
 the edges or use the left and right arrow keys to turn pages. The center
-toggles the page menu. Each browser remembers its place for the day.
+toggles the page menu. Page turns sync across signed-in devices on open,
+focus and reconnect. Offline turns are saved locally; the latest turn wins.
+The shared SQLite bookmark resets with the UTC edition.
 
 Install Daily from the browser or the reader menu where supported. The app
 includes shortcuts to French, chess and math. Opening the reader online

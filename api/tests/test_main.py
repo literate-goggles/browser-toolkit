@@ -76,6 +76,21 @@ class DailyApiTests(unittest.TestCase):
         main.writing_progress_service = self.original_writing_progress_service
         self.temporary_directory.cleanup()
 
+    def test_reader_bookmark_sync(self) -> None:
+        url = "/api/daily/bookmark"
+        with patch.object(main, "READER_DB", Path(self.temporary_directory.name) / "reader.db"):
+            initial = self.client.get(url)
+            self.assertIsNone(initial.json()["page"])
+            self.assertEqual(initial.headers["cache-control"], "no-store")
+            latest = dict(day=initial.json()["day"], page="math-page-8", updatedAt=200)
+            self.assertEqual(self.client.put(url, json=latest).json(), latest)
+            older = dict(latest, page="practice-heading:0", updatedAt=100)
+            self.assertEqual(self.client.put(url, json=older).json(), latest)
+            stale = dict(latest, day="2000-01-01", updatedAt=300)
+            self.assertEqual(self.client.put(url, json=stale).status_code, 409)
+            self.assertEqual(self.client.get(url).json(), latest)
+            self.assertEqual(self.client.put(url, json=dict(latest, page="")).status_code, 422)
+
     def test_vocab_ban_lifecycle_remains_compatible(self) -> None:
         self.assertEqual(self.client.get("/api/vocab/bans").json(), {"bans": {}})
 
