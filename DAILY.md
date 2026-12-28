@@ -20,6 +20,12 @@ source of truth for the features I want on the site.
 - Make Daily installable and automatically preload today's reader for offline
   use. Clear saved editions on sign-out. Keep server changes online-only.
 
+## French reader
+
+Read Chapter 1 of Harry Potter in French, page by page. Offer audio with
+multiple voices and natural and literal Russian translations per sentence.
+Sync this bookmark separately and keep it across days.
+
 ## IELTS
 
 Keep the IELTS vocabulary, speaking, and writing tools. They are an important

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -90,6 +91,27 @@ class DailyApiTests(unittest.TestCase):
             self.assertEqual(self.client.put(url, json=stale).status_code, 409)
             self.assertEqual(self.client.get(url).json(), latest)
             self.assertEqual(self.client.put(url, json=dict(latest, page="")).status_code, 422)
+            book = dict(latest, day="french-book", page="fr-26")
+            self.assertEqual(self.client.put(url + "?book=true", json=book).json(), book)
+            self.client.put(url, json=dict(latest, updatedAt=400))
+            self.assertEqual(self.client.get(url + "?book=true").json(), book)
+
+    def test_french_reader_audio_is_cached_per_voice(self) -> None:
+        url = "/api/daily/french-reader"
+        with patch.object(main, "READER_DB", Path(self.temporary_directory.name) / "reader.db"):
+            self.assertEqual(self.client.get(url).status_code, 503)
+            with sqlite3.connect(main.READER_DB) as db:
+                db.execute("CREATE TABLE french_chapter (id INTEGER PRIMARY KEY, french TEXT)")
+                db.execute("INSERT INTO french_chapter VALUES (1, 'Bonjour !')")
+            self.assertEqual(self.client.get(url).json()[0]["french"], "Bonjour !")
+            with patch.object(main, "synthesize_wav", AsyncMock(return_value=b"wave")) as speak, \
+                    patch.object(main, "OPENAI_API_KEY", "test"):
+                for voice in ["marin", "marin", "cedar"]:
+                    response = self.client.post(url + "/1/audio/" + voice)
+                    self.assertEqual(response.content, b"wave")
+                self.assertEqual(self.client.post(url + "/2/audio/cedar").status_code, 404)
+                self.assertEqual(speak.await_count, 2)
+                self.assertEqual(speak.await_args.kwargs["language"], "French")
 
     def test_vocab_ban_lifecycle_remains_compatible(self) -> None:
         self.assertEqual(self.client.get("/api/vocab/bans").json(), {"bans": {}})

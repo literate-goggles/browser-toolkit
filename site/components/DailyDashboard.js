@@ -113,6 +113,7 @@ function FrenchCards({ items, phrases, canListen, failed }) {
       ))}
       </div>
       <div className="daily-french-links">
+        <a className="daily-french-link" href="/french-reader/">Read Harry Potter in French →</a>
         <Link className="daily-french-link" href={phrases ? "/vocab/phrasebook/" : "/vocab/"}>
           {phrases ? "Open the phrasebook" : "Open the vocabulary quiz"} <span aria-hidden="true">→</span>
         </Link>

@@ -1609,15 +1609,15 @@ async def health() -> dict[str, Any]:
 
 
 class ReaderBookmark(StrictModel):
-    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    day: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|french-book)$")
     page: str = Field(pattern=r"^[a-zA-Z0-9:_-]{1,120}$")
     updatedAt: int = Field(strict=True, ge=0, le=9_999_999_999_999)
 
 
-def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None):
+def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None, book: bool = False):
     _no_store(response)
     now = datetime.now(daily_timer_service.timezone)
-    day = now.date().isoformat()
+    day = "french-book" if book else now.date().isoformat()
     if bookmark:
         if bookmark.day != day:
             raise HTTPException(409, "Bookmark belongs to a different edition")
@@ -1628,7 +1628,8 @@ def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None):
             day TEXT PRIMARY KEY, page TEXT NOT NULL, updated_ms INTEGER NOT NULL
         )""")
         if bookmark:
-            db.execute("DELETE FROM bookmark WHERE day < ?", (day,))
+            if not book:
+                db.execute("DELETE FROM bookmark WHERE day < ?", (day,))
             db.execute("""
                 INSERT INTO bookmark VALUES (?, ?, ?)
                 ON CONFLICT(day) DO UPDATE SET page=excluded.page, updated_ms=excluded.updated_ms
@@ -1639,13 +1640,56 @@ def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None):
 
 
 @app.get("/api/daily/bookmark")
-def get_reader_bookmark(response: Response):
-    return reader_bookmark(response)
+def get_reader_bookmark(response: Response, book: bool = False):
+    return reader_bookmark(response, book=book)
 
 
 @app.put("/api/daily/bookmark")
-def save_reader_bookmark(response: Response, bookmark: ReaderBookmark):
-    return reader_bookmark(response, bookmark)
+def save_reader_bookmark(response: Response, bookmark: ReaderBookmark, book: bool = False):
+    return reader_bookmark(response, bookmark, book)
+
+
+@app.get("/api/daily/french-reader")
+def french_reader(response: Response):
+    _no_store(response)
+    with sqlite3.connect(READER_DB) as db:
+        db.row_factory = sqlite3.Row
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='french_chapter'").fetchone():
+            raise HTTPException(503, "Chapter 1 has not been imported yet")
+        rows = db.execute("SELECT * FROM french_chapter ORDER BY id").fetchall()
+    return [dict(row) for row in rows]
+
+
+_reader_audio_locks = [asyncio.Lock() for _ in range(32)]
+
+
+@app.post("/api/daily/french-reader/{sentence_id}/audio/{voice}")
+async def french_reader_audio(sentence_id: int, voice: Literal["marin", "cedar", "coral"]):
+    # Only imported sentences, never arbitrary client text. Serialize cache misses.
+    async with _reader_audio_locks[sentence_id % len(_reader_audio_locks)]:
+        with sqlite3.connect(READER_DB) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS french_audio (
+                sentence INTEGER, voice TEXT, audio BLOB NOT NULL,
+                PRIMARY KEY (sentence, voice))""")
+            row = db.execute("""SELECT f.french, a.audio FROM french_chapter f
+                LEFT JOIN french_audio a ON a.sentence=f.id AND a.voice=? WHERE f.id=?""",
+                (voice, sentence_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Unknown sentence")
+        text, audio = row
+        if not audio:
+            try:
+                audio = await synthesize_wav(
+                    text, _require_provider_key(OPENAI_API_KEY, "OpenAI"), voice,
+                    OPENAI_TTS_MODEL, accent="metropolitan", language="French",
+                    on_response=lambda body: spending.record(OPENAI_TTS_MODEL, "french_reader_audio", body),
+                )
+            except (RuntimeError, ValueError, OSError, TimeoutError) as exc:
+                raise HTTPException(502, "Could not read the sentence") from exc
+            with sqlite3.connect(READER_DB) as db:
+                db.execute("INSERT OR REPLACE INTO french_audio VALUES (?, ?, ?)",
+                           (sentence_id, voice, audio))
+        return _no_store(Response(audio, media_type="audio/wav"))
 
 
 @app.get("/api/daily/riddles")

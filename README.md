@@ -30,6 +30,16 @@ or a login redirect, and ignores expired editions, pruning them on next use.
 Only the manifest, app icons and service worker need public nginx routes in
 addition to the favicons. Keep the reader HTML and APIs behind Google auth.
 
+The private [French reader](https://daily.chebakov.me/french-reader/) uses
+Chapter 1 of the [Vivlio preview](https://shop.vivlio.com/product/9781781101032_9781781101032_10066/harry-potter-a-lecole-des-sorciers).
+Each sentence has natural and literal Russian translations. Tap the center
+for voice and speed controls. Its separate bookmark survives midnight.
+The book requires a connection. Audio is generated per sentence and voice
+on first play, then reused across devices. Back up `api/reader.sqlite3`
+for bookmarks, text, translations and audio. To provision a new instance,
+run `.venv/bin/python api/scripts/prepare_french_reader.py --translate`
+once (uses the configured OpenAI API and skips translated rows).
+
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 
 - [AI spending](https://daily.chebakov.me/spending/) by day, model, and feature,
