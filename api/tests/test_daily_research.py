@@ -82,7 +82,7 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["intro"], "")
             self.assertEqual([x["id"] for x in result["items"]], [BLOG["id"], PAPER["id"]])
             self.assertEqual(json.loads((root/"candidates.json").read_text())["data"]["candidates"][0]["abstract"], abstract)
-            self.assertTrue((root/"articles-ready.json").exists())
+            self.assertFalse((root/"editorial.json").exists())
 
     async def test_failure_empty_and_retries(self):
         state = {"history": {"research": []}}
@@ -90,10 +90,71 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             folder = Path(tmp)
             for i in range(2):
                 await r.schedule(folder, state, TODAY, folder/"db", None)
-            self.assertEqual(json.loads((folder/str(TODAY)/"report.json").read_text())["status"], "failed")
+            self.assertEqual(json.loads((folder/"editions"/str(TODAY)/"report.json").read_text())["status"], "failed")
             empty = folder/"empty"
             r.save(empty/"candidates.json", {"rows": {}, "sources":[]})
             self.assertEqual((await r.prepare(empty,state,TODAY,None,None))["status"], "empty")
+
+    async def test_midnight_carry_and_daily_discovery(self):
+        state = {"history": {"research": []}}
+        client = AsyncMock()
+        client.poll.side_effect = [None, {"0": assessment()}]
+        seen = []
+
+        async def feeds(_, name):
+            seen.append(name)
+            return [PAPER] if name == r.PAPERS else []
+
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", feeds):
+            root = Path(tmp)
+            old = root / "runs" / str(TODAY - timedelta(days=1))
+            batch.save(old/"articles.json", {"0": dict(PAPER, field="Agents", strategy="Direct", evidence="paper")})
+            batch.save(old/"reviews.json", dict(results={}, token="t", job="paid", attempt=1))
+            for _ in range(2):
+                await r.schedule(root, state, TODAY, root/"db", lambda name: client)
+            client.submit.assert_not_awaited()
+            self.assertEqual(len(seen), 3)
+            report = r.read(root/"editions"/str(TODAY)/"report.json")
+            self.assertEqual([i["id"] for i in report["items"]], [PAPER["id"]])
+            tomorrow = TODAY + timedelta(days=1)
+            self.assertFalse((root/"runs"/str(tomorrow)).exists())
+            state["history"]["research"].append(PAPER["id"])
+            await r.schedule(root, state, tomorrow, root/"db", lambda name: client)
+            self.assertEqual(len(seen), 6)
+            self.assertFalse(r.read(root/"editions"/str(tomorrow)/"report.json")["items"])
+
+    async def test_no_rewind_collision_or_future_freeze(self):
+        day = date(2026, 12, 29)
+        key = next(iter(r.rewind_ids(day)))
+        state = {"history":{"research":[]}}
+        client = AsyncMock()
+        client.poll.return_value = {"select": {"picks":[]}}
+        client.submit.return_value = "fresh"
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", return_value=[dict(PAPER,id=key), BLOG]):
+            root = Path(tmp)
+            old = root / "2026-12-30"
+            batch.save(old/"reviews.json", dict(results={"0":dict(PAPER,id=key,importance=2)}))
+            await r.schedule(root, state, day, root/"db", lambda name: client)
+            self.assertEqual(client.submit.await_count, 1)
+            self.assertEqual(set(r.read(root/"runs"/str(day)/"candidates.json")["rows"]), {BLOG["id"]})
+            self.assertFalse(r.read(root/"editions"/str(day)/"report.json")["items"])
+            self.assertFalse((old/"report.json").exists())
+
+    async def test_three_figures_in_same_review(self):
+        soup = r.BeautifulSoup("".join(
+            f'<figure class="ltx_figure"><img src="p{i}.png"><figcaption>Figure {i}: pipeline</figcaption></figure>'
+            for i in range(1, 5)), "html.parser")
+        row = dict(PAPER, license="https://creativecommons.org/licenses/by/4.0/",
+                   evidence="excerpts", field="Agents", strategy="Direct")
+        client = AsyncMock()
+        client.get.return_value = httpx.Response(200, content=b"\x89PNG"+bytes(1100))
+        await r.original(client, row, soup, "https://arxiv.org/html/2612.11111v1/")
+        request = r.review_request(row, {})
+        self.assertEqual(len(request["input"][1]["content"]), 4)
+        result = assessment()
+        result.pop("includeOriginal")
+        item = r.reviewed(row, dict(result, figureIndex=2))
+        self.assertEqual(item.figure["caption"], "Figure 2: pipeline")
 
     async def test_recover_and_retry_only_missing(self):
         with TemporaryDirectory() as tmp:
@@ -139,6 +200,8 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn(p["id"], ids)
                 ids.add(p["id"])
                 self.assertTrue(p["review"]["tldr"] and p["review"]["whyItMatters"])
+                if "methodVisual" in p:
+                    r.Visual.model_validate(p["methodVisual"])
                 if p["visual"]:
                     r.Visual.model_validate(p["visual"])
         self.assertEqual(len(ids), 35)

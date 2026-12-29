@@ -933,23 +933,20 @@ class DailyDigestService:
         return content
 
     def _research(self, target):
-        folder = self.research_folder / str(target)
-        for name in ("report.json", "articles-ready.json"):
-            path = folder / name
-            if path.exists():
-                return json.loads(path.read_text())
-        return dict(status="pending", items=[], intro="", sources=[])
+        path = self.research_folder / "editions" / str(target) / "report.json"
+        return daily_research.read(path, dict(status="pending", items=[], intro="", sources=[]))
 
     async def _publish_research(self, target):
         report = self._research(target)
-        if report["status"] == "pending":
+        if report["status"] == "pending" and not report["items"]:
             return
         async with self._refresh_lock:
             state = self._load_state()
             digest = self._current_digest(state)
             if not digest or digest.date != str(target):
                 return
-            if digest.researchStatus == report["status"] and digest.researchIntro == report["intro"]:
+            if (digest.researchStatus == report["status"] and digest.researchIntro == report["intro"]
+                    and [p.id for p in digest.research] == [p["id"] for p in report["items"]]):
                 return
             digest.researchStatus = report["status"]
             if report["status"] != "failed":
@@ -966,8 +963,13 @@ class DailyDigestService:
             try:
                 await self._publish_research(today)
                 await daily_research.schedule(self.research_folder, self._load_state(),
-                                               today, self.feedback_db, self.research_batch)
+                                               today, self.feedback_db, self.research_batch, self._local_today)
                 await self._publish_research(today)
+                report = self._research(today)
+                if (report["status"] == "ready" and not report.get("edited")
+                        and not report.get("legacy") and self._local_today() == today):
+                    await daily_research.editorial(self.research_folder / "editions" / str(today),
+                                                   report, self.research_batch)
             except Exception as exc:
                 print(f"[daily] research preparation: {exc}", flush=True)
             await asyncio.sleep(30)

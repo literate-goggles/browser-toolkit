@@ -114,7 +114,8 @@ Use arXiv for metadata and evidence. Follow [my profile](api/research_profile.md
 30/20/15/10/10/5/5/5 and learn from feedback. Aim for 85% direct matches,
 10% adjacent ideas and 5% surprises over time. Revisit only with new evidence.
 
-Open with a short editorial. Sort by importance, then relevance. Give each
+Discover fresh papers daily. Publish completed unseen reviews, carry late
+ones forward, and exclude today's Rewind. Add an editorial when ready. Sort by importance, then relevance. Give each
 paper 1-3 stars and cover TL;DR, what's new, mechanism, evidence and why
 I should care. Use original figures or interactive examples when clearer.
 Prepare via Batch only: Terra low for selection and editorial, Astra xhigh

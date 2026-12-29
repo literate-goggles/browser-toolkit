@@ -103,10 +103,12 @@ than creating duplicates. Essay contents are not exposed through a public
 history endpoint; the stored structured fields are ready for a future private
 progress view.
 
-Research runs independently via OpenAI Batch. The scheduler pipelines three
-24-hour windows (selection, parallel reviews, optional editorial), including
-catch-up for closer dates on startup. It checks every 30 seconds; retain
-`api/.batches/` for frozen inputs, tokens, job IDs and results. An interrupted
+Research runs independently via OpenAI Batch. Discover once per day; never
+preselect future editions. Keep `api/.batches/runs/` (inputs and paid jobs)
+separate from `editions/` (published selections and optional editorials).
+Each morning draw up to ten unseen reviews, excluding the day's Rewind.
+Late results and previous prepaid runs remain eligible. The 30-second poller
+drains expired jobs without submitting new requests for those dates. An interrupted
 submission is reconciled by metadata. Missing or invalid rows get at most one
 retry; publication does not wait for the editorial. The API distinguishes
 pending, empty, failed, ready and legacy reports. No synchronous fallback.
@@ -117,7 +119,9 @@ Set each prefix's `_MODEL` and `_REASONING` independently in the environment:
 default to `gpt-6.3-astra`, xhigh. The selection sees available abstracts
 from Hugging Face Papers, alphaXiv and Hugging Face Blog in that priority order.
 arXiv supplies metadata, excerpts and permitted CC BY/CC0 raster figures.
-The same review request may supply a validated visual; interactions run locally.
+Up to three captioned images accompany a review request. The chosen figure and
+validated visual ship with the edition; interactions run locally. Rewind's
+hand-authored examples in `illustrations.json` are merged at packaging time.
 Math hint and solution visuals use this same contract. No per-click model cost.
 
 The [Rewind](../RESEARCH_REWIND_2026.md) is already built. The API appends

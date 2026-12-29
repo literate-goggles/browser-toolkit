@@ -35,7 +35,7 @@ def request(feature, schema, instruction, data, images=()):
     }
 
 
-async def advance(path: Path, batch, requests, validate, attempts=2):
+async def advance(path: Path, batch, requests, validate, attempts=2, *, poll_only=False):
     """None means still pending. Never resubmit a successful row or uncertain job."""
     state = json.loads(path.read_text()) if path.exists() else {"results": {}, "attempt": 0}
     results = state["results"]
@@ -43,7 +43,7 @@ async def advance(path: Path, batch, requests, validate, attempts=2):
     if not missing:
         return results
     if "token" not in state:
-        if state["attempt"] >= attempts:
+        if poll_only or state["attempt"] >= attempts:
             return results
         state.update(attempt=state["attempt"] + 1, token=uuid.uuid4().hex, submitted=time.time())
         save(path, state)
@@ -71,4 +71,4 @@ async def advance(path: Path, batch, requests, validate, attempts=2):
     state.pop("token")
     state.setdefault("completed", []).append(state.pop("job"))
     save(path, state)
-    return results if len(results) == len(requests) or state["attempt"] >= attempts else None
+    return results if poll_only or len(results) == len(requests) or state["attempt"] >= attempts else None
