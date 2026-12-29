@@ -3265,10 +3265,33 @@ button {
   margin-top: 16px;
 }
 
-.research-feedback button {
-  padding: 8px 12px;
+.research-feedback a {
+  margin: 0;
+  padding: 0;
   min-height: 44px;
-  border: 1px solid #61827d;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.research-feedback [role="alert"] {
+  flex-basis: 100%;
+}
+
+.research-votes {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.research-votes button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #50716d;
   border-radius: 12px;
   background: transparent;
   color: #eaf0ed;
@@ -3276,9 +3299,14 @@ button {
   font-size: 14px;
 }
 
-.research-feedback button[aria-pressed="true"] {
+.research-votes button[aria-pressed="true"] {
   background: #e89a78;
   color: #122a2b;
+}
+
+@media (max-width: 600px) {
+  .research-votes button { padding: 0; }
+  .research-votes button span { display: none; }
 }
 
 .daily-research-meta {
@@ -3898,16 +3926,24 @@ button {
 .math-inline {
   display: inline-block;
   max-width: 100%;
-  overflow-x: auto;
   vertical-align: middle;
   white-space: normal;
+}
+
+.math-inline, .math-display {
+  /* Keep wide equations swipeable without overlay bars on short formulas. */
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.math-inline::-webkit-scrollbar,
+.math-display::-webkit-scrollbar {
+  display: none;
 }
 
 .math-display {
   max-width: 100%;
   margin: 11px 0;
-  overflow-x: auto;
-  overflow-y: hidden;
   display: block;
   white-space: normal;
 }

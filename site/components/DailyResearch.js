@@ -127,12 +127,25 @@ export default function DailyResearch({ items, intro, rewind, status }) {
               <div className="research-feedback">
                 <a href={item.url} target="_blank" rel="noreferrer">Read the source ↗</a>
                 {item.code && <a href={item.code} target="_blank" rel="noreferrer">Code or model ↗</a>}
-                {!rewind && !offline && [1, -1].map(value => (
-                  <button type="button" key={value} aria-pressed={votes?.[item.id] === value}
-                    disabled={!votes || Boolean(pending)} onClick={() => rate(item.id, value)}>
-                    {value === 1 ? "More like this" : "Less like this"}
-                  </button>
-                ))}
+                {!rewind && !offline && (
+                  <div className="research-votes" role="group" aria-label="Reading preferences">
+                    {[1, -1].map(value => {
+                      const label = value === 1 ? "More like this" : "Less like this";
+                      return (
+                        <button type="button" key={value} aria-pressed={votes?.[item.id] === value}
+                          aria-label={label} title={label} disabled={!votes || Boolean(pending)}
+                          onClick={() => rate(item.id, value)}>
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                            <path transform={value === -1 ? "rotate(180 12 12)" : undefined}
+                              d="M7 10H3v11h4zm0 0 5-8h1a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2.4l-1.6 8a2 2 0 0 1-2 1.6H7" />
+                          </svg>
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {failed === item.id && <span role="alert">Couldn't save your preference. Try again.</span>}
               </div>
               {rewind && index === items.length - 1 && <div className="research-lead">
