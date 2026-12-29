@@ -7,8 +7,8 @@ source of truth for the features I want on the site.
 
 - Keep the daily dashboard and its sandbox IELTS tools private behind Google
   sign-in. Allow only the configured personal Google account.
-- Refresh daily content at 00:00 in the configured site timezone, or on the
-  first startup or visit after the date changes.
+- Start the new edition at 02:00 UTC year-round, or on the first startup
+  or visit after that cutoff. Keep the previous edition and bookmark until then.
 - Keep persistent history across restarts and avoid previously shown items.
   "On this day" content may naturally repeat each year.
 - Make every block self-contained: include the useful content directly and

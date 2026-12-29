@@ -9,8 +9,7 @@ import os
 import re
 import threading
 import uuid
-from datetime import UTC, date, datetime, timedelta
-from datetime import time as datetime_time
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, TYPE_CHECKING, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -18,8 +17,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator, ValidationError, field_validator
 
 if __package__:
+    from .daily_clock import edition_day, seconds_to_rollover
     from .math_catalog import ANALYSIS, LEVELS, PROBABILITY, PROBABILITY_SOURCE, Catalog
 else:
+    from daily_clock import edition_day, seconds_to_rollover
     from math_catalog import ANALYSIS, LEVELS, PROBABILITY, PROBABILITY_SOURCE, Catalog
 
 if TYPE_CHECKING:
@@ -282,7 +283,7 @@ class DailyMathService:
         return sources
 
     def _local_today(self) -> date:
-        return datetime.now(self.timezone).date()
+        return edition_day()
 
     def _empty_state(self) -> dict[str, Any]:
         return {
@@ -867,10 +868,4 @@ class DailyMathService:
                 await asyncio.sleep(15 * 60)
                 continue
 
-            now = datetime.now(self.timezone)
-            next_midnight = datetime.combine(
-                now.date() + timedelta(days=1),
-                datetime_time.min,
-                tzinfo=self.timezone,
-            )
-            await asyncio.sleep(max(60.0, (next_midnight - now).total_seconds() + 5))
+            await asyncio.sleep(seconds_to_rollover(date.fromisoformat(response.digest.date)))

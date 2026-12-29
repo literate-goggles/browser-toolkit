@@ -1,8 +1,7 @@
 """Personalized research selection. Source identity and revision tracking stay local."""
 
 import asyncio
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import date
 import hashlib
 import json
 import logging
@@ -20,9 +19,11 @@ from bs4 import BeautifulSoup
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator
 
 if __package__:
+    from .daily_clock import edition_day
     from .visuals import Scene, Visual, GUIDE, safe_visual
     from .research_batch import request, advance, save
 else:
+    from daily_clock import edition_day
     from visuals import Scene, Visual, GUIDE, safe_visual
     from research_batch import request, advance, save
 
@@ -616,8 +617,10 @@ async def editorial(folder, report, batch):
 
 
 def rewind_for(now=None):
-    london = ZoneInfo("Europe/London")
-    day = (now or datetime.now(london)).astimezone(london).date()
+    return _rewind_issue(edition_day(now))
+
+
+def _rewind_issue(day):
     index = (day - date(2026, 12, 29)).days
     if not 0 <= index < 7:
         return None
@@ -634,7 +637,7 @@ def read(path, default=None):
 
 
 def rewind_ids(day):
-    issue = rewind_for(datetime.combine(day, datetime.min.time(), ZoneInfo("Europe/London")))
+    issue = _rewind_issue(day)
     return {p["id"] for p in issue["papers"]} if issue else set()
 
 

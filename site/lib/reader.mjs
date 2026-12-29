@@ -1,3 +1,12 @@
+// Match api/daily_clock.py regardless of the device's timezone.
+export function editionNumber(now = Date.now()) {
+  return Math.floor((now - 2 * 60 * 60 * 1000) / 86_400_000);
+}
+
+export function editionDay(now) {
+  return new Date(editionNumber(now) * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function paperPage(section, id) {
   return section + ":paper:" + encodeURIComponent(id);
 }

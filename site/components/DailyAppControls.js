@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { editionDay } from "@/lib/reader.mjs";
 
 export function useOffline() {
   const [offline, setOffline] = useState(false);
@@ -17,7 +18,7 @@ export function useOffline() {
   return offline;
 }
 
-export default function DailyAppControls() {
+export default function DailyAppControls({ edition }) {
   const offline = useOffline();
   const [install, setInstall] = useState(null);
 
@@ -39,10 +40,8 @@ export default function DailyAppControls() {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
-    const london = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London" });
-    const day = london.format();
     function refresh() {
-      if (!document.hidden && london.format() !== day) location.reload();
+      if (!document.hidden && editionDay() !== edition) location.reload();
     }
     const timer = setInterval(refresh, 60_000);
     window.addEventListener("online", refresh);
@@ -52,7 +51,7 @@ export default function DailyAppControls() {
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [edition]);
 
   if (!install && !offline) return null;
   return (

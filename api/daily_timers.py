@@ -13,6 +13,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field
 
+if __package__:
+    from .daily_clock import edition_day
+else:
+    from daily_clock import edition_day
+
 
 TIMER_DURATION_SECONDS = 25 * 60
 TimerStatus = Literal["available", "running", "completed"]
@@ -202,7 +207,7 @@ class DailyTimerService:
         connection: sqlite3.Connection,
         now: datetime,
     ) -> DailyTimersResponse:
-        local_date = now.astimezone(self.timezone).date().isoformat()
+        local_date = edition_day(now).isoformat()
         now_iso = _utc_iso(now)
         activities: list[DailyTimerActivity] = []
         for activity in self.activities.values():
@@ -287,7 +292,7 @@ class DailyTimerService:
 
         now = self._now()
         now_iso = _utc_iso(now)
-        local_date = now.astimezone(self.timezone).date().isoformat()
+        local_date = edition_day(now).isoformat()
         ends_at = now + timedelta(seconds=int(activity["durationSeconds"]))
         with self._lock, self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")

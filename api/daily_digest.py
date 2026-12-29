@@ -11,7 +11,7 @@ import re
 import threading
 import unicodedata
 from collections.abc import Awaitable, Callable
-from datetime import date, datetime, time as datetime_time, timedelta, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote, urlparse
@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 try:
     from . import daily_research
+    from .daily_clock import edition_day, seconds_to_rollover
     from .daily_sayings import (
         SAYINGS_HISTORY_LIMIT,
         SAYINGS_VERSION,
@@ -30,6 +31,7 @@ try:
     )
 except ImportError:
     import daily_research
+    from daily_clock import edition_day, seconds_to_rollover
     from daily_sayings import (
         SAYINGS_HISTORY_LIMIT,
         SAYINGS_VERSION,
@@ -236,7 +238,7 @@ class DailyDigestService:
         self._refresh_lock = asyncio.Lock()
 
     def _local_today(self) -> date:
-        return datetime.now(self.timezone).date()
+        return edition_day()
 
     def _empty_state(self) -> dict[str, Any]:
         return {
@@ -1093,10 +1095,4 @@ class DailyDigestService:
                 await asyncio.sleep(15 * 60)
                 continue
 
-            now = datetime.now(self.timezone)
-            next_midnight = datetime.combine(
-                now.date() + timedelta(days=1),
-                datetime_time.min,
-                tzinfo=self.timezone,
-            )
-            await asyncio.sleep(max(60.0, (next_midnight - now).total_seconds() + 2))
+            await asyncio.sleep(seconds_to_rollover(date.fromisoformat(response.digest.date)))

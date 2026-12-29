@@ -12,6 +12,11 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+if __package__:
+    from .daily_clock import edition_day
+else:
+    from daily_clock import edition_day
+
 BOOKS = {
     "dal": ("ru", "В. Даль · Пословицы русского народа"),
     "khudyakov": ("ru", "И. Худяков · Великорусские загадки"),
@@ -206,7 +211,7 @@ class RiddleService:
         db.executemany("DELETE FROM pool WHERE id=?", drop)
 
     def today(self, target=None):
-        target = target or datetime.now(self.zone).date()
+        target = target or edition_day(datetime.now(self.zone))
         day = target.isoformat()
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")

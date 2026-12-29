@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { levels } from "@/app/vocab/phrasebook/phrases";
 import { speakText } from "@/lib/speech";
+import { editionNumber } from "@/lib/reader.mjs";
 import FrenchGloss from "./FrenchGloss";
 import DailyMathPractice from "./DailyMathPractice";
 import DailyOpeningNames from "./DailyOpeningNames";
@@ -32,7 +33,7 @@ function DailyFrench() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     function updateDay() {
-      setDay(Math.floor(Date.now() / 86400000));
+      setDay(editionNumber());
     }
     updateDay();
     const interval = window.setInterval(updateDay, 60000);

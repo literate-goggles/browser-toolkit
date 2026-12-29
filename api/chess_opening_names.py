@@ -22,6 +22,11 @@ import chess.pgn
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+if __package__:
+    from .daily_clock import edition_day
+else:
+    from daily_clock import edition_day
+
 FetchText = Callable[[str], Awaitable[str]]
 SOURCE_REPOSITORY = "https://github.com/lichess-org/chess-openings"
 SOURCE_URLS = tuple(
@@ -356,7 +361,7 @@ class ChessOpeningNamesService:
 
     async def daily_pages(self, timezone_name: str) -> OpeningPages:
         pool = await self._load()
-        day = datetime.now(ZoneInfo(timezone_name)).date().isoformat()
+        day = edition_day(datetime.now(ZoneInfo(timezone_name))).isoformat()
         rng = random.Random("opening-names:" + day)
         used = set()
         drills = []

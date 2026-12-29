@@ -72,7 +72,7 @@ alternatives for automatic multiple-choice scoring; correct positions remain in
 the sampling pool. When child lines exist, some drills also accept every
 represented next book move on the interactive board.
 
-The first riddle request per date in `DAILY_TIMEZONE` saves six IDs in one
+The first riddle request per Daily edition saves six IDs in one
 SQLite transaction. The sampler uses the least-served questions first, then
 prefers different answers (including a 30-day cooldown), difficulty levels
 and books. It relaxes these preferences when a pool runs low. Back up
@@ -132,7 +132,7 @@ set of marks with numeric postfix expressions, sliders, readouts and step frames
 Validation lives in `visuals.py`; React renders SVG locally. No per-click model cost.
 
 The [Rewind](../RESEARCH_REWIND_2026.md) is already built. The API appends
-one static issue by London date independently of the cached digest. To rebuild
+one static issue by edition date independently of the cached digest. To rebuild
 from curated sources, run `python -m api.scripts.prepare_rewind` (paid Batch
 if no saved results), then `python -m api.scripts.package_rewind` from the root.
 Rewind never affects discovery or feedback.
@@ -146,9 +146,10 @@ before normalization); the latest 20 titles also inform semantic selection.
 Free car images are resolved separately through
 Wikipedia's PageImages API, so the model never supplies image URLs. The result
 and persistent non-repetition history are stored in `api/daily.json`. A
-background scheduler refreshes after midnight in `DAILY_TIMEZONE`; the first
-request after a date change is a synchronous fallback if the scheduled refresh
-has not finished.
+background scheduler starts the new edition at 02:00 UTC year-round. The first
+request after the cutoff is a fallback if the scheduled refresh has not finished.
+Research, Rewind, maths, French cards, chess, riddles, timers and reader
+bookmarks use the same cutoff. Spending retains calendar days in `DAILY_TIMEZONE`.
 
 The same digest fetches the complete "Русские пословицы" and alphabetical
 "English proverbs" Wikiquote pages at daily creation time, extracts their
@@ -234,7 +235,7 @@ is required. The API owns the start and end timestamps: reloading or closing
 the page cannot pause a running timer. The schema keeps activity, local date,
 duration, start, scheduled end, and completion timestamps for later totals,
 streaks, and calendar statistics. Only one focus timer may run at once, and
-each activity can be completed once per local day.
+each activity can be completed once per Daily edition.
 
 ## Setup
 

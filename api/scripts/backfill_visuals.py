@@ -1,12 +1,11 @@
 """One-off illustration pass. Run once to prepare, inspect results, then --apply with writers stopped."""
 import asyncio
 import sys
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict
 
 from api.main import OPENAI_API_KEY, OpenAIBatch, daily_service, daily_math_service, spending
+from api.daily_clock import edition_day
 from api.daily_research import read
 from api.research_batch import advance, request, settings, save
 from api.visuals import Scene, SCENE_GUIDE
@@ -19,7 +18,7 @@ class Addition(BaseModel):
 
 
 async def main():
-    day = str(datetime.now(ZoneInfo("Europe/London")).date())
+    day = str(edition_day())
     root = daily_service.research_folder
     path = root / f"visuals-{day}.json"
     report_path = root / "editions" / day / "report.json"

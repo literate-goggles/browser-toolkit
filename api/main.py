@@ -42,6 +42,7 @@ try:
     from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from .research_batch import settings as research_settings
     from .daily_research import rewind_for
+    from .daily_clock import edition_day
     from .openai_batch import OpenAIBatch
     from .spending import Spending
     from .riddles import default_service as riddle_service
@@ -87,6 +88,7 @@ except ImportError:
     from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
     from research_batch import settings as research_settings
     from daily_research import rewind_for
+    from daily_clock import edition_day
     from openai_batch import OpenAIBatch
     from spending import Spending
     from riddles import default_service as riddle_service
@@ -1629,7 +1631,7 @@ class ReaderBookmark(StrictModel):
 def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None, book: bool = False):
     _no_store(response)
     now = datetime.now(daily_timer_service.timezone)
-    day = "french-book" if book else now.date().isoformat()
+    day = "french-book" if book else edition_day(now).isoformat()
     if bookmark:
         if bookmark.day != day:
             raise HTTPException(409, "Bookmark belongs to a different edition")

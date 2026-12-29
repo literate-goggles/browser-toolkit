@@ -99,6 +99,15 @@ class DailyTimerServiceTests(unittest.TestCase):
         self.assertEqual(response.date, "2026-07-27")
         self.assertEqual(response.activities[0].status, "running")
 
+    def test_completion_survives_midnight_until_0200_utc(self):
+        self.clock.current = datetime(2026, 12, 30, 0, 15, tzinfo=timezone.utc)
+        self.assertEqual(self.service.start("english-reading").date, "2026-12-29")
+        self.clock.current = self.clock.current.replace(hour=1, minute=59, second=59)
+        self.assertEqual(self.service.get().stats.completedToday, 1)
+        self.clock.current += timedelta(seconds=1)
+        self.assertEqual(self.service.get().stats.completedToday, 0)
+        self.assertEqual(self.service.start("english-reading").date, "2026-12-30")
+
     def test_stats_store_completed_minutes(self) -> None:
         service = DailyTimerService(
             database_file=self.database_file,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { readerIndex } from "@/lib/reader.mjs";
+import { editionDay, readerIndex } from "@/lib/reader.mjs";
 import DailyAppControls from "./DailyAppControls";
 
 const shortcuts = new Map([
@@ -9,8 +9,6 @@ const shortcuts = new Map([
   ["chess", "opening-page-1"],
   ["math", "math-page-1"],
 ]);
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 function saveBookmark(bookmark, key) {
   try {
@@ -27,8 +25,8 @@ function readBookmark(key, day) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved?.day === day) return saved;
-    if (day === today() && saved?.day === new Date().toDateString()) {
-      return { day: today(), page: saved.page, updatedAt: 1, pending: true };
+    if (day === editionDay() && saved?.day === new Date().toDateString()) {
+      return { day, page: saved.page, updatedAt: 1, pending: true };
     }
   } catch {
     // Storage can be unavailable in private browsing.
@@ -38,7 +36,7 @@ function readBookmark(key, day) {
 
 export default function DailyReader({ children, book = false, tools, onPageChange }) {
   const bookmarkKey = book ? "french-reader:bookmark" : "daily-reader:bookmark";
-  const edition = book ? "french-book" : today();
+  const [edition] = useState(() => book ? "french-book" : editionDay());
   const content = useRef(null);
   const gesture = useRef(null);
   const [pages, setPages] = useState([]);
@@ -85,13 +83,8 @@ export default function DailyReader({ children, book = false, tools, onPageChang
 
   useEffect(() => {
     const root = content.current;
-    let day = today();
     function restore() {
-      if (document.hidden) return;
-      if (today() !== day) {
-        setControls(false);
-        day = today();
-      }
+      if (document.hidden || (!book && editionDay() !== edition)) return;
       const bookmark = readBookmark(bookmarkKey, edition);
       setPageKey(bookmark?.page || null);
       void sync(bookmark);
@@ -230,7 +223,7 @@ export default function DailyReader({ children, book = false, tools, onPageChang
           </label>
           <button type="button" aria-label="Next page" disabled={index >= pages.length - 1} onClick={() => go(index + 1)}>→</button>
         </div>
-        {book ? tools : <DailyAppControls />}
+        {book ? tools : <DailyAppControls edition={edition} />}
       </nav>
       {!controls && <button className="daily-reader-show" aria-label="Show reading controls" onClick={() => setControls(true)}>☰</button>}
     </div>

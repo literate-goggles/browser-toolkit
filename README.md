@@ -68,8 +68,8 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 - short introductions to important car models;
 - public-domain Russian poetry for memory practice.
 
-FastAPI refreshes the digest at midnight in the configured timezone, with a
-first-visit fallback after a date change. The generated digest and selection
+FastAPI starts the daily refresh at 02:00 UTC year-round, with a first-visit
+fallback after the cutoff. The generated digest and selection
 history persist in `api/daily.json`, preventing research, sayings, cars, and
 poetry from repeating across restarts. All LLM generation uses
 OpenAI GPT-6.1 Terra through the Responses API; the problem studio keeps
