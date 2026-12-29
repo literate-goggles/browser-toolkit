@@ -197,6 +197,59 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn(BLOG["id"], r.read(rejected))
             self.assertNotEqual(r.fingerprint(dict(BLOG, text="old")), r.fingerprint(dict(BLOG, text="new")))
 
+    async def test_consecutive_late_selections_review_without_waiting(self):
+        state = {"history": {"research": []}}
+        client = AsyncMock()
+        async def submit(requests, token):
+            return "terra" if "select" in requests else "astra"
+        client.submit.side_effect = submit
+        day = TODAY
+        pending_day = TODAY
+        async def poll(job):
+            if job == "astra":
+                return {"0": assessment()}
+            if pending_day < day:
+                return {"select": {"picks": [pick(PAPER)]}}
+            return None
+        client.poll.side_effect = poll
+        async def enrich(_, row):
+            return dict(row, evidence="paper")
+
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", return_value=[PAPER, BLOG]), \
+                patch.object(r, "enrich", enrich):
+            root = Path(tmp)
+            factory = lambda name: client
+            await r.schedule(root, state, day, root/"db", factory)
+            day += timedelta(days=1)
+            await r.schedule(root, state, day, root/"db", factory)
+            pending_day = day
+            for _ in range(2):
+                await r.schedule(root, state, day, root/"db", factory)
+            self.assertEqual(["select" in c.args[0] for c in client.submit.await_args_list],
+                             [True, False, True])
+            self.assertTrue(r.read(root/"runs"/str(day)/"selection.json")["token"])
+            report = r.read(root/"editions"/str(day)/"report.json")
+            self.assertEqual([p["id"] for p in report["items"]], [PAPER["id"]])
+
+    async def test_missing_version_falls_back_to_rejected_content(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"rejected.json"
+            original = dict(PAPER, version=2, text="Paper body")
+            r.remember_rejections(path, {"0": original}, {"0": None})
+            rejected = r.read(path)
+            unknown = dict(original, version=0)
+            self.assertTrue(r.was_rejected(unknown, rejected))
+            self.assertTrue(r.was_rejected(PAPER, rejected))
+            self.assertFalse(r.was_rejected(dict(original, version=3), rejected))
+            self.assertFalse(r.was_rejected(dict(unknown, text="Changed body"), rejected))
+            client = AsyncMock()
+            batch.save(root/"candidates.json", {"rows": {}, "sources":[]})
+            with patch.object(r, "enrich", return_value=dict(unknown, **pick(PAPER))):
+                await r.prepare(root, {}, TODAY, None, lambda name: client,
+                                carry={PAPER["id"]: unknown}, rejection_path=path)
+            client.submit.assert_not_awaited()
+
     async def test_no_rewind_collision_or_future_freeze(self):
         day = date(2026, 12, 29)
         key = next(iter(r.rewind_ids(day)))

@@ -495,9 +495,25 @@ def choices(result, rows):
 
 
 def fingerprint(row):
-    if row.get("version"):
-        return "v" + str(row["version"])
-    return hashlib.sha256((row.get("text") or row["summary"]).encode()).hexdigest()
+    text = row.get("text") or row.get("summary", "")
+    return hashlib.sha256(" ".join(text.split()).encode()).hexdigest() if text else ""
+
+
+def was_rejected(row, rejected):
+    version, digest = row.get("version"), fingerprint(row)
+    for entry in rejected.get(row["id"], []):
+        if isinstance(entry, str):  # Old version-only or hash-only records.
+            if entry in (f"v{version}", digest):
+                return True
+            continue
+        if version and entry["version"] and version != entry["version"]:
+            continue
+        if digest and (entry["hash"] == digest or
+                       (not row.get("text") and entry.get("abstract") == digest)):
+            return True
+        if version and version == entry["version"] and (not digest or not entry["hash"]):
+            return True
+    return False
 
 
 def remember_rejections(path, articles, reviews):
@@ -509,7 +525,11 @@ def remember_rejections(path, articles, reviews):
         if result is None and key in articles:
             row = articles[key]
             versions = rejected.setdefault(row["id"], [])
-            identity = fingerprint(row)
+            identity = {"version": row.get("version", 0), "hash": fingerprint(row),
+                        "abstract": fingerprint({"summary": row.get("summary")})}
+            if identity["version"] and f"v{identity['version']}" in versions:
+                versions.remove(f"v{identity['version']}")
+                changed = True
             if identity not in versions:
                 versions.append(identity)
                 changed = True
@@ -530,8 +550,7 @@ async def prepare(folder, state, target, database, batch, reserved=(), clock=Non
         if not candidates.exists():
             source = await discovery(client, state, target, database)
             for key, row in list(source["rows"].items()):
-                if key in reserved or key in carry or (row.get("version") and
-                        fingerprint(row) in rejected.get(key, [])):
+                if key in reserved or key in carry:
                     del source["rows"][key]
             source["data"]["candidates"] = [card for card in source["data"]["candidates"]
                                             if card["id"] in source["rows"]]
@@ -552,7 +571,7 @@ async def prepare(folder, state, target, database, batch, reserved=(), clock=Non
         if not inputs.exists():
             enriched = await bounded(selected.values(), lambda row: enrich(client, row))
             ready = [row for row in enriched if row and
-                     fingerprint(row) not in rejected.get(row["id"], [])]
+                     not was_rejected(row, rejected)]
             save(inputs, {str(i): row for i, row in enumerate(ready)})
             if carry:
                 save(folder / "accepted.json", {row["id"]: row["version"] for row in enriched
@@ -683,9 +702,11 @@ async def schedule(root, state, today, database, batch, clock=None):
                 continue
             if not read(old / "editorial.json").get("token"):
                 save(old / "drained.json", True)
-    for old in sorted(runs.glob("????-??-??"), reverse=True) + sorted(root.glob("????-??-??")):
+    queue = root / "carry" / str(today)
+    for old in (sorted(runs.glob("????-??-??"), reverse=True)
+                + sorted(queue.parent.glob("????-??-??")) + sorted(root.glob("????-??-??"))):
         # Revisit old drained runs once to import pre-upgrade decisions.
-        if old == folder or (old / "processed.json").exists():
+        if old in (folder, queue) or (old / "processed-v2.json").exists():
             continue
         try:
             await collect(old, batch)
@@ -726,13 +747,45 @@ async def schedule(root, state, today, database, batch, clock=None):
                 reserved.add(item["id"])
                 if item["id"] not in blocked:
                     reserve.setdefault(item["id"], item)
-                    if old.parent == runs:
+                    if old.parent in (runs, queue.parent):
                         fresh.add(item["id"])
         if not waiting and not pending:
-            save(old / "processed.json", True)
+            save(old / "processed-v2.json", True)
 
-    if report and (report.get("legacy") or (report["status"] == "ready" and (folder / "done.json").exists())):
+    if (report and report.get("legacy")) or (clock and clock() != today):
         return
+
+    # A separate review-only run can progress even if every selection takes 24h.
+    # Its inputs and job survive restarts and are drained like any other run.
+    reserved.update(row["id"] for row in read(folder / "articles.json", {}).values())
+    carry = {key: max((row for _, row in entries), key=lambda row: row["version"])
+             for key, entries in late.items() if key not in reserved}
+    carrying = False
+    if carry or queue.exists():
+        if not (queue / "candidates.json").exists():
+            save(queue / "candidates.json", {"rows": {}, "sources": []})
+        try:
+            result = read(queue / "done.json")
+            if not result:
+                result = await prepare(queue, state, today, database, batch, clock=clock,
+                                       carry=carry, rejection_path=rejection_path)
+                if result:
+                    save(queue / "done.json", result)
+            carrying = result is None
+            if result or (queue / "reviews.json").exists():
+                accepted = read(queue / "accepted.json", {})
+                for key in accepted.keys() & carry.keys():
+                    for old, row in late[key]:
+                        if row["version"] <= accepted[key]:
+                            save(old / "carried.json", read(old / "carried.json", []) + [key])
+            for item in (result or {}).get("items", []):
+                if unseen(item, history, archive):
+                    reserve.setdefault(item["id"], item)
+                    fresh.add(item["id"])
+        except Exception:
+            logger.exception("Could not advance carried selections")
+            carrying = True
+        reserved.update(row["id"] for row in read(queue / "articles.json", {}).values())
     if clock and clock() != today:
         return
     # Save the morning selection before starting today's discovery.
@@ -747,17 +800,8 @@ async def schedule(root, state, today, database, batch, clock=None):
     outcome = read(done)
     if not outcome:
         try:
-            carry = {key: max((row for _, row in entries), key=lambda row: row["version"])
-                     for key, entries in late.items() if key not in reserved}
             outcome = await prepare(folder, state, today, database, batch, reserved, clock,
-                                    carry, rejection_path)
-            # Crossing midnight during enrichment must leave the source unclaimed.
-            if carry and (outcome or (folder / "reviews.json").exists()):
-                queued = read(folder / "accepted.json", {})
-                for key in queued.keys() & carry.keys():
-                    for old, row in late[key]:
-                        if row["version"] <= queued[key]:
-                            save(old / "carried.json", read(old / "carried.json", []) + [key])
+                                    rejection_path=rejection_path)
             if outcome:
                 save(done, outcome)
         except Exception:
@@ -779,8 +823,8 @@ async def schedule(root, state, today, database, batch, clock=None):
             items.setdefault(item["id"], item)
     if not outcome and not items:
         return
-    status = "ready" if len(items) >= CAP or (items and outcome) else (
-        outcome["status"] if outcome else "pending")
+    status = "ready" if len(items) >= CAP else (
+        "pending" if carrying or not outcome else "ready" if items else outcome["status"])
     next_report = dict(items=sorted(items.values(), key=lambda p: -p["importance"])[:CAP],
                        status=status, sources=(outcome or {}).get("sources", []), intro="")
     if next_report != report:
