@@ -77,6 +77,23 @@ class ChessOpeningNamesServiceTests(unittest.IsolatedAsyncioTestCase):
             ["Italian Game: Classical Variation"],
         )
 
+    async def test_fifth_page_uses_deep_line_and_caps_at_twenty_moves(self):
+        # Legal synthetic fixture: 20 full moves, plus an over-limit continuation.
+        line = " ".join(["Nf3 Nf6 Ng1 Ng8"] * 9 + ["e4 e5 Nf3 Nc6"])
+        self.fetcher.return_value = OPENING_TSV + (
+            "B20\tSicilian Defense\t1. e4 c5 2. Nf3 d6\n"
+            "D10\tSlav Defense\t1. d4 d5 2. c4 c6\n"
+            "C50\tMedium\t1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6\n"
+            "C50\tLong\t1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3\n"
+            f"C44\tDeep\t{line}\nC44\tToo deep\t{line} d4\n"
+        )
+        pages = await self.service.daily_pages("UTC")
+        self.assertEqual(len(pages.drills), 5)
+        self.assertEqual(pages.drills[-1].ply, 40)
+        self.assertEqual(pages.drills[-1].moveNumber, 21)
+        self.assertTrue(all(p.ply <= 22 for p in pages.drills[:-1]))
+        self.assertNotIn("Too deep", [p.name for p in await self.service._load()])
+
     async def test_options_match_detail_across_unrelated_openings(self) -> None:
         italian, classical = await self.service._load()
         alternatives = [

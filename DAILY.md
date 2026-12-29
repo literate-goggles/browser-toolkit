@@ -61,7 +61,8 @@ run at a time and only one completion per activity per day.
 ## Chess opening names
 
 Sample five distinct named positions daily, each on its own page, at varied
-depths from the CC0 Lichess
+depths (4–40 half-moves). Use the fifth page for a position beyond move 11
+when available. Draw from the CC0 Lichess
 `chess-openings` dataset. Show the board before the move sequence and make me
 choose the opening family and variation from plausible alternatives, then mark
 the answer automatically. After revealing the answer, sometimes ask me to play

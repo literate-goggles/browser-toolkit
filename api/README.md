@@ -65,8 +65,9 @@ but the homepage panel and automatic question-generation worker are disabled.
 Opening-name practice downloads and caches the official Lichess
 `chess-openings` `a.tsv` through `e.tsv` source files. Only exact named
 positions are sampled, so a deeper variation is never shown before its defining
-moves have occurred. Sampling is balanced across shallow, medium, and deep
-positions. Each response includes the exact name and plausible randomized
+moves have occurred. Sample at 4–40 plies. The first four pages cover shallow,
+medium and deeper openings, with a fifth for a named position beyond 22
+plies when available. Each response includes the exact name and plausible randomized
 alternatives for automatic multiple-choice scoring; correct positions remain in
 the sampling pool. When child lines exist, some drills also accept every
 represented next book move on the interactive board.

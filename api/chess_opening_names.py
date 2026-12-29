@@ -28,10 +28,10 @@ SOURCE_URLS = tuple(
     f"https://raw.githubusercontent.com/lichess-org/chess-openings/master/{volume}.tsv"
     for volume in "abcde"
 )
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 CACHE_MAX_AGE = timedelta(days=30)
 MIN_PLY = 4
-MAX_PLY = 22
+MAX_PLY = 40
 UCI_PATTERN = r"^[a-h][1-8][a-h][1-8][qrbn]?$"
 
 
@@ -51,7 +51,7 @@ class OpeningNameDrill(StrictModel):
     name: str = Field(min_length=2, max_length=220)
     fen: str = Field(min_length=20, max_length=120)
     ply: int = Field(ge=MIN_PLY, le=MAX_PLY)
-    moveNumber: int = Field(ge=1, le=20)
+    moveNumber: int = Field(ge=1, le=MAX_PLY // 2 + 1)
     sideToMove: Literal["white", "black"]
     orientation: Literal["white"] = "white"
     movesBefore: str = Field(min_length=2, max_length=1_200)
@@ -270,7 +270,7 @@ class ChessOpeningNamesService:
                 source_texts = await asyncio.gather(
                     *(self._fetch_text(url) for url in SOURCE_URLS)
                 )
-                positions = self._build_pool(source_texts)
+                positions = await asyncio.to_thread(self._build_pool, source_texts)
                 self._write_cache(positions)
                 self._pool = positions
                 return positions
@@ -286,7 +286,9 @@ class ChessOpeningNamesService:
             return 0
         if position.ply <= 12:
             return 1
-        return 2
+        if position.ply <= 22:
+            return 2
+        return 3
 
     @staticmethod
     def _name_options(
@@ -358,8 +360,10 @@ class ChessOpeningNamesService:
         rng = random.Random("opening-names:" + day)
         used = set()
         drills = []
-        for _ in range(min(5, len(pool))):
-            response = self._sample(pool, used, rng)
+        # Reserve one page for the smaller set of positions beyond move 11.
+        depths = [0, 1, 2, rng.randrange(3), 3]
+        for depth in depths:
+            response = self._sample(pool, used, rng, depth)
             drills.append(response.drill)
             fen = response.drill.fen.split()[:4]
             used.update(p.id for p in pool if p.fen.split()[:4] == fen)
@@ -373,14 +377,14 @@ class ChessOpeningNamesService:
             sourceUrl=SOURCE_REPOSITORY,
         )
 
-    def _sample(self, pool, excluded_ids, rng):
+    def _sample(self, pool, excluded_ids, rng, depth=None):
         candidates = [position for position in pool if position.id not in excluded_ids]
         if not candidates:
             candidates = pool
         by_depth: dict[int, list[OpeningPosition]] = defaultdict(list)
         for candidate in candidates:
             by_depth[self._depth_bucket(candidate)].append(candidate)
-        depth_bucket = rng.choice(list(by_depth))
+        depth_bucket = depth if depth in by_depth else rng.choice(list(by_depth))
         position = rng.choice(by_depth[depth_bucket])
         side_to_move: Literal["white", "black"] = (
             "white" if chess.Board(position.fen).turn else "black"
