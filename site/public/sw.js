@@ -1,23 +1,14 @@
-// Daily is a private reader. Only these GETs can be replayed, and only on
-// network failure. Never cache sign-in, spending, timers or mutations.
-const prefix = "daily-reader-";
-const today = () => new Date().toISOString().slice(0, 10);
-const cacheName = () => prefix + today();
+// Only the separate French chapter supports downloads. Purge old Daily caches on upgrade.
 const bookCache = "french-chapter-1";
 const bookPage = "/french-reader/";
 const chapter = "/api/daily/french-reader";
 const downloads = new Map();
-const deck = "/vocab/vocab-fr-basic.json";
-const dataPaths = ["/api/daily", "/api/daily/math", "/api/daily/riddles",
-  "/api/daily/opening-names/pages", deck];
-let preparing;
 let generation = 0;
 
 async function clean(all = false) {
   if (all) generation++;
   const names = await caches.keys();
-  await Promise.all(names.filter(name => (all && name === bookCache) || name.startsWith(prefix) &&
-    (all || name !== cacheName())).map(name => caches.delete(name)));
+  await Promise.all(names.filter(name => (all && name === bookCache) || name.startsWith("daily-reader-")).map(name => caches.delete(name)));
 }
 
 self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
@@ -33,33 +24,7 @@ async function network(request) {
   return response;
 }
 
-function carImage(url) {
-  return url.origin === "https://thumb.wikimedia.org" && url.pathname.startsWith("/wikipedia/");
-}
-
-async function saveImages(cache, cars) {
-  // Optional: a missing Wikimedia thumbnail should never block offline reading.
-  await Promise.allSettled(cars.map(async ({ imageUrl }) => {
-    if (!imageUrl || !carImage(new URL(imageUrl)) || await cache.match(imageUrl)) return;
-    const image = await fetch(imageUrl, { credentials: "omit", referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(8000) });
-    if (image.ok && image.headers.get("content-type")?.startsWith("image/")) {
-      await cache.put(imageUrl, image);
-    }
-  }));
-}
-
-async function saveData(cache, path, response) {
-  if (!response.ok) return false;
-  const data = await response.clone().json();
-  if (path === deck ? !data.items?.length :
-      (data.digest?.date ?? data.date) !== today() || data.stale || data.preparing) return false;
-  await cache.put(path, response);
-  if (path === "/api/daily") await saveImages(cache, data.digest.cars || []);
-  return true;
-}
-
-async function saveShell(cache, path = "/") {
+async function saveShell(cache, path) {
   const page = await network(new Request(new URL(path, location.origin), { cache: "no-store" }));
   if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) throw Error("No reader");
   const html = await page.clone().text();
@@ -77,28 +42,6 @@ async function saveShell(cache, path = "/") {
   }));
   // Publish the entry point last so a failed update leaves the previous build usable.
   await cache.put(path, page);
-}
-
-async function prepare(script) {
-  const token = generation;
-  await clean();
-  const cache = await caches.open(cacheName());
-  if (token !== generation) return false;
-  const keys = new Set((await cache.keys()).map(key => new URL(key.url).pathname));
-  const cached = await cache.match("/api/daily");
-  const partial = async response => {
-    if (!response) return false;
-    const {digest} = await response.json();
-    return ["pending", "failed"].includes(digest?.researchStatus);
-  };
-  const incomplete = await partial(cached);
-  const missing = dataPaths.filter(path => !keys.has(path) || (path === "/api/daily" && incomplete));
-  const jobs = missing.map(async path => saveData(cache, path, await network(path)));
-  if (!keys.has("/") || !keys.has(script)) jobs.push(saveShell(cache).then(() => true));
-  const result = await Promise.allSettled(jobs);
-  if (generation !== token) return false;
-  if (await partial(await cache.match("/api/daily"))) return "partial";
-  return result.every(item => item.value === true);
 }
 
 async function prepareBook({ voice, script }, notify) {
@@ -147,33 +90,16 @@ self.addEventListener("message", event => {
         .finally(() => downloads.delete(voice)));
     }
     event.waitUntil(downloads.get(voice));
-    return;
   }
-  if (event.data?.type !== "prepare-reader" || new URL(event.source.url).pathname !== "/") return;
-  preparing ??= prepare(event.data.script).catch(() => false).finally(() => { preparing = null; });
-  event.waitUntil(preparing.then(status => event.source.postMessage({
-    type: "reader-status", ready: status === true, partial: status === "partial",
-  })));
 });
 
 async function read(request, path) {
   try {
     return await network(request);
   } catch (error) {
-    if (path === "/") await clean();
-    const cached = await caches.match(path, { cacheName: cacheName() }) ||
-      await caches.match(path, { cacheName: bookCache });
-    if (cached && dataPaths.includes(path)) {
-      const headers = new Headers(cached.headers);
-      headers.set("X-Daily-Offline", "1");
-      return new Response(cached.body, { headers });
-    }
+    const cached = await caches.match(path, { cacheName: bookCache });
     if (cached) return cached;
-    if (path !== "/") throw error;
-    return new Response('<meta name="viewport" content="width=device-width"><title>Daily</title>' +
-      '<main style="font:1.2rem system-ui;padding:8%;color:#102b2d"><h1>Daily</h1>' +
-      '<p>Connect to load today&#39;s edition.</p><a href="/">Try again</a></main>',
-      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    throw error;
   }
 }
 
@@ -181,11 +107,6 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
-  if (request.destination === "image" && carImage(url)) {
-    event.respondWith(caches.match(request, { cacheName: cacheName() })
-      .then(saved => saved || fetch(request)));
-    return;
-  }
   if (url.origin !== location.origin) return;
   const path = url.pathname;
   if (/^\/auth\/(login|logout)\/?$/.test(path)) {
@@ -200,27 +121,7 @@ self.addEventListener("fetch", event => {
     event.respondWith(caches.match(path, { cacheName: bookCache }).then(clip => clip || network(request)));
     return;
   }
-  if (path === "/" && request.mode === "navigate") {
-    event.respondWith(read(request, "/"));
-    return;
-  }
-  if (url.search || !(dataPaths.includes(path) || path.startsWith("/_next/static/"))) return;
-  const token = generation;
-  const response = read(request, path);
-  event.respondWith(response);
-  // Refresh the saved edition after progress changes and normal polling.
-  if (dataPaths.includes(path)) {
-    event.waitUntil(response.then(async result => {
-      if (!result.ok) return;
-      const offline = result.headers.has("X-Daily-Offline");
-      const copy = offline ? null : result.clone();
-      if (path === "/api/daily/math" && event.clientId) {
-        const client = await clients.get(event.clientId);
-        client?.postMessage({ type: "reader-network", offline });
-      }
-      if (!copy || token !== generation) return;
-      const cache = await caches.open(cacheName());
-      if (token === generation) await saveData(cache, path, copy);
-    }).catch(() => {}));
+  if (path.startsWith("/_next/static/") && request.referrer.startsWith(location.origin + bookPage)) {
+    event.respondWith(read(request, path));
   }
 });

@@ -17,18 +17,9 @@ focus and reconnect. Offline turns are saved locally; the latest turn wins.
 The shared SQLite bookmark resets with the UTC edition.
 
 Install Daily from the browser or the reader menu where supported. The app
-includes shortcuts to French, chess and math. Opening the reader online
-automatically saves the current UTC day's edition on that device. Look for
-"Today is ready offline" in the menu before disconnecting. Partial copies
-refresh while connected when pending research arrives. Reading, chess,
-French cards and math solutions work offline; progress writes, timers and
-spending require a connection. Reopen offline solution previews online to
-count them. Car photos are best effort.
-
-Use a trusted device: cached reading material is available locally without
-rechecking Google while disconnected. The worker clears its cache at sign-out
-or a login redirect, and ignores expired editions, pruning them on next use.
-Only the manifest, app icons and service worker need public nginx routes in
+includes shortcuts to French, chess and math. Daily reads the live edition without
+an offline download. Research and Rewind keep distinct, stable paper bookmarks
+even when later reviews reorder the pages. Only the manifest, app icons and service worker need public nginx routes in
 addition to the favicons. Keep the reader HTML and APIs behind Google auth.
 
 The private [French reader](https://daily.chebakov.me/french-reader/) uses
@@ -65,7 +56,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   to tune future editions; press the same button again to undo;
 - [2026 Research Rewind](RESEARCH_REWIND_2026.md): five extra pages at the end
   each day from December 29 through January 4 (London). Research and maths
-  support offline illustrations and local interactive examples;
+  support custom interactive illustrations and local interactive examples;
 - 20 daily math and ML problem pages drawn from a numbered exercise
   catalog and labeled system design cases. See daily and overall progress, open a
   solution to complete a problem, skip for 14 days or report broken items;
