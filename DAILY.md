@@ -17,8 +17,10 @@ source of truth for the features I want on the site.
 - Use a full-screen reader on desktop and mobile. Turn pages with the edges
   or arrow keys, toggle the menu in the center, and resume the last page
   across devices on the same day. Start a new day on the cover.
-- Make Daily installable and automatically preload today's reader for offline
-  use. Clear saved editions on sign-out. Keep server changes online-only.
+- Keep Daily installable and online. Save bookmarks by paper, not position.
+  Use optional interactive diagrams, plots and numerical experiments across
+  research, Rewind and maths. Label illustrations separately from measurements.
+  Run all interactions locally; never execute generated code.
 
 ## French reader
 
@@ -116,7 +118,8 @@ Use arXiv for metadata and evidence. Follow [my profile](api/research_profile.md
 10% adjacent ideas and 5% surprises over time. Revisit only with new evidence.
 
 Discover fresh papers daily. Publish completed unseen reviews, carry late
-ones forward, and exclude today's Rewind. Add an editorial when ready. Sort by importance, then relevance. Give each
+selections and reviews forward, and exclude today's Rewind. Remember rejected
+versions until the paper changes. Add an editorial when ready. Sort by importance, then relevance. Give each
 paper 1-3 stars and cover TL;DR, what's new, mechanism, evidence and why
 I should care. Use original figures or interactive examples when clearer.
 Prepare via Batch only: Terra low for selection and editorial, Astra xhigh

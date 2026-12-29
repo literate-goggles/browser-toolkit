@@ -20,10 +20,10 @@ from bs4 import BeautifulSoup
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator
 
 if __package__:
-    from .visuals import Visual, GUIDE, safe_visual
+    from .visuals import Scene, Visual, GUIDE, safe_visual
     from .research_batch import request, advance, save
 else:
-    from visuals import Visual, GUIDE, safe_visual
+    from visuals import Scene, Visual, GUIDE, safe_visual
     from research_batch import request, advance, save
 
 logger = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ class ResearchItem(Strict):
     related: list[str] = Field(default_factory=list)
     importance: Literal[1, 2, 3] | None = None
     review: Review | LegacyReview | None = None
-    visual: Annotated[Visual | None, BeforeValidator(safe_visual)] = None
+    visual: Annotated[Visual | Scene | None, BeforeValidator(safe_visual)] = None
     visualSection: str = ""
     figure: dict | None = None
     # Keep already downloaded editions readable.
@@ -283,7 +283,7 @@ class Assessment(Strict):
     related: list[str]
     importance: Literal[1, 2, 3]
     review: Review
-    visual: Annotated[Visual | None, BeforeValidator(safe_visual)]
+    visual: Annotated[Visual | Scene | None, BeforeValidator(safe_visual)]
     visualSection: Literal["method", "result", "novelty", "whyItMatters", "tldr"]
     figureIndex: Literal[0, 1, 2, 3]
 

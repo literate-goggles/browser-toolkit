@@ -248,6 +248,15 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(client.submit.call_args.args[0], {"b":{}})
             client.recover.assert_awaited_once_with("abc")
 
+    def test_scene_validation(self):
+        scene = dict(kind="scene", parameters=[], axes=[], steps=[], caption="Example",
+                     bounds=[0, 1, 0, 1], readouts=[], reference="", measured=False,
+                     layers=[dict(mark="curve", coords=["x 2 pow"], stage=0, label="", color="neutral")])
+        self.assertIsInstance(r.safe_visual(scene), r.Scene)
+        for expression in ("document.cookie", "x.constructor", "+", "a", "x x", "x " * 80):
+            scene["layers"][0]["coords"] = [expression]
+            self.assertIsNone(r.safe_visual(scene))
+
     def test_revision_and_visual_fallback(self):
         row = dict(PAPER, evidence="excerpts", previous={}, **{k:v for k,v in pick(PAPER).items() if k != "id"})
         self.assertIsNone(r.reviewed(row, assessment()))
@@ -275,8 +284,8 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
                 ids.add(p["id"])
                 self.assertTrue(p["review"]["tldr"] and p["review"]["whyItMatters"])
                 if "methodVisual" in p:
-                    r.Visual.model_validate(p["methodVisual"])
+                    self.assertIsNotNone(r.safe_visual(p["methodVisual"]))
                 if p["visual"]:
-                    r.Visual.model_validate(p["visual"])
+                    self.assertIsNotNone(r.safe_visual(p["visual"]))
         self.assertEqual(len(ids), 35)
         self.assertEqual(len(result["finale"]["study"]), 10)

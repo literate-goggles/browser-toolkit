@@ -1,8 +1,9 @@
 "use client";
 
-import { Component, useId, useRef, useState } from "react";
+import { Component, useEffect, useId, useRef, useState } from "react";
 import { renderMathMarkdown } from "@/lib/math-markdown.mjs";
 import { controls, demo } from "@/lib/study.mjs";
+import { Scene, SceneControls } from "./StudyScene";
 import css from "./StudyVisual.module.css";
 
 class VisualBoundary extends Component {
@@ -97,8 +98,25 @@ function Illustration({ visual, figure }) {
   const [param,setParam] = useState(control?.[4]);
   const [negative,setNegative] = useState(false);
   const data = control ? demo(visual.kind,param,negative) : visual;
-  const diagram = <Diagram data={data} figure={figure} />;
-  const sliders = control && <>
+  const [values,setValues] = useState(()=>visual.parameters?.map(p=>p.initial));
+  const [step,setStep] = useState(0);
+  const [playing,setPlaying] = useState(false);
+  useEffect(()=>{
+    if (!playing) return;
+    const {low,high,step:delta} = visual.parameters[0];
+    const frames = Math.min(120, Math.ceil((high-low)/delta));
+    let frame = 0;
+    const timer = setInterval(()=>{
+      frame++;
+      const position = Math.round(frame/frames*(high-low)/delta);
+      setValues(previous=>[Math.min(high,low+position*delta),...previous.slice(1)]);
+      if (frame>=frames) setPlaying(false);
+    }, Math.min(600,4000/frames));
+    return ()=>clearInterval(timer);
+  },[playing,visual]);
+  const scene = visual.kind === "scene";
+  const diagram = scene ? <Scene {...{data,values,step}}/> : <Diagram data={data} figure={figure} />;
+  const sliders = scene ? <SceneControls {...{data,values,setValues,step,setStep,playing,setPlaying}}/> : control && <>
     <label>{control[0]} · {param}
       <input type="range" min={control[1]} max={control[2]} step={control[3]} value={param} onChange={e=>setParam(Number(e.target.value))} />
     </label>
@@ -128,7 +146,7 @@ export default function StudyVisual({visual,figure}) {
   const original = figure && /^data:image\/(png|jpeg);base64,/.test(figure.image) &&
     /^https:\/\/arxiv\.org\/html\//.test(figure.source) && /^https:\/\/creativecommons\.org\//.test(figure.license);
   return <VisualBoundary>
-    {visual && (visual.kind !== "figure" || original) && <Illustration visual={visual} figure={figure} />}
+    {visual && (visual.kind !== "figure" || original) && <Illustration key={visual.kind} visual={visual} figure={figure} />}
     {original && <details className={css.source}>
       <summary>Original caption and source</summary>
       {visual?.kind !== "figure" && <Illustration visual={{kind:"figure", caption:figure.caption}} figure={figure}/>}

@@ -1,5 +1,5 @@
 .visual, .visual dialog {
-  --accent: #aa492a;
+  --accent: #aa492a; --contrast: #086e79;
   --surface: #fffcf4;
   --ink: #203c39;
   background: var(--surface);
@@ -14,10 +14,10 @@
 }
 .visual { margin: 16px 0; }
 :global(.daily-research-body) .visual, :global(.daily-research-body) .visual dialog {
-  --accent: #f3ac84; --surface: #1b3839; --ink: #edf2eb;
+  --accent: #f3ac84; --contrast: #78d6d3; --surface: #1b3839; --ink: #edf2eb;
 }
 @media (prefers-color-scheme: dark) {
-  .visual, .visual dialog { --accent: #f3ac84; --surface: #1b3839; --ink: #edf2eb; }
+  .visual, .visual dialog { --accent: #f3ac84; --contrast: #78d6d3; --surface: #1b3839; --ink: #edf2eb; }
 }
 .visual dialog { margin: auto; width: min(96vw, 960px); max-height: 92dvh; padding: 18px; }
 .visual dialog::backdrop { background: #051414cc; }
@@ -42,3 +42,16 @@
 .node { display: grid; place-items: center; border: 1px solid var(--accent); background: var(--surface); height: 100%; font-size: 13px; line-height: 1.15; border-radius: 9px; }
 .source { margin-block: 10px; font-size: 14px; }
 .source summary { cursor: pointer; margin-bottom: 8px; }
+
+.scene { font-size: 13px; font-weight: 500; }
+.scene svg { font: 600 12px system-ui, sans-serif; }
+.legend, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.legend { justify-content: center; font-weight: 600; margin-top: 6px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; border-top: 3px solid; margin: 0 5px 3px 0; }
+.readouts { display: grid; gap: 4px; background: color-mix(in srgb, var(--ink) 5%, transparent); padding: 8px; border-radius: 8px; font-size: 13px; }
+.readouts span { display: flex; gap: 6px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.readouts b { color: var(--accent); }
+.actions { gap: 5px; font-size: 12px; }
+.actions button { min-height: 38px; }
+.actions button:disabled { opacity: .48; }
+.visual input[type=range] { margin: 0; touch-action: pan-y; }

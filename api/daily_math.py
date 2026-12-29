@@ -35,15 +35,15 @@ class StrictModel(BaseModel):
 
 
 if __package__:
-    from .visuals import Visual, GUIDE, safe_visual
+    from .visuals import Scene, Visual, GUIDE, safe_visual
 else:
-    from visuals import Visual, GUIDE, safe_visual
+    from visuals import Scene, Visual, GUIDE, safe_visual
 
 
 class MathSolutionStep(StrictModel):
     label: str = Field(min_length=2, max_length=100)
     explanation: str = Field(min_length=15, max_length=1_500)
-    visual: Annotated[Visual | None, BeforeValidator(safe_visual)] = None
+    visual: Annotated[Visual | Scene | None, BeforeValidator(safe_visual)] = None
 
 
 class BatchPending(Exception):
@@ -54,7 +54,7 @@ class WorkedProblem(StrictModel):
     title: str = Field(min_length=4, max_length=160)
     concepts: list[str] = Field(min_length=1, max_length=4)
     hint: str = Field(min_length=10, max_length=700)
-    hintVisual: Annotated[Visual | None, BeforeValidator(safe_visual)] = None
+    hintVisual: Annotated[Visual | Scene | None, BeforeValidator(safe_visual)] = None
     solutionSteps: list[MathSolutionStep] = Field(min_length=2, max_length=7)
     finalAnswer: str = Field(min_length=2, max_length=1_000)
     exerciseId: str
