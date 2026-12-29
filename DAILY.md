@@ -151,7 +151,9 @@ design, ML mathematics, and proof practice.
   required illustrations. Draw only unfinished exercises, with varied
   subjects, levels, topics and chapters. Stop when the catalog is complete.
 - Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch for hints and
-  solutions to new selections only. Keep optional visual explanations inside
+  solutions to new selections only. Give a full derivation for every subpart,
+  with intuition and intermediate steps where helpful. Use short, spoiler-free
+  titles and topic labels. Keep optional visual explanations inside
   their hint or worked step. Preserve the statements, render math
   with KaTeX and keep the saved set available while waiting.
 - Carry only unopened catalog problems forward. Opening a solution counts as completion.

@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock, call, patch
 
-from api.daily_math import BatchPending, DailyMathService
+from api.daily_math import BatchPending, DailyMathService, WorkedProblem, subparts, verify_coverage
 from api.math_catalog import ANALYSIS
 
 
@@ -60,6 +60,38 @@ def source(subject_id: str, filename: str) -> dict:
         ],
         "topics": ["substitution", "verification"],
     }
+
+
+class ExplanationTests(unittest.TestCase):
+    def problem(self, count=2):
+        data = generated_practice()["problems"][0]
+        data.pop("invalid")
+        return WorkedProblem(**dict(data, exerciseId="test", solutionSteps=[
+            {"label": f"({chr(97+i)}) Derivation", "explanation": "Show each calculation and justify the conclusion."}
+            for i in range(count)
+        ]))
+
+    def test_complete_derivations_required_not_only_final_answer(self):
+        statement = "\n".join(f"{letter}) Derive the result." for letter in "abcdefg")
+        problem = self.problem(3)
+        problem.finalAnswer = statement
+        with self.assertRaisesRegex(ValueError, "part d"):
+            verify_coverage(statement, problem.solutionSteps)
+        verify_coverage(statement, self.problem(7).solutionSteps)
+        self.assertEqual(len(self.problem(30).solutionSteps), 30)
+        with self.assertRaises(ValueError):
+            self.problem(31)
+        self.assertEqual(subparts("а) A; б) B"), ["а", "б"])
+        self.assertEqual(subparts("Solve (i) $A$ and (ii) $B$"), ["i", "ii"])
+        self.assertEqual(subparts("Given $f(a)$ and $f(b)$"), [])
+
+    def test_legacy_and_new_labels_do_not_leak_answers(self):
+        data = self.problem().model_dump()
+        data.update(title="Therefore the answer is 42", concepts=[
+            "Forecast horizon", "Use historical information", "x = 42", "Long " * 22])
+        problem = WorkedProblem.model_validate(data)
+        self.assertEqual(problem.title, "Practice exercise")
+        self.assertEqual(problem.concepts, ["Forecast horizon"])
 
 
 class FakeBatch:

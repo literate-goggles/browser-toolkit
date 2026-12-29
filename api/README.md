@@ -108,9 +108,9 @@ Research runs independently via OpenAI Batch. Discover once per day; never
 preselect future editions. Keep `api/.batches/runs/` (inputs and paid jobs)
 separate from `editions/` (published selections and optional editorials).
 Each morning draw up to ten unseen reviews, excluding the day's Rewind.
-Late selections join the next open review queue. Completed reviews and previous
+Late selections advance in a separate review-only Batch under `carry/`, independent of today's Terra selection. Completed reviews and previous
 prepaid runs remain eligible. Successful negative decisions live in
-`api/.batches/rejected.json`, keyed by ID and version or content digest. The 30-second poller
+`api/.batches/rejected.json`, keyed by ID with version and content digests for missing metadata. The 30-second poller
 drains expired jobs without submitting new requests for those dates. An interrupted
 submission is reconciled by metadata. Missing or invalid rows get at most one
 retry; publication does not wait for the editorial. The API distinguishes
@@ -125,7 +125,9 @@ arXiv supplies metadata, excerpts and permitted CC BY/CC0 raster figures.
 Up to three captioned images accompany a review request. The chosen figure and
 validated visual ship with the edition; interactions run locally. Rewind's
 hand-authored examples in `illustrations.json` are merged at packaging time.
-Math hint and solution visuals use this same contract. Scenes combine a bounded
+Tables may supply one row heading per row in `rowLabels`. Math hint and solution
+visuals use this same contract. Worked solutions support 1-30 steps; numbered
+subparts must have their own labeled derivations before publication. Scenes combine a bounded
 set of marks with numeric postfix expressions, sliders, readouts and step frames.
 Validation lives in `visuals.py`; React renders SVG locally. No per-click model cost.
 
