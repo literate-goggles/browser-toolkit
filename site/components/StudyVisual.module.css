@@ -1,0 +1,44 @@
+.visual, .visual dialog {
+  --accent: #aa492a;
+  --surface: #fffcf4;
+  --ink: #203c39;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 12px;
+  border: 1px solid #838f8555;
+  border-radius: 12px;
+  font: 14px/1.5 system-ui, sans-serif;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.visual { margin: 16px 0; }
+:global(.daily-research-body) .visual, :global(.daily-research-body) .visual dialog {
+  --accent: #f3ac84; --surface: #1b3839; --ink: #edf2eb;
+}
+@media (prefers-color-scheme: dark) {
+  .visual, .visual dialog { --accent: #f3ac84; --surface: #1b3839; --ink: #edf2eb; }
+}
+.visual dialog { margin: auto; width: min(96vw, 960px); max-height: 92dvh; padding: 18px; }
+.visual dialog::backdrop { background: #051414cc; }
+.visual dialog .canvas { cursor: auto; }
+.visual dialog .canvas > * { max-width: none; }
+.visual dialog .canvas[data-zoom=true] > * { min-width: max(660px, 170%); }
+.visual dialog button { margin: 0 8px 8px 0; }
+.visual figcaption { margin-top: 10px; font-size: 13px; }
+.visual button, .visual input { cursor: pointer; color: inherit; accent-color: var(--accent); }
+.visual input[type=range] { width: 100%; display: block; height: 34px; }
+.visual label { display: block; margin: 8px 0; font-weight: 600; }
+.visual button { background: transparent; padding: 8px; border: 1px solid #879d9570; border-radius: 8px; font: 600 13px system-ui; }
+.heading { display: flex; justify-content: space-between; align-items: center; color: var(--accent); font-size: 12px; font-weight: 700; }
+.canvas { overflow: auto; text-align: center; margin: 10px auto; cursor: zoom-in; font-variant-numeric: tabular-nums; }
+.canvas svg, .canvas img { width: 100%; display: block; margin: auto; }
+.canvas svg { max-width: 530px; }
+.canvas table { width: 100%; border-collapse: collapse; font-size: clamp(12px, 3.6vw, 15px); }
+.canvas th, .canvas td { padding: 6px 4px; border-bottom: 1px solid #879d9570; min-width: 3.7em; overflow-wrap: normal; }
+.canvas td { white-space: nowrap; }
+.canvas th { font-weight: 600; color: var(--accent); }
+.plot text { fill: currentColor; font-size: 12px; }
+.node { display: grid; place-items: center; border: 1px solid var(--accent); background: var(--surface); height: 100%; font-size: 13px; line-height: 1.15; border-radius: 9px; }
+.source { margin-block: 10px; font-size: 14px; }
+.source summary { cursor: pointer; margin-bottom: 8px; }

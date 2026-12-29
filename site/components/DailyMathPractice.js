@@ -1,5 +1,6 @@
 "use client";
 
+import StudyVisual from "./StudyVisual";
 import { useOffline } from "./DailyAppControls";
 import { renderMathMarkdown, stepTitle } from "@/lib/math-markdown.mjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -28,6 +29,7 @@ function Solution({ steps, finalAnswer, pythonSolution }) {
           <li key={`${step.label}-${index}`}>
             <strong><MathText inline>{stepTitle(step.label, index + 1)}</MathText></strong>
             <MathText>{step.explanation}</MathText>
+            <StudyVisual visual={step.visual} />
           </li>
         ))}
       </ol>
@@ -159,6 +161,7 @@ function ProblemCard({ problem, onSolutionOpened, onSetAside, subject, offline }
         <summary>Show hint</summary>
         <div>
           <MathText>{problem.hint}</MathText>
+          <StudyVisual visual={problem.hintVisual} />
         </div>
       </details>
 

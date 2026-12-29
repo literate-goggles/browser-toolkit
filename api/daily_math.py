@@ -12,10 +12,10 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as datetime_time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Annotated, TYPE_CHECKING, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, BeforeValidator, ValidationError
 
 if __package__:
     from .math_catalog import ANALYSIS, LEVELS, PROBABILITY, PROBABILITY_SOURCE, Catalog
@@ -34,9 +34,16 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+if __package__:
+    from .visuals import Visual, GUIDE, safe_visual
+else:
+    from visuals import Visual, GUIDE, safe_visual
+
+
 class MathSolutionStep(StrictModel):
     label: str = Field(min_length=2, max_length=100)
     explanation: str = Field(min_length=15, max_length=1_500)
+    visual: Annotated[Visual | None, BeforeValidator(safe_visual)] = None
 
 
 class BatchPending(Exception):
@@ -47,6 +54,7 @@ class WorkedProblem(StrictModel):
     title: str = Field(min_length=4, max_length=160)
     concepts: list[str] = Field(min_length=1, max_length=4)
     hint: str = Field(min_length=10, max_length=700)
+    hintVisual: Annotated[Visual | None, BeforeValidator(safe_visual)] = None
     solutionSteps: list[MathSolutionStep] = Field(min_length=2, max_length=7)
     finalAnswer: str = Field(min_length=2, max_length=1_000)
     exerciseId: str
@@ -387,6 +395,11 @@ class DailyMathService:
                     ]
                 )
         schema = GeneratedSubjectPractice.model_json_schema()
+        for key in ("GeneratedMathProblem", "MathSolutionStep"):
+            spec = schema["$defs"][key]
+            spec["required"] = list(spec["properties"])
+            for prop in spec["properties"].values():
+                prop.pop("default", None)
         schema["$defs"]["GeneratedMathProblem"]["properties"]["exerciseId"]["enum"] = [
             row["id"] for row in selected.values()
         ]
@@ -405,6 +418,12 @@ class DailyMathService:
                         "steps, not hidden chain-of-thought. Verify calculations. Flag a broken or incomplete "
                         "exercise with invalid=true rather than guessing; otherwise invalid=false. "
                         "Use $...$ inline and $$...$$ display KaTeX, ASCII quotes, no code fences."
+                        " Use visuals only when they clarify mathematical intuition or the solution. "
+                        "Attach each to its most useful step. Keep hintVisual separate and spoiler-free. "
+                        "Consider probability trees, graphs, tangent lines, integration, transformations, "
+                        "optimization paths, network or system architecture, and algorithm transitions. "
+                        "Check mathematical consistency against the statement and solution. Avoid "
+                        "diagrams for routine algebra. Never use figure or measured data here." + GUIDE
                     ),
                 },
                 {

@@ -20,7 +20,7 @@ function saveBookmark(bookmark, key) {
 }
 
 const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .opening-page, .daily-car-card, .daily-riddle";
-const interactive = "a, button, input, select, textarea, summary, label, [role=button], [contenteditable], .chess-board-frame";
+const interactive = "figure, dialog, a, button, input, select, textarea, summary, label, [role=button], [contenteditable], .chess-board-frame";
 
 function readBookmark(key, day) {
   try {
