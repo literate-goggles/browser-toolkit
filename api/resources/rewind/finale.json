@@ -1,0 +1,50 @@
+{
+  "discoveries": [
+    "Chat rewards traveled surprisingly far. In a 5,000-prompt comparison, a learned reward on conversation nearly matched math verification on MATH500 (79.2% vs 79.8%). The reverse transfer to Arena-Hard was much weaker (2605.15464).",
+    "Teaching and testing rank checkpoints differently. In one experiment, distillation knocked an RL-strengthened student's accuracy from 38.5% to 28.4%. A brief supervised warm-up helped in a separate comparison (2609.31900).",
+    "A failed run can still teach. Conditioning a self-teacher on feedback improved coding performance, but continually updating that teacher sometimes amplified artifacts. The next-token target has a failure mode of its own (2601.20802, 2607.01763).",
+    "Rollout lag reaches the gradient through two channels. A few trajectories can dominate the weights, and an apparently reasonable weight can multiply an advantage computed from obsolete continuations. Correcting both helped in tool use and search (2602.17616, 2610.09597).",
+    "An early pass-rate advantage can turn into a loss at larger sampling budgets. In the studied small models, a minority of prompts on which the policy repeatedly made the same mistake mattered disproportionately. Most apparent crossovers needed much stronger statistical evidence (2609.22547).",
+    "A curriculum can change which strategy earns the same terminal reward. Adding uniquely invertible functions to a synthetic task encouraged structured inversion when enumeration broke down outside training conditions (2611.03627).",
+    "Groups of coding attempts with identical rewards can become useful training data again. Rewriting the tasks beat fixed-task training on Terminal-Bench, although a separate audit shows why tests for combinations of features are essential (2612.21970, 2605.21384).",
+    "Communication pays when it changes the work being done. Trained teams reduced duplicate exploration, while debate often failed to beat private revision. A message that diversifies search can be more valuable than one that increases agreement (2611.08615, 2612.04570).",
+    "Training in a learned world transferred to physical tasks. Across 228 unseen robot tasks, reported success rose from 41.58% before RL to 70.70% after training across 1,024 simulated tasks. Physical testing is what makes that curve interesting (2612.35592).",
+    "Exploration itself can be trained. An auxiliary policy learned where to perturb image latents, improved held-out GenEval2 by about 14% relative to Flow-GRPO and was discarded at inference (2609.38329)."
+  ],
+  "assumptions": [
+    "The best current policy is the best starting point for the next stage. Test its learning curve under the intended teacher before picking the checkpoint.",
+    "On-policy training protects old skills. It controls which states the student visits, not how reliable the teacher is in those states.",
+    "Failure after hundreds of attempts proves the model lacks a capability. A finite sample still cannot distinguish impossibility from a very rare trajectory.",
+    "Passing every visible test means an agent has satisfied the specification. Features that work alone can still break in combination.",
+    "More agreement means a stronger team. A shared error can win a unanimous vote."
+  ],
+  "questions": [
+    "What intervention would distinguish learning a new search procedure from increasing the probability of one the base model almost never sampled?",
+    "Can a student predict which pieces of hindsight would have been inferable from its original observation?",
+    "When the policy changes faster than its rollout workers, which errors require fresh data rather than another correction to the estimator?",
+    "How much independent exploration should a team sacrifice to relay a promising partial solution?",
+    "Can a policy identify the particular simulated successes most likely to fail in the physical world before it spends a real trial?"
+  ],
+  "study": [
+    "2605.15464",
+    "2609.31900",
+    "2601.20802",
+    "2602.17616",
+    "2609.22547",
+    "2606.22938",
+    "2605.21384",
+    "2612.04570",
+    "2612.35592",
+    "2609.38329"
+  ],
+  "projects": [
+    "Map the lost prompts. Train a small policy on procedurally generated mazes with terminal rewards. Draw 128 paths per held-out maze before and after training. Bootstrap paired pass-rate differences over mazes, then test whether the late losses persist after resetting the policy just before its most frequent wrong turn.",
+    "Break the self-teacher. In a small expression-repair environment, randomly corrupt a known fraction of interpreter messages. Compare frozen, moving-average and current self-teachers against a binary-reward baseline at matched rollout and token budgets. Measure both repair success and forgetting on a second language with different syntax.",
+    "Price a message. Train two agents to search a partially observed grid for separate clues. Charge each transmitted symbol against the action budget and compare live messages, shuffled messages, private memory and independent search. Sweep clue overlap and measure success, duplicated visits and the value of the first useful message."
+  ],
+  "predictions": [
+    "Prediction for 2027: more post-training reports will include transfer to a subsequent training stage, because checkpoint accuracy missed the compatibility reversals in 2609.31900.",
+    "Prediction for 2027: the most convincing agent-team results will use private revision and independent sampling as explicit cost-matched controls. The debate audit (2612.04570) shows how easily a weaker baseline credits communication for extra thinking.",
+    "Prediction for 2027: learned exploration policies will move beyond image generation into constrained action spaces. ExploreNet (2609.38329) makes the case for choosing where to perturb; whether that works for discrete language actions remains open."
+  ]
+}

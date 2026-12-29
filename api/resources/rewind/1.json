@@ -1,0 +1,82 @@
+{
+  "title": "The evolution of LLM reinforcement learning: what survives the next stage?",
+  "intro": "Imagine your best mathematics checkpoint has just lost the knack of writing good prose. Do you change its rewards, replay old prompts, or ask its former self to teach it? Start with NVIDIA's attempt to keep several specialists inside one model, then look at what controlled experiments say about the order of operations.",
+  "synthesis": "Nemotron's intermediate checkpoints did double duty as teachers. The September study puts a condition on that trick: even a stronger student can become harder to teach. Meanwhile, replaying old questions helped largely by improving the learning of new tasks. A useful checkpoint evaluation would measure what the next thousand updates can teach it alongside what it already knows.",
+  "question": "If two equally accurate students respond differently to the same teacher, can disagreement on the students' own prefixes predict which one will improve before you spend a single update?",
+  "papers": [
+    {
+      "id": "2603.19220",
+      "title": "Nemotron-Cascade 2: Post-Training LLMs with Cascade RL and Multi-Domain On-Policy Distillation",
+      "authors": "Zhuolin Yang et al.",
+      "date": "2026-03-19",
+      "url": "https://arxiv.org/abs/2603.19220",
+      "code": "https://huggingface.co/nvidia/Nemotron-Cascade-2-30B-A3B",
+      "importance": 3,
+      "contribution": "Nemotron-Cascade 2 trains a succession of domain specialists and uses their best checkpoints to teach a single model on its own trajectories. That lets the team recover skills lost as training moves from one domain to another.",
+      "why": "The open weights and training data make this a concrete test case for deciding when to save, revisit and distill intermediate policies.",
+      "evidence": "30B MoE, 3B active. After supervised fine-tuning, cascade RL expands to reasoning and agentic domains. In multi-domain on-policy distillation (MOPD) the student samples prefixes, with domain-specific supervision from strong intermediate teachers. Table 3: ArenaHard v2 hard prompt / creative writing starts at 71.5/40.6. MOPD after 52 steps: 85.5/71.0; RLHF at 100: 81.7/68.6, at 160: 80.7/71.2. Compare update counts, not equal compute or uniform superiority. Do not attribute the full system's competition results solely to this component. Contrast September's teacher compatibility result."
+    },
+    {
+      "id": "2605.15464",
+      "title": "Where and What to Reward? Understanding Generalization Between Verifiable and Open-Ended Domains in Reinforcement Learning",
+      "authors": "Shangjian Yin et al.",
+      "date": "2026-05-14",
+      "url": "https://arxiv.org/abs/2605.15464",
+      "code": "",
+      "importance": 3,
+      "contribution": "Yin and colleagues vary prompt domain and reward source under a common RL training protocol. A learned reward on chat prompts transfers surprisingly well to math and code, while verifiable math training leaves a much larger gap on conversation.",
+      "why": "The cross-domain asymmetry gives a stronger test of what the reward teaches than comparing two independently trained chat models.",
+      "evidence": "Tables 1–2: 5K prompts per RL run, same optimizer. Qwen3-4B-Base MATH500 / HumanEval / Arena-Hard: 71.6/58.5/26.5%; Math-RLVR: 79.8/82.9/64.2; Chat-RM: 79.2/82.3/79.4. Holding math prompts fixed, Math-RM gets 78.8 MATH500 and 65.8 Arena-Hard; Math-RLVR still beats Chat-RM on AIME (14.3 vs 11.7). Chat-RM MATH500 format errors drop from 1.8 to 0.8%, reasoning errors from 26.6 to 20.0%. Not just formatting. Not a complete factorial design: no rule verifier for chat. Single-turn, non-thinking setting, judge-dependent conversation metrics; fixed prompt count need not match token budget."
+    },
+    {
+      "id": "2601.07349",
+      "title": "Reward Modeling from Natural Language Human Feedback",
+      "authors": "Zongqi Wang et al.",
+      "date": "2026-01-12",
+      "url": "https://arxiv.org/abs/2601.07349",
+      "code": "",
+      "importance": 2,
+      "contribution": "A reward model can guess the winning answer while giving an unsound explanation. RM-NLHF instead rewards agreement with human critiques, learning a meta-reward model to extend that signal to examples without a written critique.",
+      "why": "It asks how much of a human preference label's lost information can be recovered by supervising the evaluator itself.",
+      "evidence": "Table 3: mean over seven reward-model benchmarks 0.6481 vs 0.6158 removing process reward, 0.6282 removing outcome regularization. Table 4: downstream Arena-Hard-V2.0 pairwise wins averaged over four judges 52.33% vs 39.41%, ties 8.26%. Similarity to critiques does not guarantee faithful reasoning; human critiques remain costly."
+    },
+    {
+      "id": "2608.18574",
+      "title": "Beyond Forgetting: Diagnosing and Harnessing Shared Reasoning in Continual RLVR",
+      "authors": "Lirui Luo et al.",
+      "date": "2026-08-19",
+      "url": "https://arxiv.org/abs/2608.18574",
+      "code": "",
+      "importance": 2,
+      "contribution": "Continual Prompt Replay stores old questions and regenerates answers with today's policy. A decomposition of sequential RLVR performance shows that better learning of incoming tasks can outweigh a small deterioration on earlier ones.",
+      "why": "The experiment separates improving plasticity from preventing forgetting, two objectives that a final average quietly conflates.",
+      "evidence": "Continual Reasoning Gym, five sequences of text and visual tasks. Table 2: replay improves final average over sequential RLVR by 6.4 percentage points, decomposed into +2.4 forward transfer, +4.9 task learning gain, -0.9 backward transfer. Mean continual-to-multitask ratio 1.03 vs 0.88 sequential; parity on average, not every task. Replay uses new rollouts, not stale answers. Generalization beyond these reasoning sequences is open."
+    },
+    {
+      "id": "2609.31900",
+      "title": "Understanding the Synergy between SFT, RLVR, and OPD in LLM Post-Training",
+      "authors": "Emre Can Acikgoz et al.",
+      "date": "2026-09-25",
+      "url": "https://arxiv.org/abs/2609.31900",
+      "code": "",
+      "importance": 3,
+      "contribution": "Across nine Qwen3 student-teacher pairings, teacher size alone does not predict successful on-policy distillation. Warming the student with supervised examples can help, but a student improved by RLVR can lose accuracy under the same teacher.",
+      "why": "This is the counterpoint to Nemotron: a successful training stage can leave a worse interface for the next one.",
+      "evidence": "Math and science reasoning, 2x–53x parameter ratios. Observation 4.1: one RLVR-warmed student falls from 38.5% to 28.4% after distillation; separate comparison with brief SFT warm-up improves OPD from 33.6% to 35.4%. Combined intervention of SFT student warm-up and adapting teacher with RLVR raises mean OPD accuracy 29.2% to 43.8% at equal distillation steps but added preparatory compute. At comparable accuracy OPD prepares a stronger start for downstream RLVR than SFT; do not generalize to all families."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2604.02007",
+      "title": "Apriel-Reasoner: RL Post-Training for General-Purpose and Efficient Reasoning",
+      "url": "https://arxiv.org/abs/2604.02007",
+      "reason": "An informative multi-domain training recipe, but the cascade report already covers the systems perspective and the controlled transfer study more cleanly separates prompts from rewards."
+    },
+    {
+      "id": "2609.37119",
+      "title": "Unlocking the Critic: Reward-Free Policy Optimization for LLM Post-Training",
+      "url": "https://arxiv.org/abs/2609.37119",
+      "reason": "The frozen critic as a surrogate for prefix quality merits a separate study; the critique-supervision paper makes the origins of reward-model supervision easier to audit."
+    }
+  ]
+}

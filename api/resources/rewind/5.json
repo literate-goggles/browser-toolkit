@@ -1,0 +1,82 @@
+{
+  "title": "Collective intelligence: when is a message worth a sample?",
+  "intro": "Yesterday's agent could decide what to remember. Give it a teammate and a harder question appears: when should it interrupt someone else's search? Two very different experiments show how the same channel can eliminate duplicated work or turn several independent mistakes into a unanimous one.",
+  "synthesis": "A shared map of explored territory lets agents disagree productively about where to go next. A shared final answer can destroy precisely the independence that made a vote useful. Kimi measures time saved, Park measures discoveries and Chen measures the effect of replacing a message. Those are three different reasons to pay for communication, and each needs its own control.",
+  "question": "At fixed total tokens and wall time, would agents trained to share only failed attempts beat agents allowed to exchange complete solutions?",
+  "papers": [
+    {
+      "id": "2611.08615",
+      "title": "s$^3$: Simple Scaling of Swarms via Cooperative Multi-agent RL",
+      "url": "https://arxiv.org/abs/2611.08615",
+      "authors": "Kunal Jha et al.",
+      "date": "2026-11-05",
+      "code": "",
+      "importance": 3,
+      "contribution": "Agents learn when to work alone, send a discovery or read a message, without a prescribed team structure. A single team advantage can induce complementary search strategies even when each participant receives identical credit.",
+      "why": "An unusually direct test of whether learning to communicate buys more than another independent rollout.",
+      "evidence": "Eight team attempts per instance. Standardize team reward across attempts, assign that advantage to all generated tokens on that team. Four agents in training. In private-information aggregation at eight agents the abstract reports over 25 times as many successes as the strongest matched baseline; Figure 4 also shows deterioration for all methods by 16. In decentralized exploration nearly 50% less duplicated work and up to 9.4 percentage points over best-of-N. Without supervised demonstrations the four-agent exploration advantage is not significant. Controlled environments, one training run per condition; evaluation seeds are not independent fits."
+    },
+    {
+      "id": "2612.04570",
+      "title": "Does Multi-Agent Debate Beat Sampling? Correction, Dependence and Measurement Error",
+      "url": "https://arxiv.org/abs/2612.04570",
+      "authors": "Yongsheng Lian",
+      "date": "2026-12-02",
+      "code": "",
+      "importance": 3,
+      "contribution": "A debate can improve individual answers while reducing the accuracy of the final vote. This audit separates correction from correlated errors and asks whether agents could get the same benefit simply by revising in private.",
+      "why": "It supplies the missing counterfactual for swarm claims: spend the same calls thinking again without seeing anyone else's answer.",
+      "evidence": "Four prior pipelines audited plus controlled tests with six open-weight models across four tasks. The apparent DMAD gain becomes a 3.9 percentage point loss after corrections. Qwen3.8 on MATH at 4,096 tokens is the only win against equal-call sampling (+3.1 points), not against matched private revision; at 8,192 the gain falls to 0.5 points. No detectable benefit on MMLU-Pro or SuperGPQA. Equal calls are not necessarily equal tokens. Post hoc plurality adoption accounts for the full effect in five of eight settings, not proof of the underlying mechanism."
+    },
+    {
+      "id": "2609.21032",
+      "title": "Scaling Discovery through Test-Time Communication",
+      "url": "https://arxiv.org/abs/2609.21032",
+      "authors": "Jongho Park et al.",
+      "date": "2026-09-17",
+      "code": "https://github.com/jerryjonghopark/test-time-communication",
+      "importance": 2,
+      "contribution": "Agents working on open-ended search can leave intermediate discoveries in a shared directory. Unlike voting on an answer, this lets the next worker test and extend an artifact before committing to it.",
+      "why": "A useful contrast to the debate audit: progress feedback and time to exploit it may be as important as the communication protocol.",
+      "evidence": "No additional training or fixed roles. On 25 ARC-AGI-3 games communication increased the furthest level reached on 18 and decreased it on seven (Figure 2); Table 2 reports a 3.6-fold full-solve ratio for team@5 versus best@5. Four agents submitted a 1,957-byte MNIST classifier at 99.4% test accuracy. Independent agents can win under tight compute or weak progress signals. Do not equate head count with identical total tokens."
+    },
+    {
+      "id": "2603.06859",
+      "title": "The Trace Is the State: Unbiased Credit Assignment for LLM Agent Teams",
+      "url": "https://arxiv.org/abs/2603.06859",
+      "authors": "Yanjun Chen et al.",
+      "date": "2026-03-06",
+      "code": "https://github.com/EIT-EAST-Lab/C3",
+      "importance": 3,
+      "contribution": "Counterfactual continuation assigns credit by substituting one message and replaying what follows. Where the recorded trace fully specifies the state, the resulting return estimates avoid fitting a separate credit predictor.",
+      "why": "It turns the question of what an agent contributed into an intervention that a small team can reproduce.",
+      "evidence": "C3 requires resettable state with no unrecorded dependencies. Monte Carlo variance remains even when unbiased. On a two-agent chain, four continuations rank alternatives with correlation 0.69 against a 16-continuation reference, versus 0.73 between independent references and 0.29 for a critic trained on the same rollouts. Two-agent training beats MAGRPO and uses 37% fewer training tokens than MAPPO, distinct comparisons. Six workflows for estimator tests, not six full team-training demonstrations."
+    },
+    {
+      "id": "2602.02276",
+      "title": "Kimi K2.5: Visual Agentic Intelligence",
+      "url": "https://arxiv.org/abs/2602.02276",
+      "authors": "Kimi Team",
+      "date": "2026-02-02",
+      "code": "https://huggingface.co/moonshotai/Kimi-K2.5",
+      "importance": 2,
+      "contribution": "Parallel agent reinforcement learning trains an orchestrator to decompose a request among frozen workers. Its critical-path accounting distinguishes concurrent work from the time a user must wait.",
+      "why": "This early technical report gives the year's distributed learning studies a practical baseline: a single trained scheduler can already exploit parallelism.",
+      "evidence": "Focus on PARL rather than vision. Per orchestration round critical steps count coordinator work plus the longest parallel branch. Table 6 WideSearch Item-F1 rises from 72.7 to 79.0; Figure 8 reports 3 to 4.5 times faster time to target performance than single-agent K2.5. Faster wall time does not establish lower total inference cost or an advantage over compute-matched independent sampling. The released checkpoint is not a reproduction of the complete swarm stack."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2608.01425",
+      "title": "Training Small LLMs as Spatial Multi-Agent Policies",
+      "url": "https://arxiv.org/abs/2608.01425",
+      "reason": "The gap between team reward and an idle teammate is instructive, but the spatial-policy setup overlaps the coordination study and isolates the value of communication less directly."
+    },
+    {
+      "id": "2611.31821",
+      "title": "Exploring Multi-Player Social Games as Verifiable Training Grounds for Large Language Models",
+      "url": "https://arxiv.org/abs/2611.31821",
+      "reason": "Social games give a useful verifiable signal, but the combined supervised and RL recipe makes it harder to isolate the contribution of communication itself."
+    }
+  ]
+}

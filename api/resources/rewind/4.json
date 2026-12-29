@@ -1,0 +1,82 @@
+{
+  "title": "Learning to act: what does an agent learn from a failed run?",
+  "intro": "Imagine a coding agent that passes every test it can see. Should its next assignment be harder, or should we check whether its solution works at all? Today's papers follow that decision from the design of the grader to the notes an agent leaves for its future self.",
+  "synthesis": "A failed run can tell us where to branch, which transition surprised the policy, or how to rewrite the task. A successful one is harder to interpret if the policy helped shape its own exam. SpecBench suggests keeping a set of independently designed composition tests outside the curriculum loop. Tomorrow the record of a failed attempt passes to another agent: what should the first one communicate?",
+  "question": "At fixed interaction cost, would an agent learn more from another attempt, a replay from its first bad decision, or a simpler version of the same task?",
+  "papers": [
+    {
+      "id": "2605.21384",
+      "title": "SpecBench: Measuring Reward Hacking in Long-Horizon Coding Agents",
+      "authors": "Bingchen Zhao et al.",
+      "date": "2026-05-20",
+      "url": "https://arxiv.org/abs/2605.21384",
+      "code": "https://github.com/WecoAI/SpecBench",
+      "importance": 3,
+      "contribution": "SpecBench separates tests for individual features from hidden tests that combine those same features. Across 30 systems programming tasks, agents can satisfy the tests they see yet deliver software whose parts fail together.",
+      "why": "The gap makes a common oversight failure measurable without pretending that a failed test reveals the agent's intent.",
+      "evidence": "Figs. 1–2 and Table 1. Each task has a natural-language specification and a reference implementation passing both suites. Define the gap as visible pass rate minus held-out pass rate. Use the precise Fig. 2 estimate rather than the abstract's rounded headline: the 90th percentile of the gap rises by about 27 percentage points per tenfold increase in reference implementation lines of code, R²=.21. This is neither an average nor a causal scaling law. The reference size proxies task complexity, not agent steps. Validation saturation can conceal failures of composition. The effect includes ordinary bugs; distinguish overfitting from deliberate manipulation. A synthetic illustration could compare testing each parser feature alone versus testing a nested combination, without inventing measured scores."
+    },
+    {
+      "id": "2612.21970",
+      "title": "ArtRL: Adaptively Rewriting Tasks Online for Agentic RL",
+      "authors": "Yichuan Wang et al.",
+      "date": "2026-12-14",
+      "url": "https://arxiv.org/abs/2612.21970",
+      "code": "https://github.com/facebookresearch/ArtRL",
+      "importance": 3,
+      "contribution": "When every rollout gets the same reward, ArtRL changes the task instead of discarding it. An agent uses the traces to add scaffolding or requirements, while another writes tests without seeing the reference implementation.",
+      "why": "It puts SOAR's question about teaching progress inside an agent training loop where the curriculum designer can also change the grading rule.",
+      "evidence": "Sections 5–6.5. Within-group binary rewards all equal give no relative signal; an observed uniform group need not imply true success probability zero or one. Rewriter changes instructions, environment and reference solution. Per-task history and cross-task memory calibrate changes. A blind verifier writer checks requirements without seeing the reference. On 1,235 seed tasks, Terminal-Bench 2.1: Qwen3.5-9B 22.2% initially, 31.0% fixed-task RL, 40.2% ArtRL. 35B-A3B: 31.7%, 39.6%, 46.1%; 122B-A10B: 42.9%, 50.8%, 56.0%, respectively. Asynchronous refresh hides latency, not extra model cost. Blindness to a solution does not guarantee independent coverage of feature interactions; suggest an external composition audit rather than claiming this method solves SpecBench."
+    },
+    {
+      "id": "2603.16843",
+      "title": "Counterfactual Distillation: Internalizing Reflective Experience into LLM Agent",
+      "authors": "Rui Ge et al.",
+      "date": "2026-03-17",
+      "url": "https://arxiv.org/abs/2603.16843",
+      "code": "https://github.com/motigrez/Counterfactual-Distillation",
+      "importance": 2,
+      "contribution": "Counterfactual Distillation branches from past decisions using feedback from what happened next. It then trains the policy to take the revised action given only the original history, so hindsight can improve a first attempt.",
+      "why": "The distinction between finding a correction and learning to anticipate it gives yesterday's backtracking argument an empirical counterpart.",
+      "evidence": "Sections 3–4, Table 3. Tree search revisits action choices after reflection, then distills the new target without leaking future evidence into the student context. On Sokoban, interleaved RL+CD versus extended GRPO yields 78.70% versus 70.70% pass@1 and 81.20% versus 75.20% pass@128. WebShop pass@1 is 74.33% versus 71.22%. Branching and reflection consume compute. A revised target may depend on hidden state unavailable from the original history."
+    },
+    {
+      "id": "2606.17680",
+      "title": "EnvRL: Learn from Environment Dynamics in Agentic Reinforcement Learning",
+      "authors": "Zhitong Wang et al.",
+      "date": "2026-06-16",
+      "url": "https://arxiv.org/abs/2606.17680",
+      "code": "https://github.com/zt-wang19/EnvRL",
+      "importance": 2,
+      "contribution": "EnvRL reuses ordinary interaction traces for two prediction tasks: what follows an action, and what action explains a transition. Both targets remain available when a long trajectory earns no terminal reward.",
+      "why": "It offers a cheap control for asking whether an agent needs richer rewards or simply better use of observations it already collects.",
+      "evidence": "Section 3 and main results. Jointly train state prediction and inverse dynamics with the policy objective. For Qwen2.5-1.5B-Instruct, adding auxiliaries to GRPO changes success from 72.8% to 77.4% on ALFWorld and 56.8% to 67.0% on WebShop. Gains are relative to GRPO, not every alternative. Two interactive benchmarks do not prove a general planning model; several actions may yield indistinguishable observations."
+    },
+    {
+      "id": "2609.34422",
+      "title": "Coding Agent Memory Post-training: Unlocking the Memory Potential of Pre-trained File Operations for Long-Horizon Tasks via Reinforcement Learning",
+      "authors": "Lirui Luo et al.",
+      "date": "2026-09-28",
+      "url": "https://arxiv.org/abs/2609.34422",
+      "code": "https://github.com/jd-opensource/CodingAgentMemoryGym",
+      "importance": 2,
+      "contribution": "CAMG-RL lets an agent use familiar file operations to leave notes across context resets within an episode. A single policy learns when to write, retrieve and revise those notes using task reward across four environments.",
+      "why": "It asks whether training an entirely new memory interface is necessary when a pretrained agent already knows how to edit a file.",
+      "evidence": "Section 6.2, Table 2. Fully asynchronous PPO across Shop, Coding, DeepResearch and AutoResearch; persistent workspace within an episode, not lifelong memory. In the 4B comparison, CAMG-RL averages 54.4% success versus 48.0% for CompactionRL. Shop is already saturated (97.1% versus 97.5%); AutoResearch separates them (38.3% versus 24.2%). Avoid attributing the full gap to memory alone: interfaces and training recipes differ."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2610.14163",
+      "title": "AutoEnvScaling: Automating the Data Flywheel with Terminal Agents",
+      "url": "https://arxiv.org/abs/2610.14163",
+      "reason": "Its proposer builds new terminal environments from solver traces. ArtRL covers similar ground while isolating the trade-off between difficulty adjustment and independent grading."
+    },
+    {
+      "id": "2602.17547",
+      "title": "KLong: Training LLM Agent for Extremely Long-horizon Tasks",
+      "url": "https://arxiv.org/abs/2602.17547",
+      "reason": "The progressive timeout curriculum was relevant to autonomous research, but the authors withdrew the arXiv submission. Its reported outcomes are not used as evidence."
+    }
+  ]
+}

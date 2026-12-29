@@ -1,0 +1,82 @@
+{
+  "title": "Does reinforcement learning actually teach reasoning?",
+  "intro": "Give a model one try and RL often wins. Give it a thousand and the base model might catch up. Today's papers ask what that race can tell us about learning a strategy, and what we need to measure instead.",
+  "synthesis": "Yang finds hard problems getting easier on average even as a few formerly easy ones become almost impossible. Pang and Wang show a different failure: a model can learn the right procedure and stop using it exactly when brute force gets expensive. The backtracking theorem suggests a sharper test for tomorrow's agents. Put them one step past a bad decision and measure how quickly they recover.",
+  "question": "If you matched two policies on single-attempt accuracy, which perturbation would best distinguish a learned search procedure from a better first guess?",
+  "papers": [
+    {
+      "id": "2609.22547",
+      "title": "When Pass@$k$ Crossovers Are Real - and Why: Paired Inference and the Markov Kernel of RLVR",
+      "authors": "Chen Yang",
+      "date": "2026-09-18",
+      "url": "https://arxiv.org/abs/2609.22547",
+      "code": "https://github.com/cafferychen777/passk-inference",
+      "importance": 3,
+      "contribution": "Yang asks whether a tuned model's early lead really reverses as the sampling budget grows. Paired inference separates statistically supported reversals from noisy curves, and a small set of formerly solvable prompts explains much of the late loss in the studied pairs.",
+      "why": "It gives a concrete test for distinguishing broad declines in exploration from concentrated regressions on particular prompts.",
+      "evidence": "Sections 2–6, Figs. 4–5. Adjacent pass@k estimates reuse generations. A paired prompt-level multiplier bootstrap gives simultaneous bands on RL minus base; look for supported early gain AND late loss. Only one of nine public checkpoints narrowly qualified at 3k–16k token caps before multiplicity adjustment. On 1,060 competition tasks at 32k tokens, two 1.5B models crossed around k=10–60; neither 7B pair showed a supported loss, not evidence of equivalence. Given base success p, post-RL success q varies. Concavity of 1-(1-q)^k for k>=2 penalizes dispersion relative to the conditional mean, not necessarily relative to base. Illustrative only: equal masses at q=.1 and .9 give .59 at k=2, versus .75 at q=.5. Repeated modal errors on a 2–3% minority drive late losses. Separate controlled experiment on 3,000 problems: all four GRPO arms behind near k=200 through 4096; SFT ahead. Finite budgets do not identify support."
+    },
+    {
+      "id": "2611.03627",
+      "title": "Not All Reasoning Generalizes: A Case Study on Learning Generalizable Reasoning Strategies in RLVR",
+      "authors": "Ziqi Pang and Yu-Xiong Wang",
+      "date": "2026-11-02",
+      "url": "https://arxiv.org/abs/2611.03627",
+      "code": "https://github.com/ziqipang/rl_meta_thinking",
+      "importance": 3,
+      "contribution": "On synthetic string inversion, a policy that derives answers on familiar tasks switches to enumeration when more answers are required. Mixing in tasks with a unique inverse makes structured derivation more dependable under distribution shift, without rewarding intermediate steps.",
+      "why": "It makes strategy selection observable and puts a surprising curriculum intervention within reach of a small replication.",
+      "evidence": "Sections 3–5, Fig. 2. Qwen2.5-7B-Instruct, GRPO with zero-variance filtering. Given code for f and y, find multiple x with f(x)=y. Train on 18 many-to-one functions, hold out six. In-domain: two solutions, y of length 4–6, roughly 90% accuracy. Ask for 3–6 solutions or increase length to 6–10 and pure enumeration displaces inversion. Mixed training adds bijective functions: unambiguous inverse steps more reliably increase eventual success, so terminal rewards can favor derivation. Not uniformly harder training. A judge labels everything except pure enumeration as derivation; these are observed traces, not proof of internal computation. The synthetic setting does not establish a mechanism for Yang's competition-math losses."
+    },
+    {
+      "id": "2601.18778",
+      "title": "Teaching Models to Teach Themselves: Reasoning at the Edge of Learnability",
+      "authors": "Shobhita Sundaram et al.",
+      "date": "2026-01-26",
+      "url": "https://arxiv.org/abs/2601.18778",
+      "code": "https://ssundaram21.github.io/soar/",
+      "importance": 2,
+      "contribution": "SOAR rewards a teacher for improving its student's performance on hard problems after training on synthetic ones. This objective discovers useful stepping stones even for questions the initial student missed in 128 attempts.",
+      "why": "It tests what the model can teach before it can reliably solve the target problem.",
+      "evidence": "MATH and HARP fail@128 splits; teacher and student start from Llama-3.2-3B-Instruct. The teacher gets student progress on real hard training questions after a short inner loop. Reusing the selected synthetic problems (PQ) raises held-out pass@32 by 9.3 points on MATH and 4.2 on HARP versus Hard-Only. Fig. 6 analysis: a model judge rates just 32.8% of PQ solutions fully correct. This is not a controlled demonstration that wrong answers help. Real labels and inner-loop compute remain necessary here; 0/128 is not zero probability."
+    },
+    {
+      "id": "2602.01705",
+      "title": "LaDi-RL: Latent Diffusion Reasoning Prevents Entropy Collapse in Reinforcement Learning",
+      "authors": "Haoqiang Kang et al.",
+      "date": "2026-02-02",
+      "url": "https://arxiv.org/abs/2602.01705",
+      "code": "https://huggingface.co/mk322/LaDi-RL-Code-8B",
+      "importance": 2,
+      "contribution": "LaDi-RL explores continuous reasoning trajectories by diffusion, then samples several text completions per trajectory. Averaging their rewards reduces the influence of a lucky or unlucky decode on credit assigned to the latent plan.",
+      "why": "The design transfers a useful idea from generative modeling to an RL problem: deciding at what level to spend an exploration budget.",
+      "evidence": "Figs. 3 and 5. Sample N latent trajectories and M decodes apiece. Independent decodes reduce conditional reward variance by a factor of M, but at fixed NM leave fewer distinct plans. Mean pass@1 gains versus vanilla GRPO are 9.4 points for code and 5.7 for math; reported pass@128 gains versus base include 11.8 points on HumanEval+. Changing policy family and sampling cost makes equal k different from equal compute. Higher coverage does not demonstrate a new reasoning algorithm."
+    },
+    {
+      "id": "2606.22938",
+      "title": "Provable Benefits of RLVR over SFT for Reasoning Models: Learning to Backtrack Efficiently",
+      "authors": "Stanley Wei and Juno Kim",
+      "date": "2026-06-22",
+      "url": "https://arxiv.org/abs/2606.22938",
+      "code": "",
+      "importance": 2,
+      "contribution": "Wei and Kim construct graphs on which shortest-path demonstrations never teach recovery from a wrong turn. Outcome-driven RL can learn efficient backtracking there, and supervised distillation can transfer it once the traces contain corrections.",
+      "why": "The theorem identifies the missing training experience precisely enough to design a better supervised control.",
+      "evidence": "Fig. 1 and Sections 4–5: a fork with W branches containing K diamonds each. In their specified graph and policy model the RLVR hitting time scales as Θ(WK), with an exponential separation from SFT trained only on golden shortest paths. Distilling RLVR trajectories also teaches recovery. The crucial restriction is what states demonstrations cover; no universal separation for Transformers or for SFT supplied recovery traces. Contrast with Yang's particular SFT control."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2610.39295",
+      "title": "There Is No Free Lunch in RLVR: Every pass@1 Gain Has a pass@k Price",
+      "url": "https://arxiv.org/abs/2610.39295",
+      "reason": "Its conditional argument about strategy specialization overlaps with Yang's question. Paired data and explicit uncertainty were more useful for deciding whether a particular crossover is real."
+    },
+    {
+      "id": "2606.22317",
+      "title": "Curriculum Reinforcement Learning Can Incentivize Reasoning Capacity in LLMs Beyond the Base Model",
+      "url": "https://arxiv.org/abs/2606.22317",
+      "reason": "Another strong curriculum result, but the externally guided setup makes it harder to isolate the learner's own ability to generate useful intermediate tasks than in SOAR."
+    }
+  ]
+}

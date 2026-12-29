@@ -1,0 +1,82 @@
+{
+  "title": "Beyond language: where should a robot get its next experience?",
+  "intro": "A failed grasp on one robot can teach an entire fleet. But if a policy needs thousands of different situations to learn a skill, should we pay for real failures or imagine them? Today's two lead experiments put real hardware on opposite sides of the learning loop.",
+  "synthesis": "A fleet collects genuine surprises, but only where somebody deploys it. A simulator can vary the scene much faster, but a thousand plausible scenes might all hide the same contact error. The offline lower bound gives this contrast teeth: a function class that can represent the right answer need not tell us which answer the data support. The practical choice is which uncertainty deserves the next real trial.",
+  "question": "With one hour of robot time, would you collect corrections on frequent failures or deliberately test actions where two learned simulators disagree? How would you measure transfer to genuinely new tasks?",
+  "papers": [
+    {
+      "id": "2605.00416",
+      "title": "Learning While Deploying: Fleet-Scale Reinforcement Learning for Generalist Robot Policies",
+      "url": "https://arxiv.org/abs/2605.00416",
+      "authors": "Yi Wang et al.",
+      "date": "2026-05-01",
+      "code": "",
+      "importance": 3,
+      "contribution": "Sixteen robots pool successes, failures and human interventions to improve one vision-language-action policy. A distributional value learner retains information about rare good outcomes that a single scalar estimate can obscure.",
+      "why": "The study makes the post-training data loop concrete and exposes a consequential difference between finishing a job and receiving partial credit for its steps.",
+      "evidence": "Learning While Deploying combines offline pretraining with repeated physical deployment and updates. Distributional Implicit Value Learning plus Q-learning via Adjoint Matching for a flow action generator. Sixteen dual-arm Agibot G1 robots, eight real manipulation tasks, biggest gains on 3 to 5 minute tasks. The reported 95% average mixes binary grocery restocking success with human-rated substep averages on long tasks (0, 0.5 or 1, including partial credit for a retry). Not a 95% autonomous episode completion rate. Distributional ablation beats scalar expectile regression on all tasks. Human intervention and the task mix constrain interpretation. Project: https://learning-while-deploying.github.io/"
+    },
+    {
+      "id": "2612.35592",
+      "title": "Scaling Reinforcement Learning in World Models for Generalist Embodied Agents",
+      "url": "https://arxiv.org/abs/2612.35592",
+      "authors": "Zhilong Zhang et al.",
+      "date": "2026-12-21",
+      "code": "",
+      "importance": 3,
+      "contribution": "A learned simulator turns recorded video and edited starting scenes into a training curriculum for a robot controller. The decisive test is physical: do more simulated tasks improve performance on unseen real ones?",
+      "why": "An unusually large transfer experiment connects foundation-model RL to the classical problem of optimizing inside an imperfect model.",
+      "evidence": "Fine-tune a multi-view action-conditioned world model on egocentric human, UMI and real robot trajectories. Ground tasks in videos, edit starting images, filter through simulated rollouts, run closed-loop PPO with a vision-language reward model. Figure 8(a), PDF pages 11-12: on 228 unseen real-robot tasks success before RL was 41.58%, then 48.60%, 58.33%, 66.23%, 70.70% at 16, 64, 256, 1,024 training tasks respectively. The full setup uses 16,384 starting scenes. Simulator and reward-model blind spots remain possible. No direct comparison with Wang's different tasks and scoring. Project: https://mbrl-scaling.org"
+    },
+    {
+      "id": "2602.12107",
+      "title": "On the Complexity of Offline Reinforcement Learning with Q*-Approximation and Partial Coverage",
+      "url": "https://arxiv.org/abs/2602.12107",
+      "authors": "Haolin Liu et al.",
+      "date": "2026-02-12",
+      "code": "",
+      "importance": 3,
+      "contribution": "Even if the function class contains the optimal action values and is closed under Bellman updates, partial coverage can leave an offline learner unable to choose efficiently. The authors separate the difficulty of estimating values from the difficulty of deciding what to do.",
+      "why": "A sharp counterexample to the intuition that a more expressive critic alone can rescue a poorly chosen replay buffer.",
+      "evidence": "Theorem 1 and Figure 2: information-theoretic lower bound with a tiny function class and bounded optimal-policy coverage. Do not extrapolate to full coverage or claim offline RL is always impossible. The positive framework also improves the soft Q-learning sample bound from inverse fourth to inverse second power of accuracy under its assumptions. The result is about identifiability and complexity, not measured robot performance."
+    },
+    {
+      "id": "2603.22430",
+      "title": "Inference Time Policy Optimization for Offline RL with Differentiable World Models",
+      "url": "https://arxiv.org/abs/2603.22430",
+      "authors": "Rohan Deb et al.",
+      "date": "2026-03-23",
+      "code": "",
+      "importance": 2,
+      "contribution": "Instead of planning just the next action sequence, the controller differentiates through imagined futures to adjust its own policy parameters at inference. A one-step flow sampler reduces the cost of the inner optimization.",
+      "why": "It gives inference-time scaling a control-theoretic counterpart where every extra gradient step consumes part of a physical deadline.",
+      "evidence": "DiffMPC starts from ReBRAC and backpropagates through a learned reward and diffusion dynamics with a critic. D4RL Gym MuJoCo mean normalized score 98.5 versus 93.9 for ReBRAC (Table 1); AntMaze evaluated separately. Tilted MeanFlow variant FlowMPC cuts forward latency per transition roughly eightfold relative to ten denoising steps, not an eightfold end-to-end speedup. Simulator benchmarks, model error and backprop latency limit deployment claims."
+    },
+    {
+      "id": "2611.13113",
+      "title": "Building World Models from Intrinsic Motivation",
+      "url": "https://arxiv.org/abs/2611.13113",
+      "authors": "Reece Keller et al.",
+      "date": "2026-11-09",
+      "code": "https://github.com/neuroagents-lab/ssrl-agent",
+      "importance": 2,
+      "contribution": "What should a robot explore before it knows its task? Comparing 24 intrinsic objectives, the authors find that the value of curiosity depends on which properties of experience the world model learns to retain.",
+      "why": "It suggests a concrete experiment in data acquisition: hold the exploration bonus fixed, change the representation objective and measure downstream adaptation.",
+      "evidence": "Model-based agents tested across locomotion, manipulation and gaming with observation reconstruction, latent prediction and redundancy reduction. Curiosity plus reconstruction has the best aggregate family profile, not a universal win. Combining episodic and lifelong novelty performs especially well for zero-shot transfer and few-shot adaptation on compositional visual tasks. Distinguish intrinsic pretraining reward from downstream performance."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2602.01270",
+      "title": "Mixture-of-World Models: Scaling Multi-Task Reinforcement Learning with Modular Latent Dynamics",
+      "url": "https://arxiv.org/abs/2602.01270",
+      "reason": "Modular dynamics are an interesting route to multitask scaling, but the Atari comparison speaks more directly to model capacity than to which experience transfers to physical tasks."
+    },
+    {
+      "id": "2611.06905",
+      "title": "Reinforcement Learning Enables Scaling Generalist Robot Policy Improvement",
+      "url": "https://arxiv.org/abs/2611.06905",
+      "reason": "A particularly close alternative on online value-based policy improvement and transfer across robot tasks. The fleet study adds explicit intervention handling and a revealing comparison of scoring protocols."
+    }
+  ]
+}

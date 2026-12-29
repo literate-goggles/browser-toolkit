@@ -1,0 +1,82 @@
+{
+  "title": "Beyond GRPO: how much should you trust a gradient?",
+  "intro": "One failed program can tell you which variable was undefined. A thousand completed programs may tell you surprisingly little if they came from yesterday's policy. Today we follow two attempts to extract better gradients from the same rollouts: enrich the feedback, or account for how the data got there.",
+  "synthesis": "January's self-teacher and February's variance controller solve different problems. A teacher can confidently repeat a mistake, while a well-behaved importance ratio can still multiply an advantage estimated from stale continuations. Track the drift of the targets alongside the concentration of the weights. Neither diagnostic tells you whether a harder reasoning problem has become solvable; that is tomorrow's question.",
+  "question": "With the rollout buffer fixed, how would you distinguish a bad update caused by a few extreme weights from one caused by many consistently biased advantages?",
+  "papers": [
+    {
+      "id": "2601.20802",
+      "title": "Reinforcement Learning via Self-Distillation",
+      "authors": "Jonas Hübotter et al.",
+      "date": "2026-01-28",
+      "url": "https://arxiv.org/abs/2601.20802",
+      "code": "https://github.com/lasgroup/SDPO",
+      "importance": 3,
+      "contribution": "Self-Distillation Policy Optimization turns execution feedback into next-token targets by showing it to a copy of the policy. The student learns on prefixes it actually visited, without needing that feedback when it next attempts the task.",
+      "why": "It gives a direct way to compare the learning signal in a failed execution trace with that in a binary reward.",
+      "evidence": "Self-teacher conditions on environment text such as runtime errors or, with scalar rewards, a successful sibling rollout. Match its conditional token distributions on student prefixes; the teacher can revise its predictions in hindsight, not identify causal responsibility by fiat. Table 5: LiveCodeBench v6 final checkpoint 48.8 vs GRPO 41.2, SFT on self-teacher 42.7, base 27.9. Holdout average SDPO 42.4, GRPO 41.8, base 43.5. Table 4 separate regularization ablation: through step 90 average accuracy 29.8 for current teacher, 45.3 for EMA teacher, 45.6 for trust-region, 3 seeds. Test-time discovery in separate experiment uses about a third as many attempts at matched probability, not necessarily a third the compute. July's continual study qualifies the apparent retention result."
+    },
+    {
+      "id": "2602.17616",
+      "title": "Stable Asynchrony: Variance-Controlled Off-Policy RL for LLMs",
+      "authors": "Luke J. Huang et al.",
+      "date": "2026-02-19",
+      "url": "https://arxiv.org/abs/2602.17616",
+      "code": "https://github.com/mit-han-lab/vcpo",
+      "importance": 3,
+      "contribution": "Asynchronous sampling can make a nominally large batch behave like a handful of trajectories. VCPO scales the learning rate using effective sample size and introduces an off-policy minimum-variance baseline without training a critic.",
+      "why": "The paper turns a systems decision about rollout lag into a measurable statistical problem with a diagnostic you can log in a training run.",
+      "evidence": "Heavy tails in importance weights make a few trajectories dominate. Unnormalized effective count (sum w)^2 / sum(w^2), divided by batch size for relative ESS; reduce step size as effective sample size falls. Closed-form variance-minimizing off-policy baseline. Table 1: Countdown, 400 steps, lag 10 VCPO 41.9% at 89.6 GPU hours vs sync 38.4% at 143.2. MATH-500 at 400 steps 71.6 vs 72.0%, 92.8 vs 134.4 GPU hours. AIME 2025 tool-use lag 2 27.8% at 168.9 GPU hours (220 steps) vs 26.7% at 420.2 (300 steps). Approx 2.5x comparison applies to that task, not the separate 128-step staleness stress test. ESS does not diagnose systematic bias in the target."
+    },
+    {
+      "id": "2607.01763",
+      "title": "Denser $\\neq$ Better: Limits of On-Policy Self-Distillation for Continual Post-Training",
+      "authors": "Meng Wang et al.",
+      "date": "2026-07-02",
+      "url": "https://arxiv.org/abs/2607.01763",
+      "code": "https://github.com/Moenupa/SDPO-CL",
+      "importance": 3,
+      "contribution": "A continual-learning stress test finds that on-policy self-distillation can specialize rapidly but also amplify recurring teacher artifacts. Slowing or periodically freezing the teacher changes the outcome substantially.",
+      "why": "This challenges an appealing reading of January's SDPO results: visiting your own states does not by itself protect older skills.",
+      "evidence": "Qwen3-4B-Thinking-2507. Table 2, single-domain math training, Acc@8: frozen-teacher SDPO AIME 56.42 vs GRPO 44.67; ZLogic falls to 74.50 vs GRPO 80.82, base 81.62. Table 1 5% teacher EMA yields 65.34 five-benchmark mean; restart-and-freeze variant 71.84. Separate continual runs find larger forgetting with SDPO. Teacher sensitivity matters; task mixes and training batch sizes differ, so this is not a direct replication of January's coding experiment."
+    },
+    {
+      "id": "2610.09597",
+      "title": "COPC: Coupled Off-Policy Correction for Asynchronous LLM Reinforcement Learning",
+      "authors": "Zicheng Hu et al.",
+      "date": "2026-10-07",
+      "url": "https://arxiv.org/abs/2610.09597",
+      "code": "",
+      "importance": 2,
+      "contribution": "Correcting a stale action probability leaves a second error: the return was generated by a stale continuation policy. COPC couples token-ratio masking in the actor with clipped importance weighting of temporal-difference residuals.",
+      "why": "Joint sweeps show why optimizing the actor's clipping threshold in isolation can pick the wrong setting.",
+      "evidence": "Two-sided clipped ratios weight TD residuals; squared policy weights amplify advantage variance. Table 1 Qwen3-4B-Instruct tool math avg@32 50.29 vs AReaL 48.26; Table 2 Llama-3.2-3B-Instruct greedy search 44.57 vs 41.80. Different metrics and backbones. Table 3 math 238.95 seconds/step vs async PPO 236.80 and sync PPO 410.59. Step speed is not time-to-quality."
+    },
+    {
+      "id": "2612.41057",
+      "title": "Nesterov Policy Optimization",
+      "authors": "Yuzhong Zhao et al.",
+      "date": "2026-12-24",
+      "url": "https://arxiv.org/abs/2612.41057",
+      "code": "https://github.com/callsys/NPO",
+      "importance": 2,
+      "contribution": "Nesterov Policy Optimization regularizes a ratio-free mirror-descent update toward a slowly averaged policy with a lookahead correction. It tests that moving anchor under asynchronous low-precision generation, where training and inference policies differ.",
+      "why": "December's alternative to explicit ratio correction makes preservation of general-text likelihood part of the evaluation.",
+      "evidence": "FP4 asynchronous rollouts. Table 2 mean AIME 2024–26 pass@1 NPO 51.67% vs TIS-SC 48.33%, changes in general-text perplexity -0.05 vs +0.65. Table 1 Countdown pass@1 83.98 vs GSPO 68.16%. Near-constant perplexity does not establish preservation of every downstream skill; recent preprint, no independent replication assumed."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2602.10693",
+      "title": "VESPO: Variational Sequence-Level Soft Policy Optimization for Stable Off-Policy LLM Training",
+      "url": "https://arxiv.org/abs/2602.10693",
+      "reason": "A principled alternative based on reshaping sequence weights, but VCPO offers a more readily monitored batch diagnostic for the same variance problem."
+    },
+    {
+      "id": "2610.13020",
+      "title": "Trajectory-Aware Policy Optimization: Closing the State Distribution Gap in Long-Horizon LLM RL",
+      "url": "https://arxiv.org/abs/2610.13020",
+      "reason": "Trajectory-aware correction of state visitation is a useful companion read; COPC's joint actor and advantage sweeps offer a sharper experimental test of interacting errors."
+    }
+  ]
+}

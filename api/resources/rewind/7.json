@@ -1,0 +1,82 @@
+{
+  "title": "The next frontier: who chooses what the model gets to learn from?",
+  "intro": "Replace most of a Transformer's attention layers and it will start making mistakes its teacher never made. Give every pixel the same exploration budget and you may never discover which change fixes the image. Our last issue follows a common thread from language to vision, theorem proving and model neurons: useful experience depends on how the learner visits states.",
+  "synthesis": "A student can generate its own difficult prefixes. A second policy can seek out informative image perturbations. A proof archive can retain the part of a wrong answer that was right. The common design decision is what gets to persist long enough to influence the next update, whether it lives in an external library or in the dynamics of a recurrent network.",
+  "question": "If you could save only one artifact from each failed rollout, would you keep a high-disagreement prefix, a verified subgoal or a description of a perturbation that changed the outcome?",
+  "papers": [
+    {
+      "id": "2609.31947",
+      "title": "On-Policy Attention Linearization",
+      "authors": "Arian Raje et al.",
+      "date": "2026-09-25",
+      "url": "https://arxiv.org/abs/2609.31947",
+      "code": "",
+      "importance": 3,
+      "contribution": "OPAL replaces three quarters of the full-attention layers in two reasoning models with linear attention. Having the hybrid student generate its own traces lets a frozen teacher correct errors on prefixes the teacher would rarely visit.",
+      "why": "It extends Day 1's question about teacher compatibility to a different architecture, with a matched-budget control for the source of training traces.",
+      "evidence": "Qwen3-4B and MiMo-7B-RL-0530: 27 of 36 layers become Gated DeltaNet; nine full attention layers remain. After initial alignment and off-policy training, the hybrid student samples continuations and the frozen teacher supervises next-token distributions on those prefixes. Double rollout length when KL plateaus. Table 3, 400M-token comparison: MATH-500 87.0 vs 80.0 on teacher traces and 78.1 on dataset traces; AIME 2025 31.7 vs 16.7 and 15.8 respectively. Full recipe 3B training tokens, 2B on-policy. Both match teacher on synthetic retrieval to 32K but retain only 87% and 94% of commonsense performance. Compression of attention state, not parameter count: hybrids have slightly more parameters. No verifiable RL reward needed here."
+    },
+    {
+      "id": "2609.38329",
+      "title": "ExploreNet: Learning Where to Explore in Diffusion GRPO",
+      "authors": "Shuyue Stella Li et al.",
+      "date": "2026-09-29",
+      "url": "https://arxiv.org/abs/2609.38329",
+      "code": "https://github.com/stellalisy/ExploreNet",
+      "importance": 3,
+      "contribution": "ExploreNet learns how much noise to inject into each latent element during diffusion post-training. While the denoiser learns from relative image quality, a second policy learns from the spread of rewards within a group of images.",
+      "why": "This is a tangible example of learning where to explore, with a control that changes the magnitude of the noise without learning its spatial structure.",
+      "evidence": "Stable Diffusion 3.5 Medium. A separate transformer takes latent, step and prompt and chooses per-element scales before reward; all samples retained. It learns from within-prompt reward standard deviation; denoiser gets relative advantages. Discard exploration policy at inference. 24 rollouts x 25 steps uses equal reward calls but 600 extra exploration evaluations per group. Table 7 three-seed GenEval2 at step 3000 averages 0.5661 vs Flow-GRPO 0.4957, about 14% relative. Table 2 single-run matched isotropic control 0.4372 vs learned 0.5674, not a three-seed comparison. Table 6 direct human preference over Flow-GRPO 66.4% tie-adjusted (140 wins, 7 ties, 69 losses; 72 prompts), not the pooled 67.2% against two baselines. Spread can reward variation without quality; test outside the training metric."
+    },
+    {
+      "id": "2605.26013",
+      "title": "AdvantageFlow: Regularized Advantage-Weighted RL in Flow Models",
+      "authors": "Branislav Kveton et al.",
+      "date": "2026-05-25",
+      "url": "https://arxiv.org/abs/2605.26013",
+      "code": "",
+      "importance": 2,
+      "contribution": "AdvantageFlow fits a flow model to generated images through an advantage-weighted forward loss. A prompt-dependent penalty for moving away from the rollout policy stabilizes the fit even when a negative advantage would otherwise reward unbounded error.",
+      "why": "The December revision offers a direct algebraic comparison with the reverse-process exploration problem in ExploreNet.",
+      "evidence": "December 17 revision. Adaptive per-prompt regularization restores convexity in predicted velocity, not in all network weights. Table 1 GenEval overall without classifier-free guidance: 0.673 vs DiffusionNFT 0.647 and AWM 0.637. With guidance, AWM narrowly leads 0.737 vs 0.734. GenEval differs from ExploreNet's GenEval2; no head-to-head inference."
+    },
+    {
+      "id": "2608.26334",
+      "title": "ProofEvolve: Neuro-Symbolic Evolution for Formal Automated Theorem Proving",
+      "authors": "Wenqian Ye et al.",
+      "date": "2026-08-26",
+      "url": "https://arxiv.org/abs/2608.26334",
+      "code": "https://github.com/facebookresearch/proofevolve",
+      "importance": 2,
+      "contribution": "ProofEvolve extracts verified subproofs from incomplete Lean attempts and makes them available to later problems. When a schema fits only partially, the missing premises become explicit new goals.",
+      "why": "It isolates a form of cumulative learning that can improve a solver without updating the model's weights.",
+      "evidence": "Lean kernel checks transitions; within-problem AND-OR proof DAGs, across-problem typed schema library. Table 1, same Claude Opus 4.8 backbone, mean solve rate over three benchmarks 57.8% vs LEAP 50.5%, three independent runs. IMO-Lean 53.3 vs 36.7; Combi 49 vs 50. Not a uniform win; a verified proof establishes correctness, not compute efficiency."
+    },
+    {
+      "id": "2612.30184",
+      "title": "Dendritic gating and persistent activity enable local learning in recurrent neural networks",
+      "authors": "Mattia Scardecchia and Riccardo Zecchina",
+      "date": "2026-12-18",
+      "url": "https://arxiv.org/abs/2612.30184",
+      "code": "https://github.com/mattia-scardecchia/dendritic-local-learning",
+      "importance": 2,
+      "contribution": "In simulated recurrent networks, a brief supervisory input nudges activity toward a class prototype. Nonlinear dendritic gates influence both recurrent drive and local plasticity, helping the network reach that state later without the teaching signal.",
+      "why": "It offers an experimentally tractable alternative to backpropagation through time and a caution against studying update rules apart from the dynamics they shape.",
+      "evidence": "Figure 3D, discrete-state CIFAR-10 networks: conditional on reaching a class prototype from a test image, 45% reach the correct one with rectifier branches vs 33% with linear branches. Not overall test accuracy. Frozen random gates recover over 90% of the gain over linear branches, but gating only drive or only plasticity loses it. Supervised image classification in model networks, not evidence that cortex or RL agents actually learn this way."
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "2603.28416",
+      "title": "Evolutionary Discovery of Reinforcement Learning Algorithms via Large Language Models",
+      "url": "https://arxiv.org/abs/2603.28416",
+      "reason": "Searching executable RL updates is an intriguing alternative to hand design, but the small Gymnasium tasks and separate hyperparameter refinement leave transfer to larger learners unresolved."
+    },
+    {
+      "id": "2610.40449",
+      "title": "Reinforcement learning for control of partial differential equations",
+      "url": "https://arxiv.org/abs/2610.40449",
+      "reason": "A useful bridge between control and scientific ML, but this survey synthesizes existing work rather than testing a new learning mechanism."
+    }
+  ]
+}
