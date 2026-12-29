@@ -4,6 +4,13 @@ import { memo, useEffect, useState } from "react";
 import { renderMathMarkdown } from "@/lib/math-markdown.mjs";
 import { useOffline } from "./DailyAppControls";
 
+import StudyVisual from "./StudyVisual";
+
+const current = [
+  ["tldr", "TL;DR"], ["novelty", "What's new?"], ["method", "How does it work?"],
+  ["result", "Does it actually work?"], ["whyItMatters", "Why should I care?"],
+];
+const ratings = ["", "Worth knowing", "Interesting · summary sufficient", "Must read the original"];
 const sections = [
   ["tldr", "TL;DR"], ["whyItMatters", "Why I should care"],
   ["novelty", "Novelty"], ["method", "Method"], ["result", "Results"],
@@ -16,13 +23,31 @@ const legacy = [
 ];
 const endpoint = "/api/daily/research/feedback";
 
+function Finale({ finale }) {
+  return <div className="daily-finale">
+    <h3>2026 in Reinforcement Learning — What Have We Learned?</h3>
+    {Object.entries({
+      discoveries: "Ten discoveries", assumptions: "Assumptions challenged",
+      questions: "Open questions", study: "Ten papers to study in depth",
+      projects: "Three experiments to try", predictions: "Predictions for 2027",
+    }).map(([field, title]) => <div key={field}>
+      <h4>{title}</h4>
+      <ol>{finale[field].map((row, i) => <li key={i}>
+        {field === "study" ? <a href={"https://arxiv.org/abs/" + row.id}>{row.title}</a> : row}
+      </li>)}</ol>
+    </div>)}
+  </div>;
+}
+
 const Review = memo(function Review({ item }) {
   const values = item.review || item;
   return (
     <>
       <div className="daily-research-meta">
-        <span>{item.field}</span>
-        <span>{item.source}{item.version > 0 && " · v" + item.version}</span>
+        {item.importance && <span className="daily-stars">{"★".repeat(item.importance)} {ratings[item.importance]}</span>}
+        {item.field && <span>{item.field}</span>}
+        {item.source && <span>{item.source}{item.version > 0 && " · v" + item.version}</span>}
+        {item.authors && <span>{item.featured ? "Featured" : "Brief"} · {item.authors} · {item.date}</span>}
         {item.published && <span>{item.published}</span>}
         {item.strategy && <span>{item.strategy}</span>}
         {item.evidence && <span>{item.evidence}</span>}
@@ -35,10 +60,11 @@ const Review = memo(function Review({ item }) {
           {item.related.map(id =>
             <a key={id} href={"https://arxiv.org/abs/" + id}>Revisit {id} ↗ </a>)}
         </div>}
-        {(item.review ? sections : legacy).map(([field, label]) => (
+        {(item.importance ? current : item.review ? sections : legacy).filter(([field]) => values[field]).map(([field, label]) => (
           <div key={field} className={field === "whyItMatters" ? "daily-research-why" : ""}>
             <strong>{label}</strong>
             <div className="math-text" dangerouslySetInnerHTML={{ __html: renderMathMarkdown(values[field]) }} />
+            {field === item.visualSection && <StudyVisual visual={item.visual} figure={item.figure} />}
           </div>
         ))}
       </div>
@@ -46,20 +72,20 @@ const Review = memo(function Review({ item }) {
   );
 });
 
-export default function DailyResearch({ items }) {
+export default function DailyResearch({ items, intro, rewind, status }) {
   const offline = useOffline();
   const [votes, setVotes] = useState(null);
   const [pending, setPending] = useState(null);
   const [failed, setFailed] = useState(null);
   useEffect(() => {
-    if (offline || !items.length) return;
+    if (rewind || offline || !items.length) return;
     const controller = new AbortController();
     fetch(endpoint, { signal: controller.signal, cache: "no-store" })
       .then(response => response.ok ? response.json() : {})
       .then(setVotes)
       .catch(() => { if (!controller.signal.aborted) setVotes({}); });
     return () => controller.abort();
-  }, [offline, items]);
+  }, [offline, items, rewind]);
 
   async function rate(id, value) {
     const rating = votes[id] === value ? 0 : value;
@@ -79,18 +105,29 @@ export default function DailyResearch({ items }) {
     }
   }
 
-  if (!items.length) return null;
+  const id = rewind ? "rewind-heading" : "research-heading";
+  const notice = status === "failed" ? "Research refresh failed." :
+    status === "pending" ? "Research is still being prepared." : "";
+  if (!items.length && !notice) return null;
   return (
-    <section className="daily-section daily-research-section" aria-labelledby="research-heading">
-      <div className="daily-section-heading"><h2 id="research-heading">Research</h2></div>
+    <section className="daily-section daily-research-section" aria-labelledby={id}>
+      <div className="daily-section-heading"><h2 id={id}>{rewind ? "2026 Rewind" : "Research"}</h2></div>
       <div className="daily-research-list">
-        {items.map(item => (
-          <article className="daily-research-card" key={item.id} data-reader-label={item.title}>
+        {!items.length && <p>{notice}</p>}
+        {items.map((item, index) => (
+          <article className="daily-research-card" key={item.id} data-reader-label={(rewind ? "Rewind · " : "") + item.title}>
             <div className="daily-research-body">
+              {rewind && <div className="daily-rewind-tag">2026 Rewind · Day {rewind.day} of 7 · {index + 1}/{items.length}</div>}
+              {index === 0 && (intro || notice) && <header className="research-lead">
+                {rewind && <h3>{rewind.title}</h3>}
+                {notice && <p>{notice}</p>}
+                {intro && <div dangerouslySetInnerHTML={{__html: renderMathMarkdown(intro)}} />}
+              </header>}
               <Review item={item} />
               <div className="research-feedback">
                 <a href={item.url} target="_blank" rel="noreferrer">Read the source ↗</a>
-                {!offline && [1, -1].map(value => (
+                {item.code && <a href={item.code} target="_blank" rel="noreferrer">Code or model ↗</a>}
+                {!rewind && !offline && [1, -1].map(value => (
                   <button type="button" key={value} aria-pressed={votes?.[item.id] === value}
                     disabled={!votes || Boolean(pending)} onClick={() => rate(item.id, value)}>
                     {value === 1 ? "More like this" : "Less like this"}
@@ -98,6 +135,12 @@ export default function DailyResearch({ items }) {
                 ))}
                 {failed === item.id && <span role="alert">Couldn't save your preference. Try again.</span>}
               </div>
+              {rewind && index === items.length - 1 && <div className="research-lead">
+                <h3>Connecting the papers</h3>
+                <p>{rewind.synthesis}</p>
+                <p><strong>{rewind.question}</strong></p>
+                {rewind.finale && <Finale finale={rewind.finale} />}
+              </div>}
             </div>
           </article>
         ))}

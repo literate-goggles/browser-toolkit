@@ -40,6 +40,8 @@ from pydantic import (
 
 try:
     from .openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
+    from .research_batch import settings as research_settings
+    from .daily_research import rewind_for
     from .openai_batch import OpenAIBatch
     from .spending import Spending
     from .riddles import default_service as riddle_service
@@ -83,6 +85,8 @@ try:
     from .writing_progress import WritingProgressService
 except ImportError:
     from openai_speech import DEFAULT_TTS_MODEL, VOICES, synthesize_wav
+    from research_batch import settings as research_settings
+    from daily_research import rewind_for
     from openai_batch import OpenAIBatch
     from spending import Spending
     from riddles import default_service as riddle_service
@@ -367,6 +371,8 @@ async def _lifespan(_: FastAPI):
         for service in (daily_service, daily_math_service)
         if service is not None
     ]
+    if daily_service:
+        scheduler_tasks.append(asyncio.create_task(daily_service.research_scheduler()))
     try:
         yield
     finally:
@@ -1050,6 +1056,10 @@ async def _openai_json(
 
 daily_service = DailyDigestService(
     data_file=DAILY_DATA_FILE,
+    feedback_db=READER_DB,
+    research_batch=lambda feature: OpenAIBatch(
+        OPENAI_API_KEY, research_settings(feature)[0], spending.record, feature=feature
+    ),
     timezone_name=DAILY_TIMEZONE,
     json_generator=_openai_json,
 )
@@ -1750,7 +1760,9 @@ async def get_daily_digest() -> DailyResponse:
             status_code=503, detail="The daily digest service is unavailable"
         )
     try:
-        return await daily_service.get()
+        response = await daily_service.get()
+        response.rewind = rewind_for()
+        return response
     except HTTPException:
         raise
     except Exception as exc:

@@ -131,12 +131,15 @@ class DailyDigest(StrictModel):
     sayingsVersion: int = 0
     sayings: list[DailySaying] = Field(default_factory=list, max_length=6)
     research: list[daily_research.ResearchItem] = Field(max_length=daily_research.CAP)
+    researchStatus: Literal["legacy", "pending", "failed", "empty", "ready"] = "legacy"
+    researchIntro: str = ""
     cars: list[CarItem]
     poem: PoemItem
 
 
 class DailyResponse(StrictModel):
     digest: DailyDigest
+    rewind: dict | None = None
     stale: bool = False
     warning: str = ""
 
@@ -208,8 +211,13 @@ class DailyDigestService:
         data_file: Path,
         timezone_name: str,
         json_generator: JsonGenerator,
+        research_batch=None,
+        feedback_db=None,
     ) -> None:
         self.data_file = data_file
+        self.research_folder = data_file.parent / '.batches'
+        self.research_batch = research_batch
+        self.feedback_db = feedback_db
         self.timezone_name = timezone_name or "UTC"
         try:
             self.timezone = ZoneInfo(self.timezone_name)
@@ -924,15 +932,45 @@ class DailyDigestService:
             )
         return content
 
-    async def _research(self, state, target):
-        try:
-            items, sources = await daily_research.discover(
-                self.json_generator, state, target, self.data_file.with_name("reader.sqlite3")
-            )
-            return items, [SourceStatus(**source) for source in sources]
-        except Exception as exc:
-            print(f"[daily] research unavailable: {exc}", flush=True)
-            return [], []
+    def _research(self, target):
+        folder = self.research_folder / str(target)
+        for name in ("report.json", "articles-ready.json"):
+            path = folder / name
+            if path.exists():
+                return json.loads(path.read_text())
+        return dict(status="pending", items=[], intro="", sources=[])
+
+    async def _publish_research(self, target):
+        report = self._research(target)
+        if report["status"] == "pending":
+            return
+        async with self._refresh_lock:
+            state = self._load_state()
+            digest = self._current_digest(state)
+            if not digest or digest.date != str(target):
+                return
+            if digest.researchStatus == report["status"] and digest.researchIntro == report["intro"]:
+                return
+            digest.researchStatus = report["status"]
+            if report["status"] != "failed":
+                digest.research = [daily_research.ResearchItem(**item) for item in report["items"]]
+                digest.researchIntro = report["intro"]
+                digest.sources = [s for s in digest.sources if s.label not in
+                                  {name for name, _ in daily_research.SOURCES} | {"arXiv"}]
+                digest.sources.extend(SourceStatus(**s) for s in report["sources"])
+            self._persist_digest(state, digest)
+
+    async def research_scheduler(self):
+        while True:
+            today = self._local_today()
+            try:
+                await self._publish_research(today)
+                await daily_research.schedule(self.research_folder, self._load_state(),
+                                               today, self.feedback_db, self.research_batch)
+                await self._publish_research(today)
+            except Exception as exc:
+                print(f"[daily] research preparation: {exc}", flush=True)
+            await asyncio.sleep(30)
 
     async def _refresh(
         self, state: dict[str, Any], target: date
@@ -956,8 +994,8 @@ class DailyDigestService:
             history=state["history"]["sayings"],
         )
         cars = self._cars_from_sources(content.cars, car_sources)
-        research, research_sources = await self._research(state, target)
-        statuses.extend(research_sources)
+        report = self._research(target)
+        statuses.extend(report["sources"])
         generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         display_date = target.strftime("%A, %B %d, %Y").replace(" 0", " ")
         digest = DailyDigest(
@@ -966,7 +1004,9 @@ class DailyDigestService:
             generatedAt=generated_at,
             timezone=self.timezone_name,
             sources=statuses,
-            research=research,
+            research=report["items"],
+            researchStatus=report["status"],
+            researchIntro=report["intro"],
             sayingsVersion=SAYINGS_VERSION,
             sayings=sayings,
             **content.model_dump(exclude={"cars"}),

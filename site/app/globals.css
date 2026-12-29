@@ -4403,6 +4403,31 @@ button {
 
 }
 
+.daily-rewind-tag, .daily-stars { color: #f4b790; font-weight: 650; }
+.daily-rewind-tag { margin-bottom: 14px; font-size: 14px; }
+.research-lead {
+  margin-block: 18px 24px;
+  padding-block: 12px 20px;
+  border-bottom: 1px solid #67908c66;
+  line-height: 1.6;
+  color: #e4efe9;
+}
+.research-lead p, .daily-finale h4, .daily-finale li { margin-top: 12px; }
+.daily-finale ol { padding-left: 1.4em; }
+.daily-finale h4 { color: #f4b790; }
+.daily-reader .daily-research-body .daily-research-meta { font-size: 11px; line-height: 1.6; color: #abc2be; }
+.daily-reader .daily-research-summary > div > strong { font-size: 11px; }
+@media (max-width: 600px) {
+  .daily-reader .daily-research-section { padding: 18px 14px; }
+  .daily-reader :is(.math-solution > ol > li, .math-final-answer, .math-hint > div, .math-statement) { font-size: 16px; }
+  .daily-reader .math-solution > ol > li > strong { font-size: 15px; }
+  .daily-reader .math-solution > ol { padding-left: 21px; }
+  .daily-reader .daily-research-card { padding: 4px 0; }
+  .daily-reader .daily-research-summary > div { padding: 12px 0; background: none; border: 0; border-top: 1px solid #67908c55; border-radius: 0; }
+  .daily-reader .daily-research-summary { gap: 4px; }
+  .daily-reader .daily-research-summary .math-text { font-size: 16px; }
+}
+
 @media (max-width: 640px) {
   .daily-page-shell {
     padding: 12px 10px 42px;

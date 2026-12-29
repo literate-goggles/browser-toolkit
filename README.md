@@ -59,9 +59,12 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 - three Russian and three English sayings sampled at daily creation from the
   full Wikiquote collections, with OpenAI-generated translation, meaning, and
   usage notes;
-- up to ten personalized research reviews across Hugging Face Papers and Blog,
-  alphaXiv and exploratory arXiv feeds. Use "More like this" or "Less like this"
+- up to ten personalized research reviews across Hugging Face Papers,
+  alphaXiv and Hugging Face Blog, with a short editorial and 1-3 stars. Use "More like this" or "Less like this"
   to tune future editions; press the same button again to undo;
+- [2026 Research Rewind](RESEARCH_REWIND_2026.md): five extra pages at the end
+  each day from December 29 through January 4 (London). Research and maths
+  support offline illustrations and local interactive examples;
 - 20 daily math and ML problem pages drawn from a numbered exercise
   catalog and labeled system design cases. See daily and overall progress, open a
   solution to complete a problem, skip for 14 days or report broken items;

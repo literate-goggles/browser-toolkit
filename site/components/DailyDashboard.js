@@ -382,7 +382,7 @@ export default function DailyDashboard() {
             </div>
           </section>
 
-          <DailyResearch items={digest.research} />
+          <DailyResearch items={digest.research} intro={digest.researchIntro} status={digest.researchStatus} />
 
           <DailyMathPractice />
 
@@ -479,6 +479,7 @@ export default function DailyDashboard() {
             </div>
             <Link href="/repeat-sentence/">More practice: Repeat Sentence</Link>
           </footer>
+          {payload.rewind && <DailyResearch items={payload.rewind.papers} rewind={payload.rewind} intro={payload.rewind.intro} />}
         </>
       )}
     </DailyReader>

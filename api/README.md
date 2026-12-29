@@ -103,13 +103,30 @@ than creating duplicates. Essay contents are not exposed through a public
 history endpoint; the stored structured fields are ready for a future private
 progress view.
 
-Research runs separately from the Wikipedia, cars and poetry prompt. GPT-6.1
-Terra ranks Hugging Face Daily Papers, Hugging Face Blog RSS, alphaXiv and
-arXiv's q-bio.NC, quant-ph and physics.comp-ph feeds together using
-`research_profile.md`. One selection call and up to ten review calls are
-metered separately. Articles and arXiv HTML supply excerpts; abstract-only
-fallbacks are marked. There is no minimum. Failure of an individual review
-does not invalidate the digest. The archive in `daily.json` retains versions,
+Research runs independently via OpenAI Batch. The scheduler pipelines three
+24-hour windows (selection, parallel reviews, optional editorial), including
+catch-up for closer dates on startup. It checks every 30 seconds; retain
+`api/.batches/` for frozen inputs, tokens, job IDs and results. An interrupted
+submission is reconciled by metadata. Missing or invalid rows get at most one
+retry; publication does not wait for the editorial. The API distinguishes
+pending, empty, failed, ready and legacy reports. No synchronous fallback.
+
+Set each prefix's `_MODEL` and `_REASONING` independently in the environment:
+`OPENAI_RESEARCH_SELECTION` and `OPENAI_RESEARCH_EDITORIAL` default to
+`gpt-6.1-terra`, low; `OPENAI_RESEARCH_REVIEW` and `OPENAI_REWIND_REVIEW`
+default to `gpt-6.3-astra`, xhigh. The selection sees available abstracts
+from Hugging Face Papers, alphaXiv and Hugging Face Blog in that priority order.
+arXiv supplies metadata, excerpts and permitted CC BY/CC0 raster figures.
+The same review request may supply a validated visual; interactions run locally.
+Math hint and solution visuals use this same contract. No per-click model cost.
+
+The [Rewind](../RESEARCH_REWIND_2026.md) is already built. The API appends
+one static issue by London date independently of the cached digest. To rebuild
+from curated sources, run `python -m api.scripts.prepare_rewind` (paid Batch
+if no saved results), then `python -m api.scripts.package_rewind` from the root.
+Rewind never affects discovery or feedback.
+
+The archive in `daily.json` retains versions,
 findings and discovery strategies. Previously seen IDs without historical
 version metadata stay suppressed. Explicit feedback in `reader.sqlite3`
 adjusts normalized area weights (last 100 votes, bounded to 0.5-2x the prior

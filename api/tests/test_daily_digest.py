@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import Mock, AsyncMock
 
 import httpx
 
@@ -200,7 +200,7 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
             timezone_name="UTC",
             json_generator=self.generator,
         )
-        self.service._research = AsyncMock(return_value=(research, []))
+        self.service._research = Mock(return_value=dict(items=research, sources=[], intro='', status='ready'))
         self.service._local_today = lambda: date(2026, 7, 24)
         self.service._fetch_sources = AsyncMock(
             return_value=(
@@ -474,8 +474,20 @@ class DailyDigestServiceTests(unittest.IsolatedAsyncioTestCase):
         request_params = client.get.await_args.kwargs["params"]
         self.assertEqual(request_params["pilicense"], "free")
 
+    async def test_publish_research_without_regenerating_existing_edition(self):
+        target = self.service._local_today()
+        self.service._research.return_value = dict(items=[], sources=[], intro="", status="pending")
+        before = (await self.service.get()).digest
+        self.service._research.return_value = dict(items=[], sources=[], intro="", status="empty")
+        await self.service._publish_research(target)
+        after = (await self.service.get()).digest
+        self.assertEqual(after.researchStatus, "empty")
+        self.assertEqual(before.cars, after.cars)
+        self.assertEqual(before.generatedAt, after.generatedAt)
+        self.generator.assert_awaited_once()
+
     async def test_no_research_does_not_block_the_rest_of_the_digest(self):
-        self.service._research.return_value = ([], [])
+        self.service._research.return_value = dict(items=[], sources=[], intro='', status='empty')
         response = await self.service.get()
         self.assertEqual(response.digest.research, [])
         self.assertFalse(response.stale)

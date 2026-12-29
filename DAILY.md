@@ -106,19 +106,20 @@ selected entries so the large pools rotate without repetition.
 Review the day's notable papers and posts from:
 
 - `https://huggingface.co/papers/`
-- `https://huggingface.co/blog`
 - `https://www.alphaxiv.org/`
-- Explore arXiv neuroscience, quantum computing and computational physics too.
+- `https://huggingface.co/blog`
 
-Use [my profile](api/research_profile.md) to pick 0-10 worthwhile items total,
-one reader page per paper or post. Start at 30/20/15/10/10/5/5/5 for LLM
-post-training, agents, reasoning, fundamental RL, generation, deep learning,
-science and mind. Learn from explicit feedback. Aim for 65% direct matches,
-20% adjacent ideas and 15% surprises over time. Do not pad the list.
+Use arXiv for metadata and evidence. Follow [my profile](api/research_profile.md):
+0-10 worthwhile items, no padding, one page each. Keep area weights
+30/20/15/10/10/5/5/5 and learn from feedback. Aim for 85% direct matches,
+10% adjacent ideas and 5% surprises over time. Revisit only with new evidence.
 
-Cover TL;DR, relevance, novelty, method, results, criticism, opportunities,
-reproducibility and reading advice. Track prior recommendations and revisit
-them only for meaningful new evidence.
+Open with a short editorial. Sort by importance, then relevance. Give each
+paper 1-3 stars and cover TL;DR, what's new, mechanism, evidence and why
+I should care. Use original figures or interactive examples when clearer.
+Prepare via Batch only: Terra low for selection and editorial, Astra xhigh
+for reviews. End Dec 29-Jan 4 (London) editions with five static
+[2026 Rewind](RESEARCH_REWIND_2026.md) reviews, independent of feedback.
 
 ## AI spending
 
@@ -145,7 +146,8 @@ design, ML mathematics, and proof practice.
   required illustrations. Draw only unfinished exercises, with varied
   subjects, levels, topics and chapters. Stop when the catalog is complete.
 - Use GPT-6.3 Astra with extra-high reasoning via OpenAI Batch for hints and
-  solutions to new selections only. Preserve the statements, render math
+  solutions to new selections only. Keep optional visual explanations inside
+  their hint or worked step. Preserve the statements, render math
   with KaTeX and keep the saved set available while waiting.
 - Carry only unopened catalog problems forward. Opening a solution counts as completion.
   Allow skipping for 14 days or reporting broken problems to exclude them.

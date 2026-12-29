@@ -1,4 +1,7 @@
-from datetime import date
+import json
+from datetime import date, datetime, timedelta, timezone
+from api import research_batch as batch
+from api.scripts import package_rewind
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -22,7 +25,8 @@ def pick(item):
 
 
 def assessment(update=""):
-    return {"useful": True, "update": update, "related": [], "review": REVIEW}
+    return {"useful": True, "update": update, "related": [], "review": REVIEW, "importance": 2,
+            "visual": None, "visualSection": "method", "includeOriginal": False}
 
 
 class ResearchTests(unittest.IsolatedAsyncioTestCase):
@@ -47,45 +51,95 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertLess(r.preferences(r.feedback(db, (item, -1)))["Agents"], 20)
             self.assertEqual(r.feedback(db, (item, 0)), [])
 
-    async def test_variable_counts_and_verified_identity(self):
-        generate = AsyncMock(side_effect=[{"picks": [pick(BLOG), pick(BLOG),
-            pick(dict(id="not-in-feed"))]}, assessment()])
-        def handler(request):
-            self.assertEqual(str(request.url), BLOG["url"])
-            return httpx.Response(200, text='<div class="blog-content"><p>' + "technical " * 60 + "</p></div>")
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            items = await r.recommend(client, generate, [[PAPER, BLOG]], [], {}, [], TODAY)
-            self.assertEqual([item.id for item in items], [BLOG["id"]])
-            self.assertEqual(items[0].evidence, "Blog excerpts")
-            empty = AsyncMock(return_value={"picks": []})
-            self.assertEqual(await r.recommend(client, empty, [[BLOG]], [], {}, [], TODAY), [])
-            empty.assert_awaited_once()
+    async def test_batch_edition(self):
+        class Fake:
+            async def submit(self, requests, token):
+                return self.name
 
-    async def test_revision_requires_a_change_and_new_evidence(self):
-        archive = {PAPER["id"]: dict(day="2026-01-01", title="A study", version=1, strategy="Direct")}
-        async def metadata(client, row):
-            row["version"] = 2
-        async def enriched(client, row):
-            return dict(row, evidence="Paper excerpts")
-        with patch.object(r, "arxiv_metadata", metadata), patch.object(r, "enrich", enriched):
-            for change in ["", "Revised result under matched compute"]:
-                generate = AsyncMock(side_effect=[{"picks": [pick(PAPER)]}, assessment(change)])
-                items = await r.recommend(None, generate, [[PAPER.copy()]], [], archive, [], TODAY)
-                self.assertEqual(len(items), int(bool(change)))
-            r.remember(archive, items, str(TODAY))
-            generate = AsyncMock()
-            self.assertEqual(await r.recommend(None, generate, [[PAPER.copy()]], [], archive, [], TODAY), [])
-            generate.assert_not_awaited()
+            async def poll(self, job):
+                if job == "research_selection":
+                    return {"select": {"picks": [pick(i) for i in [PAPER, BLOG, BLOG]]}}
+                if job == "research_review":
+                    return {"0": assessment(), "1": dict(assessment(), importance=3)}
+                return {}
 
-    async def test_revisit_only_verified_references_and_drop_filler(self):
-        archive = {PAPER["id"]: dict(day="2026-01-01", title="A study", version=0, strategy="Direct")}
-        def handler(request):
-            return httpx.Response(200, text='<div class="blog-content"><p>' + "technical " * 60 +
-                '</p><a href="https://arxiv.org/abs/2612.11111">Prior work</a></div>')
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            for useful in (True, False):
-                result = dict(assessment("New replication evidence"), useful=useful,
-                              related=[PAPER["id"], "2612.99999"])
-                generate = AsyncMock(side_effect=[{"picks": [pick(BLOG)]}, result])
-                items = await r.recommend(client, generate, [[BLOG]], [], archive, [], TODAY)
-                self.assertEqual([i.related for i in items], [[PAPER["id"]]] if useful else [])
+        def factory(name):
+            fake = Fake()
+            fake.name = name
+            return fake
+
+        abstract = "long abstract " * 500
+        async def feed(_, name):
+            return [dict(PAPER, summary=abstract), BLOG] if name == r.PAPERS else []
+
+        async def enrich(_, row):
+            return dict(row, evidence="excerpts")
+
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", feed), patch.object(r, "enrich", enrich):
+            root = Path(tmp)
+            result = await r.prepare(root, {"history":{"research":[]}}, TODAY, root/"db", factory)
+            self.assertEqual(result["status"], "ready")
+            self.assertEqual(result["intro"], "")
+            self.assertEqual([x["id"] for x in result["items"]], [BLOG["id"], PAPER["id"]])
+            self.assertEqual(json.loads((root/"candidates.json").read_text())["data"]["candidates"][0]["abstract"], abstract)
+            self.assertTrue((root/"articles-ready.json").exists())
+
+    async def test_failure_empty_and_retries(self):
+        state = {"history": {"research": []}}
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", side_effect=ValueError):
+            folder = Path(tmp)
+            for i in range(2):
+                await r.schedule(folder, state, TODAY, folder/"db", None)
+            self.assertEqual(json.loads((folder/str(TODAY)/"report.json").read_text())["status"], "failed")
+            empty = folder/"empty"
+            r.save(empty/"candidates.json", {"rows": {}, "sources":[]})
+            self.assertEqual((await r.prepare(empty,state,TODAY,None,None))["status"], "empty")
+
+    async def test_recover_and_retry_only_missing(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"batch.json"
+            client = AsyncMock()
+            client.recover.return_value = "first"
+            client.poll.side_effect = [{"a": 1}, {"b": 2}]
+            batch.save(path, {"token":"abc","attempt":1,"results":{}})
+            requests = {"a":{}, "b":{}}
+            client.submit.return_value = "second"
+            async def run():
+                return await batch.advance(path, client, requests, lambda _, x: x)
+            self.assertIsNone(await run())
+            self.assertEqual(await run(), {"a":1,"b":2})
+            self.assertEqual(await run(), {"a":1,"b":2})
+            client.submit.assert_awaited_once()
+            self.assertEqual(client.submit.call_args.args[0], {"b":{}})
+            client.recover.assert_awaited_once_with("abc")
+
+    def test_revision_and_visual_fallback(self):
+        row = dict(PAPER, evidence="excerpts", previous={}, **{k:v for k,v in pick(PAPER).items() if k != "id"})
+        self.assertIsNone(r.reviewed(row, assessment()))
+        item = r.reviewed(row, dict(assessment("New baseline"), visual={"kind":"html"}))
+        self.assertIsNone(item.visual)
+        self.assertEqual(item.update, "New baseline")
+        self.assertEqual(batch.settings("research_review"), ("gpt-6.3-astra","xhigh"))
+        self.assertEqual(batch.settings("research_selection"), ("gpt-6.1-terra","low"))
+
+    def test_rewind_static_calendar_and_reading_list(self):
+        issues, excluded = package_rewind.selection()
+        self.assertEqual(package_rewind.reading_list(issues, excluded).strip(),
+                         (package_rewind.API.parent/"RESEARCH_REWIND_2026.md").read_text().strip())
+        start = datetime(2026,12,29,tzinfo=timezone.utc)
+        self.assertIsNone(r.rewind_for(start - timedelta(seconds=1)))
+        self.assertIsNone(r.rewind_for(start + timedelta(days=7)))
+        ids = set()
+        for i, issue in enumerate(issues):
+            result = r.rewind_for(start + timedelta(days=i))
+            self.assertEqual(result["day"], i+1)
+            self.assertEqual(len(result["papers"]), len(issue["papers"]))
+            for expected, p in zip(issue["papers"], result["papers"]):
+                self.assertEqual(expected, {k:p[k] for k in expected})
+                self.assertNotIn(p["id"], ids)
+                ids.add(p["id"])
+                self.assertTrue(p["review"]["tldr"] and p["review"]["whyItMatters"])
+                if p["visual"]:
+                    r.Visual.model_validate(p["visual"])
+        self.assertEqual(len(ids), 35)
+        self.assertEqual(len(result["finale"]["study"]), 10)
