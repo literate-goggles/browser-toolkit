@@ -19,7 +19,8 @@ The shared SQLite bookmark resets with the UTC edition.
 Install Daily from the browser or the reader menu where supported. The app
 includes shortcuts to French, chess and math. Opening the reader online
 automatically saves the current UTC day's edition on that device. Look for
-"Today is ready offline" in the menu before disconnecting. Reading, chess,
+"Today is ready offline" in the menu before disconnecting. Partial copies
+refresh while connected when pending research arrives. Reading, chess,
 French cards and math solutions work offline; progress writes, timers and
 spending require a connection. Reopen offline solution previews online to
 count them. Car photos are best effort.

@@ -85,11 +85,20 @@ async function prepare(script) {
   const cache = await caches.open(cacheName());
   if (token !== generation) return false;
   const keys = new Set((await cache.keys()).map(key => new URL(key.url).pathname));
-  const missing = dataPaths.filter(path => !keys.has(path));
+  const cached = await cache.match("/api/daily");
+  const partial = async response => {
+    if (!response) return false;
+    const {digest} = await response.json();
+    return ["pending", "failed"].includes(digest?.researchStatus);
+  };
+  const incomplete = await partial(cached);
+  const missing = dataPaths.filter(path => !keys.has(path) || (path === "/api/daily" && incomplete));
   const jobs = missing.map(async path => saveData(cache, path, await network(path)));
   if (!keys.has("/") || !keys.has(script)) jobs.push(saveShell(cache).then(() => true));
   const result = await Promise.allSettled(jobs);
-  return generation === token && result.every(item => item.value === true);
+  if (generation !== token) return false;
+  if (await partial(await cache.match("/api/daily"))) return "partial";
+  return result.every(item => item.value === true);
 }
 
 async function prepareBook({ voice, script }, notify) {
@@ -142,7 +151,9 @@ self.addEventListener("message", event => {
   }
   if (event.data?.type !== "prepare-reader" || new URL(event.source.url).pathname !== "/") return;
   preparing ??= prepare(event.data.script).catch(() => false).finally(() => { preparing = null; });
-  event.waitUntil(preparing.then(ready => event.source.postMessage({ type: "reader-status", ready })));
+  event.waitUntil(preparing.then(status => event.source.postMessage({
+    type: "reader-status", ready: status === true, partial: status === "partial",
+  })));
 });
 
 async function read(request, path) {

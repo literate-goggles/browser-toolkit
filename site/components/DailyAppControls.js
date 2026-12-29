@@ -60,7 +60,8 @@ export default function DailyAppControls() {
     }
     function onMessage({ data }) {
       if (data?.type === "reader-status") {
-        setStatus(data.ready ? "Today is ready offline" : "Offline copy unavailable");
+        setStatus(data.partial ? "Partial offline copy · research incomplete" :
+          data.ready ? "Today is ready offline" : "Offline copy unavailable");
       }
     }
     sw.addEventListener("message", onMessage);
@@ -84,7 +85,7 @@ export default function DailyAppControls() {
 
   return (
     <div className="daily-app-controls">
-      <span role="status">{offline ? "Offline · Reading only" : status}</span>
+      <span role="status">{offline && !status.startsWith("Partial") ? "Offline · Reading only" : status}</span>
       {install && !offline && (
         <button type="button" onClick={() => {
           void install.prompt();
