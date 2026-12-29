@@ -72,6 +72,7 @@ def reading_list(issues, alternatives):
 
 def package():
     issues, alternatives = selection()
+    illustrations = json.loads((SOURCE / "illustrations.json").read_text())
     pending = []
     for day, issue in enumerate(issues, 1):
         source = BATCH / f"{day}-input.json"
@@ -98,6 +99,8 @@ def package():
                 raise ValueError(f"Incomplete review for {key}")
             for name in ("review", "visual", "visualSection", "figure"):
                 p[name] = result.get(name)
+            if key in illustrations:
+                p["methodVisual"] = illustrations[key]
 
     (API.parent / "RESEARCH_REWIND_2026.md").write_text(reading_list(issues, alternatives))
     finale = SOURCE / "finale.json"

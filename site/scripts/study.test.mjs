@@ -21,3 +21,14 @@ test("Bayes, integral, projection and descent", () => {
   assert.ok(Math.abs(x-2.5) < 1e-10 && Math.abs(y-2.5) < 1e-10);
   assert.deepEqual(demo("descent",.5).values[2], [2,.5]);
 });
+
+test("Rewind demos match the worked examples", () => {
+  assert.deepEqual(demo("pass", 2).values, [[2,75,59]]);
+  assert.deepEqual(demo("prefixes", .3).values, [[1,100,70],[2,0,30]]);
+  assert.match(demo("ess", 1).note, /4 of 4/);
+  assert.match(demo("token", .3).note, /= 0\.$/);
+  assert.match(demo("handoff", 6).note, /Tie/);
+  assert.match(demo("parallel", 6).note, /8 steps; total work = 17/);
+  assert.ok(Math.abs(demo("failure", .1).values[0][0] - 28.243) < .001);
+  assert.match(demo("curvature", 1).note, /Unbounded/);
+});

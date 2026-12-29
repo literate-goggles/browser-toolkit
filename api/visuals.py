@@ -8,7 +8,8 @@ class Visual(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     kind: Literal["graph", "line", "bar", "scatter", "geometry", "distribution",
                   "matrix", "table", "heatmap", "grpo", "ppo", "integration",
-                  "projection", "descent", "conditional", "figure"]
+                  "projection", "descent", "conditional", "figure", "prefixes",
+                  "token", "ess", "pass", "failure", "handoff", "parallel", "curvature"]
     caption: str = Field(min_length=3, max_length=450)
     labels: list[str] = Field(max_length=16)
     values: list[list[float]] = Field(max_length=80)
@@ -67,6 +68,10 @@ For a matched interactive illustration only, use these built-in demos with
 empty labels and values: grpo (normalize rewards 0,1,1,r), ppo (clipped
 surrogate), conditional (Bayes tree), integration (area under x² from 0 to b),
 projection (project (3,2) onto a rotating unit vector), descent (gradient
-descent on x²/2). Do not use a preset for a different function or claim its
+descent on x²/2), prefixes (teacher path vs student detours), token (log teacher/student
+probability), ess (weights 1,1,1,w), pass (pass@k for q=.5 vs equal mixture
+of .1 and .9), failure (12 iid binary trials), handoff (two stages with
+communication cost), parallel (critical path of three workers), curvature
+(loss γu²−(u−1)²). Do not use a preset for a different function or claim its
 illustrative parameters are the actual solution.
 """

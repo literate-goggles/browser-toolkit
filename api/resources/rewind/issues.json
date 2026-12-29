@@ -50,7 +50,15 @@
           "reference": "Table 3"
         },
         "visualSection": "result",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "prefixes",
+          "caption": "Suppose a fixed demonstration always follows path 1. Increase the chance that the student takes a detour. Which prefixes receive teacher supervision?",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2605.15464",
@@ -165,7 +173,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "token",
+          "caption": "Move the teacher's probability above and below the student's. The sign changes where the two agree, regardless of the final answer.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       }
     ]
   },
@@ -195,7 +211,42 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "The same student prefix is scored twice. Only the teacher sees the feedback; the difference supplies token credit.",
+          "labels": [
+            "Student prefix",
+            "Feedback",
+            "Student π",
+            "Teacher q",
+            "Log ratio"
+          ],
+          "values": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2602.17616",
@@ -229,6 +280,14 @@
           "caption": "Figure 1: Long-context, tool-integrated multi-turn RL comparing synchronous training (k = 0) to a two-step policy lag (k = 2) with VCPO versus sequence-level truncated importance sampling (TIS).\nLeft: AIME-2025 validation accuracy vs. cumulative wall-clock time. VCPO matches the best synchronous accuracy 2.5× faster ( ≈42h vs. ≈105h) and continues to improve thereafter. Right: Gradient norm vs. training steps. The TIS run shows an instability characterized by a brief gradient-norm spike followed by rapid collapse.",
           "source": "https://arxiv.org/html/2602.17616v2",
           "license": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        "methodVisual": {
+          "kind": "ess",
+          "caption": "One extreme importance weight can turn four trajectories into little more than one effective sample. Hold the other weights at 1.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
         }
       },
       {
@@ -273,7 +332,43 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "An extreme token can be masked in the actor update but still pass information back to earlier tokens through the return.",
+          "labels": [
+            "Likelihood ratio",
+            "Actor mask",
+            "Clip ratio",
+            "Direct gradient",
+            "TD correction",
+            "Earlier credit"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2612.41057",
@@ -325,7 +420,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "pass",
+          "caption": "Compare prompts with a uniform 50% success rate against equal numbers of 10% and 90% prompts. Each attempt is independent given the prompt.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2611.03627",
@@ -369,7 +472,37 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "The teacher never sees the hard tasks. Its learning signal is the change in the student's performance on them.",
+          "labels": [
+            "Teacher",
+            "Practice batch",
+            "Student update",
+            "Hard-task gain"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2602.01705",
@@ -391,7 +524,66 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Two plans and two completions per plan. Average rewards within each plan before comparing plans.",
+          "labels": [
+            "Prompt",
+            "Plan A",
+            "Plan B",
+            "0",
+            "1",
+            "1",
+            "1",
+            "Mean 0.5",
+            "Mean 1"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              6,
+              8
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2606.22938",
@@ -465,7 +657,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "failure",
+          "caption": "How often will unanimous failure trigger a rewrite even when the task is solvable?",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2603.16843",
@@ -487,7 +687,39 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Only the revised action crosses into the training target. The input stays the original history, without the diagnosis.",
+          "labels": [
+            "Failure",
+            "Diagnosis",
+            "Original history",
+            "Revised action",
+            "Input",
+            "Target"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2606.17680",
@@ -509,7 +741,38 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "One transition supplies two targets even with zero task reward. Predict the next observation forward or infer the missing action backward.",
+          "labels": [
+            "Rollout transition",
+            "State + action",
+            "Two states",
+            "Predict next state",
+            "Infer action"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2609.34422",
@@ -561,7 +824,43 @@
         },
         "visual": null,
         "visualSection": "result",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Two agents shown. A useful message and an irrelevant one get the same team credit. Standardization compares team attempts, not agents.",
+          "labels": [
+            "Agent A",
+            "Agent B",
+            "Team outcome",
+            "Group advantage",
+            "A's tokens",
+            "B's tokens"
+          ],
+          "values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2612.04570",
@@ -617,7 +916,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "handoff",
+          "caption": "Each agent is fast at a different stage. Find the communication cost at which passing the intermediate result stops paying off.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2603.06859",
@@ -639,7 +946,48 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Restore the same state and branch on the message. With equal counts, the two leave-one-out advantages are +0.5 and −0.5.",
+          "labels": [
+            "Trace prefix",
+            "Message A",
+            "Message B",
+            "Rewards 1, 1",
+            "Rewards 0, 1",
+            "Mean 1",
+            "Mean 0.5"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              6
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2602.02276",
@@ -661,7 +1009,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "parallel",
+          "caption": "Worker 2 can spend more steps without slowing down the team, until it becomes the longest branch. Assume equal time per step.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       }
     ]
   },
@@ -691,7 +1047,47 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "The value distribution supplies both the quantile level and the value read at that level. More uncertainty reduces optimism.",
+          "labels": [
+            "Replay actions",
+            "Critic values",
+            "Value distribution",
+            "Entropy → level",
+            "Value CDF",
+            "TD quantile"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2612.35592",
@@ -740,7 +1136,38 @@
           "reference": "Figure 8(a), pp. 11-12"
         },
         "visualSection": "result",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Two ways to exploit the simulator: the policy can exploit an unrealistic transition or fool the reward model. Both affect the PPO update.",
+          "labels": [
+            "Policy action",
+            "Simulated view",
+            "Next decision",
+            "VLM reward",
+            "PPO update"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2602.12107",
@@ -927,7 +1354,15 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "curvature",
+          "caption": "Set advantage to −1, rollout velocity to 0 and target to 1. Vary γ in $\\gamma u^2-(u-1)^2$. The slope at zero stays 2.",
+          "labels": [],
+          "values": [],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2608.26334",
@@ -949,7 +1384,38 @@
         },
         "visual": null,
         "visualSection": "method",
-        "figure": null
+        "figure": null,
+        "methodVisual": {
+          "kind": "graph",
+          "caption": "Choose either route to C. Route 1 requires both premises. A stored lemma plus a proof of A leaves just B.",
+          "labels": [
+            "Goal C · OR",
+            "Route 1 · AND",
+            "Other route",
+            "A proved",
+            "B needed"
+          ],
+          "values": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ],
+          "reference": "",
+          "measured": false
+        }
       },
       {
         "id": "2612.30184",

@@ -64,6 +64,7 @@ const Review = memo(function Review({ item }) {
           <div key={field} className={field === "whyItMatters" ? "daily-research-why" : ""}>
             <strong>{label}</strong>
             <div className="math-text" dangerouslySetInnerHTML={{ __html: renderMathMarkdown(values[field]) }} />
+            {field === "method" && item.methodVisual && <StudyVisual visual={item.methodVisual} />}
             {field === item.visualSection && <StudyVisual visual={item.visual} figure={item.figure} />}
           </div>
         ))}
