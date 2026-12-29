@@ -80,9 +80,17 @@ function Diagram({ data, figure }) {
   if (kind === "graph") return <Graph {...data} />;
   if (["matrix","heatmap","table"].includes(kind)) {
     const cells = values.flat(), low = Math.min(...cells), range = Math.max(...cells)-low || 1;
-    return <table>
-      {labels.length > 0 && <thead><tr>{labels.map((l,i)=><th key={i}><Label text={l}/></th>)}</tr></thead>}
-      <tbody>{values.map((row,i)=><tr key={i}>{row.map((v,j)=>
+    const rows = data.rowLabels;
+    // Some reports already store the row key (steps, sample size) in column one.
+    const firstIsKey = rows?.length && values.every((row,i)=>String(row[0]) === rows[i]);
+    return <table className={rows?.length ? css.labelled : undefined}>
+      {labels.length > 0 && <thead><tr>
+        {!!rows?.length && !firstIsKey && <td/>}
+        {labels.map((l,i)=><th scope="col" key={i}><Label text={l}/></th>)}
+      </tr></thead>}
+      <tbody>{values.map((row,i)=><tr key={i}>
+        {!!rows?.length && <th scope="row"><Label text={rows[i]}/></th>}
+        {row.slice(firstIsKey ? 1 : 0).map((v,j)=>
         <td key={j} style={kind === "heatmap" ? {background: "color-mix(in srgb, var(--accent) "+(10+40*(v-low)/range)+"%, transparent)"} : undefined}>
           {data.note ? fmt(v) : v}
         </td>)}</tr>)}</tbody>
@@ -131,7 +139,7 @@ function Illustration({ visual, figure }) {
     <div className={css.canvas} onClick={()=>dialog.current.showModal()}>{diagram}</div>
     {sliders}
     <figcaption><Label text={visual.caption} /> {visual.reference}</figcaption>
-    <dialog ref={dialog} aria-label="Enlarged illustration">
+    <dialog ref={dialog} onClose={()=>setZoom(false)} aria-label="Enlarged illustration">
       <button type="button" onClick={()=>dialog.current.close()}>Close ×</button>
       <button type="button" onClick={()=>setZoom(!zoom)}>{zoom ? "Fit to screen" : "Zoom in +"}</button>
       <div className={css.canvas} data-zoom={zoom}>{diagram}</div>

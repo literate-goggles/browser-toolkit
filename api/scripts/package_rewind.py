@@ -99,8 +99,17 @@ def package():
                 raise ValueError(f"Incomplete review for {key}")
             for name in ("review", "visual", "visualSection", "figure"):
                 p[name] = result.get(name)
+            if key in issue.get("tableRows", {}) and p["visual"] and p["visual"]["kind"] == "table":
+                headings, caption = issue["tableRows"][key]
+                if len(headings) != len(p["visual"]["values"]):
+                    raise ValueError(f"Wrong row count: {key}")
+                p["visual"] = dict(p["visual"], rowLabels=headings, caption=caption)
+            elif key == "2612.35592" and p["visual"] and p["visual"]["kind"] == "table":
+                p["visual"]["rowLabels"] = [str(int(row[0])) for row in p["visual"]["values"]]
             if key in illustrations:
                 p["methodVisual"] = illustrations[key]
+
+        issue.pop("tableRows", None)
 
     (API.parent / "RESEARCH_REWIND_2026.md").write_text(reading_list(issues, alternatives))
     finale = SOURCE / "finale.json"

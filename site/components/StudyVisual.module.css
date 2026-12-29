@@ -22,7 +22,8 @@
 .visual dialog { margin: auto; width: min(96vw, 960px); max-height: 92dvh; padding: 18px; }
 .visual dialog::backdrop { background: #051414cc; }
 .visual dialog .canvas { cursor: auto; }
-.visual dialog .canvas > * { max-width: none; }
+.visual dialog .canvas > *, .visual dialog .scene svg { max-width: none; }
+.visual dialog .canvas[data-zoom=true] { max-height: 60dvh; overscroll-behavior: contain; }
 .visual dialog .canvas[data-zoom=true] > * { min-width: max(660px, 170%); }
 .visual dialog button { margin: 0 8px 8px 0; }
 .visual figcaption { margin-top: 10px; font-size: 13px; }
@@ -38,6 +39,13 @@
 .canvas th, .canvas td { padding: 6px 4px; border-bottom: 1px solid #879d9570; min-width: 3.7em; overflow-wrap: normal; }
 .canvas td { white-space: nowrap; }
 .canvas th { font-weight: 600; color: var(--accent); }
+.canvas th[scope=row] { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.canvas th[scope=col] { vertical-align: bottom; }
+.canvas .labelled th, .canvas .labelled td { min-width: 2.8em; padding-inline: 3px; }
+.canvas .labelled th { overflow-wrap: normal; }
+.canvas .labelled th[scope=col] { font-size: clamp(11px, 3.2vw, 14px); }
+.canvas .labelled th[scope=row] { min-width: 4.6em; }
+
 .plot text { fill: currentColor; font-size: 12px; }
 .node { display: grid; place-items: center; border: 1px solid var(--accent); background: var(--surface); height: 100%; font-size: 13px; line-height: 1.15; border-radius: 9px; }
 .source { margin-block: 10px; font-size: 14px; }

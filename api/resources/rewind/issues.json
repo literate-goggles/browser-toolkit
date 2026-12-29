@@ -25,7 +25,7 @@
         },
         "visual": {
           "kind": "table",
-          "caption": "ArenaHard v2 scores by update count. Top row: hard prompts. Bottom: creative writing.",
+          "caption": "ArenaHard v2 scores by update count.",
           "labels": [
             "Start",
             "MOPD 52",
@@ -47,7 +47,11 @@
             ]
           ],
           "measured": true,
-          "reference": "Table 3"
+          "reference": "Table 3",
+          "rowLabels": [
+            "Hard prompts",
+            "Creative writing"
+          ]
         },
         "visualSection": "result",
         "figure": null,
@@ -208,7 +212,7 @@
         },
         "visual": {
           "kind": "table",
-          "caption": "Qwen3-4B scores (%). Rows from top: base, Math-RLVR, Chat-RM.",
+          "caption": "Qwen3-4B scores (%).",
           "labels": [
             "MATH500",
             "HumanEval",
@@ -232,7 +236,12 @@
             ]
           ],
           "measured": true,
-          "reference": "Table 1"
+          "reference": "Table 1",
+          "rowLabels": [
+            "Base",
+            "Math-RLVR",
+            "Chat-RM"
+          ]
         },
         "visualSection": "result",
         "figure": null
@@ -1897,7 +1906,13 @@
             ]
           ],
           "measured": true,
-          "reference": "Figure 8(a), pp. 11-12"
+          "reference": "Figure 8(a), pp. 11-12",
+          "rowLabels": [
+            "16",
+            "64",
+            "256",
+            "1024"
+          ]
         },
         "visualSection": "result",
         "figure": null,
@@ -2107,7 +2122,7 @@
         },
         "visual": {
           "kind": "table",
-          "caption": "Accuracy (%) by training trace source at 400M tokens. Rows: MATH-500, then AIME 2025.",
+          "caption": "Accuracy (%) by training trace source at 400M tokens.",
           "labels": [
             "Student",
             "Teacher",
@@ -2126,7 +2141,11 @@
             ]
           ],
           "measured": true,
-          "reference": "Table 3"
+          "reference": "Table 3",
+          "rowLabels": [
+            "MATH-500",
+            "AIME 2025"
+          ]
         },
         "visualSection": "result",
         "figure": null
@@ -2173,7 +2192,11 @@
             ]
           ],
           "measured": false,
-          "reference": ""
+          "reference": "",
+          "rowLabels": [
+            "Higher mean",
+            "Lower mean"
+          ]
         },
         "visualSection": "method",
         "figure": null,

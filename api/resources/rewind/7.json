@@ -3,6 +3,10 @@
   "intro": "Replace most of a Transformer's attention layers and it will start making mistakes its teacher never made. Give every pixel the same exploration budget and you may never discover which change fixes the image. Our last issue follows a common thread from language to vision, theorem proving and model neurons: useful experience depends on how the learner visits states.",
   "synthesis": "A student can generate its own difficult prefixes. A second policy can seek out informative image perturbations. A proof archive can retain the part of a wrong answer that was right. The common design decision is what gets to persist long enough to influence the next update, whether it lives in an external library or in the dynamics of a recurrent network.",
   "question": "If you could save only one artifact from each failed rollout, would you keep a high-disagreement prefix, a verified subgoal or a description of a perturbation that changed the outcome?",
+  "tableRows": {
+    "2609.31947": [["MATH-500", "AIME 2025"], "Accuracy (%) by training trace source at 400M tokens."],
+    "2609.38329": [["Higher mean", "Lower mean"], "Toy rollout pairs using population SD. Both give standardized advantages (-1, +1), but the lower-quality group has triple the exploration reward spread."]
+  },
   "papers": [
     {
       "id": "2609.31947",

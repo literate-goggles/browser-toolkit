@@ -301,6 +301,14 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(client.submit.call_args.args[0], {"b":{}})
             client.recover.assert_awaited_once_with("abc")
 
+    def test_table_row_labels(self):
+        table = dict(kind="table", labels=["Score"], values=[[1], [2]],
+                     measured=False, caption="Sample", reference="")
+        self.assertEqual(r.Visual(**table).rowLabels, [])
+        self.assertIsNone(r.safe_visual(dict(table, rowLabels=["one"])))
+        self.assertEqual(r.Visual(**table, rowLabels=["A", "B"]).values, table["values"])
+        self.assertIn("rowLabels", r.Visual.model_json_schema()["required"])
+
     def test_scene_validation(self):
         scene = dict(kind="scene", parameters=[], axes=[], steps=[], caption="Example",
                      bounds=[0, 1, 0, 1], readouts=[], reference="", measured=False,

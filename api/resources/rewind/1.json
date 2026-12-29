@@ -3,6 +3,10 @@
   "intro": "Imagine your best mathematics checkpoint has just lost the knack of writing good prose. Do you change its rewards, replay old prompts, or ask its former self to teach it? Start with NVIDIA's attempt to keep several specialists inside one model, then look at what controlled experiments say about the order of operations.",
   "synthesis": "Nemotron's intermediate checkpoints did double duty as teachers. The September study puts a condition on that trick: even a stronger student can become harder to teach. Meanwhile, replaying old questions helped largely by improving the learning of new tasks. A useful checkpoint evaluation would measure what the next thousand updates can teach it alongside what it already knows.",
   "question": "If two equally accurate students respond differently to the same teacher, can disagreement on the students' own prefixes predict which one will improve before you spend a single update?",
+  "tableRows": {
+    "2603.19220": [["Hard prompts", "Creative writing"], "ArenaHard v2 scores by update count."],
+    "2605.15464": [["Base", "Math-RLVR", "Chat-RM"], "Qwen3-4B scores (%)."]
+  },
   "papers": [
     {
       "id": "2603.19220",

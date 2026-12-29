@@ -6,19 +6,27 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Visual(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     kind: Literal["graph", "line", "bar", "scatter", "geometry", "distribution",
                   "matrix", "table", "heatmap", "grpo", "ppo", "integration",
                   "projection", "descent", "conditional", "figure", "prefixes",
                   "token", "ess", "pass", "failure", "handoff", "parallel", "curvature"]
     caption: str = Field(min_length=3, max_length=450)
     labels: list[str] = Field(max_length=16)
+    rowLabels: list[str] = Field(default_factory=list, max_length=80)
     values: list[list[float]] = Field(max_length=80)
     measured: bool
     reference: str = Field(max_length=150)
 
+    # Strict Batch schemas require all fields; old saved visuals omit rowLabels.
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False,
+                              json_schema_extra=lambda s: s.update(required=list(s["properties"])))
+
     @model_validator(mode="after")
     def check_data(self):
+        if self.rowLabels and (self.kind not in ("matrix", "heatmap", "table")
+                               or len(self.rowLabels) != len(self.values)
+                               or any(not x.strip() or len(x) > 55 for x in self.rowLabels)):
+            raise ValueError("Invalid row headings")
         if any(len(x) > 90 for x in self.labels):
             raise ValueError("Label too long")
         if any(len(row) > 16 or any(not math.isfinite(x) or abs(x) > 1e15 for x in row)
@@ -171,7 +179,7 @@ graph: labels are 2-10 nodes in logical order; values are directed [from,to]
 zero-based index pairs for an architecture, flowchart, tree or computation graph.
 line/bar/scatter/distribution/geometry: values are ordered [x,y] pairs;
 labels first x then y axis. geometry joins points. matrix/heatmap/table:
-rectangular numeric rows, labels are column names. Prefer small worked examples.
+rectangular numeric rows, labels are column names. Put each method, dataset or group name in rowLabels in matching order, not only in the caption. Use [] for rowLabels if not applicable. Prefer small worked examples.
 For a matched interactive illustration only, use these built-in demos with
 empty labels and values: grpo (normalize rewards 0,1,1,r), ppo (clipped
 surrogate), conditional (Bayes tree), integration (area under x² from 0 to b),
