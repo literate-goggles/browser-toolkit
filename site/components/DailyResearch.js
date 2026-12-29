@@ -4,6 +4,7 @@ import { memo, useEffect, useState } from "react";
 import { renderMathMarkdown } from "@/lib/math-markdown.mjs";
 import { useOffline } from "./DailyAppControls";
 
+import { paperPage } from "@/lib/reader.mjs";
 import StudyVisual from "./StudyVisual";
 
 const current = [
@@ -116,7 +117,7 @@ export default function DailyResearch({ items, intro, rewind, status }) {
       <div className="daily-research-list">
         {!items.length && <p>{notice}</p>}
         {items.map((item, index) => (
-          <article className="daily-research-card" key={item.id} data-reader-label={(rewind ? "Rewind · " : "") + item.title}>
+          <article id={paperPage(id, item.id)} className="daily-research-card" key={item.id} data-reader-label={(rewind ? "Rewind · " : "") + item.title}>
             <div className="daily-research-body">
               {rewind && <div className="daily-rewind-tag">2026 Rewind · Day {rewind.day} of 7 · {index + 1}/{items.length}</div>}
               {index === 0 && (intro || notice) && <header className="research-lead">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { readerIndex } from "@/lib/reader.mjs";
 import DailyAppControls from "./DailyAppControls";
 
 const shortcuts = new Map([
@@ -138,11 +139,12 @@ export default function DailyReader({ children, book = false, tools, onPageChang
   }, [sync, turn, book, bookmarkKey, edition]);
 
   // Keep the requested page while its section is still loading.
-  const requested = pages.findIndex((item) => item.key === pageKey);
-  const index = requested >= 0
-    ? requested
-    : Math.max(0, pages.findIndex((item) => `${item.sectionKey}:0` === pageKey));
+  const index = readerIndex(pages, pageKey);
   const active = pages[index];
+  useEffect(() => {
+    if (active?.key.includes(":paper:") && /^(research-heading|rewind-heading):\d+$/.test(pageKey)
+        && pageKey.startsWith(active.sectionKey + ":")) turn(active.key);
+  }, [active, pageKey, turn]);
   useLayoutEffect(() => {
     for (const { section, element } of pages) {
       section.dataset.readerSection = section === active?.section ? "current" : "hidden";

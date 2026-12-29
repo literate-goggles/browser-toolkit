@@ -93,7 +93,10 @@ class DailyApiTests(unittest.TestCase):
             self.assertEqual(self.client.put(url, json=dict(latest, page="")).status_code, 422)
             book = dict(latest, day="french-book", page="fr-26")
             self.assertEqual(self.client.put(url + "?book=true", json=book).json(), book)
-            self.client.put(url, json=dict(latest, updatedAt=400))
+            paper = dict(latest, updatedAt=400, page="research-heading:paper:2612.11111")
+            self.assertEqual(self.client.put(url, json=paper).json(), paper)
+            blog = dict(latest, updatedAt=500, page="research-heading:paper:blog%3Aorg%2Fpost")
+            self.assertEqual(self.client.put(url, json=blog).json(), blog)
             self.assertEqual(self.client.get(url + "?book=true").json(), book)
 
     def test_french_reader_audio_is_cached_per_voice(self) -> None:

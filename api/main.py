@@ -1622,7 +1622,7 @@ async def health() -> dict[str, Any]:
 
 class ReaderBookmark(StrictModel):
     day: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|french-book)$")
-    page: str = Field(pattern=r"^[a-zA-Z0-9:_-]{1,120}$")
+    page: str = Field(pattern=r"^[a-zA-Z0-9:_.%~-]{1,512}$")
     updatedAt: int = Field(strict=True, ge=0, le=9_999_999_999_999)
 
 
