@@ -3,6 +3,10 @@
 const prefix = "daily-reader-";
 const today = () => new Date().toISOString().slice(0, 10);
 const cacheName = () => prefix + today();
+const bookCache = "french-chapter-1";
+const bookPage = "/french-reader/";
+const chapter = "/api/daily/french-reader";
+const downloads = new Map();
 const deck = "/vocab/vocab-fr-basic.json";
 const dataPaths = ["/api/daily", "/api/daily/math", "/api/daily/riddles",
   "/api/daily/opening-names/pages", deck];
@@ -12,7 +16,7 @@ let generation = 0;
 async function clean(all = false) {
   if (all) generation++;
   const names = await caches.keys();
-  await Promise.all(names.filter(name => name.startsWith(prefix) &&
+  await Promise.all(names.filter(name => (all && name === bookCache) || name.startsWith(prefix) &&
     (all || name !== cacheName())).map(name => caches.delete(name)));
 }
 
@@ -55,12 +59,12 @@ async function saveData(cache, path, response) {
   return true;
 }
 
-async function saveShell(cache) {
-  const page = await network(new Request(new URL("/", location.origin), { cache: "no-store" }));
+async function saveShell(cache, path = "/") {
+  const page = await network(new Request(new URL(path, location.origin), { cache: "no-store" }));
   if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) throw Error("No reader");
   const html = await page.clone().text();
   const assets = new Set(Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.(?:js|css))"/g), m => m[1]));
-  if (![...assets].some(path => path.includes("/app/page-"))) throw Error("Invalid reader");
+  if (![...assets].some(path => /\/app\/(?:french-reader\/)?page-/.test(path))) throw Error("Invalid reader");
   await Promise.all([...assets].map(async path => {
     const response = await network(path);
     if (!response.ok) throw Error("Missing asset");
@@ -72,7 +76,7 @@ async function saveShell(cache) {
     await cache.put(path, response);
   }));
   // Publish the entry point last so a failed update leaves the previous build usable.
-  await cache.put("/", page);
+  await cache.put(path, page);
 }
 
 async function prepare(script) {
@@ -88,7 +92,54 @@ async function prepare(script) {
   return generation === token && result.every(item => item.value === true);
 }
 
+async function prepareBook({ voice, script }, notify) {
+  const token = generation;
+  const cache = await caches.open(bookCache);
+  if (token !== generation) return;
+  const keys = new Set((await cache.keys()).map(key => new URL(key.url).pathname));
+  if (!keys.has(bookPage) || !keys.has(script)) await saveShell(cache, bookPage);
+  let response = await cache.match(chapter);
+  if (!response) {
+    response = await network(chapter);
+    if (!response.ok) throw Error("Chapter unavailable");
+    await cache.put(chapter, response.clone());
+  }
+  const lines = await response.json();
+  const missing = lines.map(line => chapter + "/" + line.id + "/audio/" + voice)
+    .filter(path => !keys.has(path));
+  let saved = lines.length - missing.length;
+  const progress = () => notify(saved === lines.length ? "Chapter 1 · " + voice + " ready offline"
+    : "Offline audio · " + saved + " / " + lines.length);
+  progress();
+  async function download() {
+    while (missing.length && token === generation) {
+      const path = missing.shift();
+      const clip = await network(path);
+      if (clip.status === 404) continue;
+      if (!clip.ok || !clip.headers.get("content-type")?.startsWith("audio/")) throw Error("No audio");
+      await cache.put(path, clip);
+      if (++saved % 10 === 0) progress();
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, download));
+  progress();
+}
+
 self.addEventListener("message", event => {
+  if (event.data?.type === "prepare-book" && new URL(event.source.url).pathname === bookPage) {
+    const { voice } = event.data;
+    if (!["marin", "cedar", "coral"].includes(voice)) return;
+    if (!downloads.has(voice)) {
+      const notify = status => clients.matchAll().then(list => {
+        for (const client of list) client.postMessage({ type: "book-status", voice, status });
+      });
+      downloads.set(voice, prepareBook(event.data, notify)
+        .catch(() => notify("Offline download incomplete · reconnect to resume"))
+        .finally(() => downloads.delete(voice)));
+    }
+    event.waitUntil(downloads.get(voice));
+    return;
+  }
   if (event.data?.type !== "prepare-reader" || new URL(event.source.url).pathname !== "/") return;
   preparing ??= prepare(event.data.script).catch(() => false).finally(() => { preparing = null; });
   event.waitUntil(preparing.then(ready => event.source.postMessage({ type: "reader-status", ready })));
@@ -99,7 +150,8 @@ async function read(request, path) {
     return await network(request);
   } catch (error) {
     if (path === "/") await clean();
-    const cached = await caches.match(path, { cacheName: cacheName() });
+    const cached = await caches.match(path, { cacheName: cacheName() }) ||
+      await caches.match(path, { cacheName: bookCache });
     if (cached && dataPaths.includes(path)) {
       const headers = new Headers(cached.headers);
       headers.set("X-Daily-Offline", "1");
@@ -127,6 +179,14 @@ self.addEventListener("fetch", event => {
   const path = url.pathname;
   if (/^\/auth\/(login|logout)\/?$/.test(path)) {
     event.respondWith(clean(true).then(() => fetch(request)));
+    return;
+  }
+  if (path === bookPage && request.mode === "navigate" || path === chapter) {
+    event.respondWith(read(request, path));
+    return;
+  }
+  if (/^\/api\/daily\/french-reader\/\d+\/audio\/(marin|cedar|coral)$/.test(path)) {
+    event.respondWith(caches.match(path, { cacheName: bookCache }).then(clip => clip || network(request)));
     return;
   }
   if (path === "/" && request.mode === "navigate") {

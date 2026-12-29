@@ -23,11 +23,44 @@ export default function FrenchReader() {
   const [pages, setPages] = useState([]);
   const [failed, setFailed] = useState(false);
   const [voice, setVoice] = useState("marin");
+  const [status, setStatus] = useState("Preparing offline reading...");
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(null);
   const [error, setError] = useState(null);
   const player = useRef(null);
   const current = useRef(null);
+
+  useEffect(() => {
+    if (!pages.length || process.env.NODE_ENV !== "production") return;
+    const sw = navigator.serviceWorker;
+    if (!sw) {
+      setStatus("Online only");
+      return;
+    }
+    let active = true;
+    function prepare() {
+      if (!active || !sw.controller) return;
+      const script = document.querySelector('script[src^="/_next/static/chunks/app/french-reader/page-"]');
+      sw.controller.postMessage({ type: "prepare-book", voice, script: script?.getAttribute("src") });
+    }
+    function message({ data }) {
+      if (data?.type === "book-status" && data.voice === voice) setStatus(data.status);
+    }
+    setStatus("Preparing offline reading...");
+    sw.addEventListener("message", message);
+    sw.addEventListener("controllerchange", prepare);
+    window.addEventListener("online", prepare);
+    sw.register("/sw.js").then(prepare).catch(() => {
+      if (!sw.controller) setStatus("Online only");
+      else prepare();
+    });
+    return () => {
+      active = false;
+      sw.removeEventListener("message", message);
+      sw.removeEventListener("controllerchange", prepare);
+      window.removeEventListener("online", prepare);
+    };
+  }, [pages, voice]);
 
   const stop = useCallback(() => {
     current.current?.abort();
@@ -61,9 +94,10 @@ export default function FrenchReader() {
     current.current = controller;
     setPlaying({ id, loading: true });
     try {
-      const response = await fetch("/api/daily/french-reader/" + id + "/audio/" + voice, {
-        method: "POST", signal: controller.signal, redirect: "error",
-      });
+      const url = "/api/daily/french-reader/" + id + "/audio/" + voice;
+      const options = { signal: controller.signal, redirect: "error" };
+      let response = await fetch(url, options);
+      if (response.status === 404) response = await fetch(url, { ...options, method: "POST" });
       if (!response.ok) throw Error();
       const blob = await response.blob();
       if (controller.signal.aborted) return;
@@ -89,6 +123,7 @@ export default function FrenchReader() {
   );
 
   const tools = (
+    <>
     <div className={styles.tools}>
       <label>Voice <select value={voice} onChange={event => { stop(); setVoice(event.target.value); }}>
         <option value="marin">Marin</option>
@@ -103,6 +138,8 @@ export default function FrenchReader() {
         {[0.7, 0.85, 1, 1.15].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
       </select></label>
     </div>
+    <span role="status">{status}</span>
+    </>
   );
 
   return (
@@ -126,11 +163,11 @@ export default function FrenchReader() {
                     aria-label={(playing?.id === id ? "Stop" : "Play") + " sentence " + id}>
                     {playing?.id !== id ? "▶ Listen" : playing.loading ? "Loading..." : "■ Stop"}
                   </button>
-                  <details>
+                  <details open>
                     <summary>Перевод</summary>
                     <p lang="ru">{natural_ru || "Перевод готовится"}</p>
                   </details>
-                  <details>
+                  <details open>
                     <summary>Дословно</summary>
                     <p lang="ru">{literal_ru || "Перевод готовится"}</p>
                   </details>

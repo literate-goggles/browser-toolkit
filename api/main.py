@@ -1665,6 +1665,18 @@ def french_reader(response: Response):
 _reader_audio_locks = [asyncio.Lock() for _ in range(32)]
 
 
+@app.get("/api/daily/french-reader/{sentence_id}/audio/{voice}")
+def saved_french_audio(sentence_id: int, voice: Literal["marin", "cedar", "coral"]):
+    # Preloading must never trigger paid speech synthesis.
+    with sqlite3.connect(READER_DB) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='french_audio'").fetchone():
+            row = db.execute("SELECT audio FROM french_audio WHERE sentence=? AND voice=?",
+                             (sentence_id, voice)).fetchone()
+            if row:
+                return _no_store(Response(row[0], media_type="audio/wav"))
+    raise HTTPException(404, "Recording not prepared yet")
+
+
 @app.post("/api/daily/french-reader/{sentence_id}/audio/{voice}")
 async def french_reader_audio(sentence_id: int, voice: Literal["marin", "cedar", "coral"]):
     # Only imported sentences, never arbitrary client text. Serialize cache misses.

@@ -104,12 +104,16 @@ class DailyApiTests(unittest.TestCase):
                 db.execute("CREATE TABLE french_chapter (id INTEGER PRIMARY KEY, french TEXT)")
                 db.execute("INSERT INTO french_chapter VALUES (1, 'Bonjour !')")
             self.assertEqual(self.client.get(url).json()[0]["french"], "Bonjour !")
+            self.assertEqual(self.client.get(url + "/1/audio/marin").status_code, 404)
             with patch.object(main, "synthesize_wav", AsyncMock(return_value=b"wave")) as speak, \
                     patch.object(main, "OPENAI_API_KEY", "test"):
                 for voice in ["marin", "marin", "cedar"]:
                     response = self.client.post(url + "/1/audio/" + voice)
                     self.assertEqual(response.content, b"wave")
                 self.assertEqual(self.client.post(url + "/2/audio/cedar").status_code, 404)
+                self.assertEqual(speak.await_count, 2)
+                self.assertEqual(self.client.get(url + "/1/audio/marin").content, b"wave")
+                self.assertEqual(self.client.get(url + "/1/audio/coral").status_code, 404)
                 self.assertEqual(speak.await_count, 2)
                 self.assertEqual(speak.await_args.kwargs["language"], "French")
 

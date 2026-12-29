@@ -23,7 +23,8 @@ source of truth for the features I want on the site.
 ## French reader
 
 Read Chapter 1 of Harry Potter in French, page by page. Offer audio with
-multiple voices and natural and literal Russian translations per sentence.
+multiple voices and show both Russian translations by default. Automatically
+save the chapter and the selected voice for offline reading.
 Sync this bookmark separately and keep it across days.
 
 ## IELTS

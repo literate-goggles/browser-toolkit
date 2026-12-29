@@ -34,8 +34,12 @@ The private [French reader](https://daily.chebakov.me/french-reader/) uses
 Chapter 1 of the [Vivlio preview](https://shop.vivlio.com/product/9781781101032_9781781101032_10066/harry-potter-a-lecole-des-sorciers).
 Each sentence has natural and literal Russian translations. Tap the center
 for voice and speed controls. Its separate bookmark survives midnight.
-The book requires a connection. Audio is generated per sentence and voice
-on first play, then reused across devices. Back up `api/reader.sqlite3`
+Both translations start open. The reader automatically caches Chapter 1 and
+the selected voice on this device until sign-out or browser eviction. Check
+the center menu for offline readiness before disconnecting. Preloading only
+downloads existing recordings; missing ones can be made on first play online.
+Run `.venv/bin/python api/scripts/prepare_french_audio.py` to prepare all
+three voices once at normal speech rates. Back up `api/reader.sqlite3`
 for bookmarks, text, translations and audio. To provision a new instance,
 run `.venv/bin/python api/scripts/prepare_french_reader.py --translate`
 once (uses the configured OpenAI API and skips translated rows).
