@@ -123,6 +123,80 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(seen), 6)
             self.assertFalse(r.read(root/"editions"/str(tomorrow)/"report.json")["items"])
 
+    async def test_late_selection_is_reviewed_once_after_restart(self):
+        client = AsyncMock()
+        client.submit.return_value = "astra"
+        client.poll.side_effect = [{"select": {"picks": [pick(PAPER), pick(BLOG)]}},
+                                   None, {"0": assessment()}]
+        state = {"history": {"research": [BLOG["id"]]}}
+        async def enrich(_, row):
+            return dict(row, evidence="paper")
+
+        with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", return_value=[PAPER]), \
+                patch.object(r, "enrich", enrich):
+            root = Path(tmp)
+            old = root / "runs" / str(TODAY - timedelta(days=1))
+            batch.save(old/"candidates.json", {"rows": {p["id"]: p for p in (PAPER, BLOG)}})
+            batch.save(old/"selection.json", dict(results={}, token="t", job="terra", attempt=1))
+            for _ in range(3):
+                await r.schedule(root, state, TODAY, root/"db", lambda name: client)
+            self.assertEqual(client.submit.await_count, 1)
+            self.assertEqual(list(client.submit.await_args.args[0]), ["0"])
+            report = r.read(root/"editions"/str(TODAY)/"report.json")
+            self.assertEqual([i["id"] for i in report["items"]], [PAPER["id"]])
+
+    async def test_late_revision_deferred_by_rewind(self):
+        day = date(2026, 12, 29)
+        key = next(iter(r.rewind_ids(day)))
+        paper = dict(PAPER, id=key, version=2)
+        previous = dict(version=1, title=paper["title"], day="2026-12-01", strategy="Direct")
+        state = {"history": {"research": [key]}, "researchArchive": {key: previous}}
+        client = AsyncMock()
+        client.submit.return_value = "astra"
+        client.poll.return_value = {"0": assessment("New ablation")}
+        async def enrich(_, row):
+            return dict(row, evidence="paper")
+
+        with TemporaryDirectory() as tmp, patch.object(r, "enrich", enrich):
+            root = Path(tmp)
+            old = root / "runs" / str(TODAY)
+            batch.save(old/"candidates.json", {"rows": {key: paper}})
+            batch.save(old/"selection.json", {"results": {"select": {"picks": [pick(paper)]}}})
+            batch.save(old/"drained.json", True)
+            for target in [day, day + timedelta(days=1)]:
+                batch.save(root/"runs"/str(target)/"candidates.json", {"rows": {}, "sources":[]})
+                await r.schedule(root, state, target, root/"db", lambda name: client)
+                self.assertEqual(client.submit.await_count, int(target != day))
+            new = r.read(root/"editions"/str(target)/"report.json")["items"]
+            self.assertEqual([(i["id"], i["version"], i["update"]) for i in new],
+                             [(key, 2, "New ablation")])
+
+    async def test_remember_rejections_not_missing_outputs(self):
+        client = AsyncMock()
+        client.submit.return_value = "astra"
+        client.poll.side_effect = [{"0": dict(assessment(), useful=False), "1": assessment()},
+                                   {"0": assessment("New evidence")}]
+        rows = [dict(PAPER, version=1), dict(PAPER, id="2612.22222", previous={}, version=2)]
+        async def enrich(_, row):
+            return dict(row, evidence="paper")
+
+        with TemporaryDirectory() as tmp, patch.object(r, "enrich", enrich):
+            root = Path(tmp)
+            rejected = root / "rejected.json"
+            for i in range(3):
+                folder = root / str(i)
+                if i == 2:
+                    rows[1]["version"] = 3
+                batch.save(folder/"candidates.json", {"rows": {}, "sources":[]})
+                result = await r.prepare(folder, {}, TODAY, None, lambda name: client,
+                                         carry={p["id"]: p | pick(p) for p in rows}, rejection_path=rejected)
+                self.assertEqual(result["status"], "ready" if i == 2 else "empty")
+            self.assertEqual(client.submit.await_count, 2)
+            self.assertEqual(result["items"][0]["version"], 3)
+            r.remember_rejections(rejected, {"0": BLOG}, {})
+            self.assertNotIn(BLOG["id"], r.read(rejected))
+            self.assertNotEqual(r.fingerprint(dict(BLOG, text="old")), r.fingerprint(dict(BLOG, text="new")))
+
     async def test_no_rewind_collision_or_future_freeze(self):
         day = date(2026, 12, 29)
         key = next(iter(r.rewind_ids(day)))

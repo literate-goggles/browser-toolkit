@@ -3,6 +3,7 @@
 import asyncio
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
+import hashlib
 import json
 import logging
 import re
@@ -479,46 +480,85 @@ Direct = established interests, Adjacent = transferable ideas, Unexpected =
 unusual, high-upside ideas. Correct underexposure among worthwhile items only.""", data)
 
 
-async def prepare(folder, state, target, database, batch, reserved=(), clock=None):
+def choices(result, rows):
+    # Older poll-only jobs stored the raw Terra envelope.
+    if isinstance(result, list):
+        result = {"picks": result}
+    picks = Selection.model_validate(result).picks
+    chosen = {}
+    for pick in picks:
+        if pick.id in rows:
+            chosen.setdefault(pick.id, pick.model_dump())
+    if picks and not chosen:
+        raise ValueError("No matching candidate IDs")
+    return list(chosen.values())
+
+
+def fingerprint(row):
+    if row.get("version"):
+        return "v" + str(row["version"])
+    return hashlib.sha256((row.get("text") or row["summary"]).encode()).hexdigest()
+
+
+def remember_rejections(path, articles, reviews):
+    # Missing output is a transport/validation failure. Only an explicit
+    # null from reviewed() records a successful negative decision.
+    rejected = read(path, {})
+    changed = False
+    for key, result in reviews.items():
+        if result is None and key in articles:
+            row = articles[key]
+            versions = rejected.setdefault(row["id"], [])
+            identity = fingerprint(row)
+            if identity not in versions:
+                versions.append(identity)
+                changed = True
+    if changed:
+        save(path, rejected)
+
+
+async def prepare(folder, state, target, database, batch, reserved=(), clock=None,
+                  carry=None, rejection_path=None):
     """Advance one edition. A missing result means pending, not an empty edition."""
+    carry = carry or {}
+    rejection_path = rejection_path or folder / "rejected.json"
+    rejected = read(rejection_path, {})
     candidates = folder / "candidates.json"
     inputs = folder / "articles.json"
     async with httpx.AsyncClient(follow_redirects=True, timeout=20,
                                  headers={"User-Agent": "LiterateGogglesDaily/1.0 (daily.chebakov.me)"}) as client:
         if not candidates.exists():
             source = await discovery(client, state, target, database)
-            for key in reserved:
-                source["rows"].pop(key, None)
+            for key, row in list(source["rows"].items()):
+                if key in reserved or key in carry or (row.get("version") and
+                        fingerprint(row) in rejected.get(key, [])):
+                    del source["rows"][key]
             source["data"]["candidates"] = [card for card in source["data"]["candidates"]
                                             if card["id"] in source["rows"]]
             save(candidates, source)
         source = json.loads(candidates.read_text())
         rows = source["rows"]
-        if not rows:
-            return dict(items=[], sources=source["sources"], intro="", status="empty")
-
-        def validate(_, result):
-            choices = Selection.model_validate(result).picks
-            chosen = {}
-            for choice in choices:
-                if choice.id in rows:
-                    chosen.setdefault(choice.id, choice.model_dump())
-            if choices and not chosen:
-                raise ValueError("No matching candidate IDs")
-            return list(chosen.values())
-
         if clock and clock() != target:
             return None
         picked = await advance(folder / "selection.json", batch("research_selection"),
-                               {"select": selection(source["data"])}, validate)
+                               {"select": selection(source["data"])},
+                               lambda _, data: choices(data, rows)) if rows else {"select": []}
         if picked is None:
             return None
-        if not picked:
-            return dict(items=[], sources=source["sources"], intro="", status="failed")
-        selected = [rows[c["id"]] | c for c in picked["select"] if c["id"] not in reserved]
+        selected = dict(carry)
+        for c in picked.get("select", []):
+            if c["id"] not in reserved:
+                selected.setdefault(c["id"], rows[c["id"]] | c)
         if not inputs.exists():
-            enriched = await bounded(selected, lambda row: enrich(client, row))
-            save(inputs, {str(i): row for i, row in enumerate(enriched) if row})
+            enriched = await bounded(selected.values(), lambda row: enrich(client, row))
+            ready = [row for row in enriched if row and
+                     fingerprint(row) not in rejected.get(row["id"], [])]
+            save(inputs, {str(i): row for i, row in enumerate(ready)})
+            if carry:
+                save(folder / "accepted.json", {row["id"]: row["version"] for row in enriched
+                                                if row and row["id"] in carry})
+            if not picked or not all(enriched):
+                save(folder / "incomplete.json", True)
     articles = json.loads(inputs.read_text())
     archive = state.get("researchArchive", {})
     requests = {k: review_request(row, archive) for k, row in articles.items()}
@@ -529,11 +569,13 @@ async def prepare(folder, state, target, database, batch, reserved=(), clock=Non
 
     if clock and clock() != target:
         return None
-    reviews = await advance(folder / "reviews.json", batch("research_review"), requests, parse)
+    reviews = await advance(folder / "reviews.json", batch("research_review"), requests, parse) if requests else {}
     if reviews is None:
         return None
+    remember_rejections(rejection_path, articles, reviews)
     items = sorted((reviews[k] for k in articles if reviews.get(k)), key=lambda r: -r["importance"])
-    status = "ready" if items else "failed" if len(reviews) < len(selected) else "empty"
+    failed = len(reviews) < len(articles) or (folder / "incomplete.json").exists()
+    status = "ready" if items else "failed" if failed else "empty"
     return dict(items=items, sources=source["sources"], intro="", status=status)
 
 
@@ -592,7 +634,11 @@ async def collect(folder, batch):
             keys = articles
         else:
             keys = ["select" if name == "selection" else "intro"]
-            validate = lambda _, data: data
+            if name == "selection":
+                rows = read(folder / "candidates.json", {}).get("rows", {})
+                validate = lambda _, data: choices(data, rows)
+            else:
+                validate = lambda _, data: data
         await advance(path, batch(feature), dict.fromkeys(keys), validate, poll_only=True)
 
 
@@ -624,7 +670,9 @@ async def schedule(root, state, today, database, batch, clock=None):
                                    status="ready", sources=[], legacy=True))
             report = read(report_path)
     reserve = {}
-    reserved = set(blocked)
+    rejection_path = root / "rejected.json"
+    reserved = blocked | {p["id"] for p in (report or {}).get("items", [])}
+    late = {}
     fresh = set()
     for old in (root / "editions").glob("????-??-??"):
         if old != edition and (old / "editorial.json").exists() and not (old / "drained.json").exists():
@@ -636,7 +684,8 @@ async def schedule(root, state, today, database, batch, clock=None):
             if not read(old / "editorial.json").get("token"):
                 save(old / "drained.json", True)
     for old in sorted(runs.glob("????-??-??"), reverse=True) + sorted(root.glob("????-??-??")):
-        if old == folder or (old / "drained.json").exists():
+        # Revisit old drained runs once to import pre-upgrade decisions.
+        if old == folder or (old / "processed.json").exists():
             continue
         try:
             await collect(old, batch)
@@ -645,9 +694,32 @@ async def schedule(root, state, today, database, batch, clock=None):
         reviews = read(old / "reviews.json", {})
         pending = any(read(old / name, {}).get("token") for name in
                       ("selection.json", "editorial.json")) or reviews.get("token")
-        if reviews.get("token"):
-            reserved.update(row["id"] for row in read(old / "articles.json", {}).values())
+        if reviews.get("token") or None in reviews.get("results", {}).values():
+            articles = read(old / "articles.json", {})
+            remember_rejections(rejection_path, articles, reviews.get("results", {}))
+            if reviews.get("token"):
+                reserved.update(row["id"] for row in articles.values())
         waiting = False
+        if not reviews and not pending and not (old / "done.json").exists() and (old / "candidates.json").exists():
+            result = read(old / "selection.json", {}).get("results", {}).get("select")
+            rows = read(old / "candidates.json")["rows"]
+            carried = set(read(old / "carried.json", []))
+            try:
+                picks = choices(result, rows) if result else []
+            except ValueError:
+                logger.warning("Ignoring invalid legacy selection %s", old.name)
+                picks = []
+            for pick in picks:
+                key = pick["id"]
+                row = rows[key]
+                if key in carried or (key in history and key not in archive):
+                    continue
+                if key in archive and row["version"] <= archive[key]["version"]:
+                    continue
+                waiting = True
+                if key in archive:
+                    row["previous"] = archive[key]
+                late.setdefault(key, []).append((old, row | pick))
         for item in reviews.get("results", {}).values():
             if item and unseen(item, history, archive):
                 waiting = True
@@ -657,7 +729,7 @@ async def schedule(root, state, today, database, batch, clock=None):
                     if old.parent == runs:
                         fresh.add(item["id"])
         if not waiting and not pending:
-            save(old / "drained.json", True)
+            save(old / "processed.json", True)
 
     if report and (report.get("legacy") or (report["status"] == "ready" and (folder / "done.json").exists())):
         return
@@ -675,7 +747,17 @@ async def schedule(root, state, today, database, batch, clock=None):
     outcome = read(done)
     if not outcome:
         try:
-            outcome = await prepare(folder, state, today, database, batch, reserved, clock)
+            carry = {key: max((row for _, row in entries), key=lambda row: row["version"])
+                     for key, entries in late.items() if key not in reserved}
+            outcome = await prepare(folder, state, today, database, batch, reserved, clock,
+                                    carry, rejection_path)
+            # Crossing midnight during enrichment must leave the source unclaimed.
+            if carry and (outcome or (folder / "reviews.json").exists()):
+                queued = read(folder / "accepted.json", {})
+                for key in queued.keys() & carry.keys():
+                    for old, row in late[key]:
+                        if row["version"] <= queued[key]:
+                            save(old / "carried.json", read(old / "carried.json", []) + [key])
             if outcome:
                 save(done, outcome)
         except Exception:
