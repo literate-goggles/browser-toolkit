@@ -1622,16 +1622,19 @@ async def health() -> dict[str, Any]:
     }
 
 
+BookKey = bool | Literal["orwell"]
+
+
 class ReaderBookmark(StrictModel):
-    day: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|french-book)$")
+    day: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|french-book|orwell-book)$")
     page: str = Field(pattern=r"^[a-zA-Z0-9:_.%~-]{1,512}$")
     updatedAt: int = Field(strict=True, ge=0, le=9_999_999_999_999)
 
 
-def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None, book: bool = False):
+def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None, book: BookKey = False):
     _no_store(response)
     now = datetime.now(daily_timer_service.timezone)
-    day = "french-book" if book else edition_day(now).isoformat()
+    day = {True: "french-book", "orwell": "orwell-book"}.get(book, edition_day(now).isoformat())
     if bookmark:
         if bookmark.day != day:
             raise HTTPException(409, "Bookmark belongs to a different edition")
@@ -1654,13 +1657,22 @@ def reader_bookmark(response: Response, bookmark: ReaderBookmark | None = None, 
 
 
 @app.get("/api/daily/bookmark")
-def get_reader_bookmark(response: Response, book: bool = False):
+def get_reader_bookmark(response: Response, book: BookKey = False):
     return reader_bookmark(response, book=book)
 
 
 @app.put("/api/daily/bookmark")
-def save_reader_bookmark(response: Response, bookmark: ReaderBookmark, book: bool = False):
+def save_reader_bookmark(response: Response, bookmark: ReaderBookmark, book: BookKey = False):
     return reader_bookmark(response, bookmark, book)
+
+
+@app.get("/api/daily/orwell-reader")
+def orwell_reader(response: Response):
+    _no_store(response)
+    with sqlite3.connect(READER_DB) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='orwell'").fetchone():
+            raise HTTPException(503, "The book has not been imported yet")
+        return [json.loads(row[0]) for row in db.execute("SELECT chapter FROM orwell ORDER BY id")]
 
 
 @app.get("/api/daily/french-reader")
@@ -1670,8 +1682,11 @@ def french_reader(response: Response):
         db.row_factory = sqlite3.Row
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='french_chapter'").fetchone():
             raise HTTPException(503, "Chapter 1 has not been imported yet")
-        rows = db.execute("SELECT * FROM french_chapter ORDER BY id").fetchall()
-    return [dict(row) for row in rows]
+        rows = [dict(row) for row in db.execute("SELECT * FROM french_chapter ORDER BY id")]
+    for row in rows:
+        if row.get("glosses"):
+            row["glosses"] = json.loads(row["glosses"])
+    return rows
 
 
 _reader_audio_locks = [asyncio.Lock() for _ in range(32)]

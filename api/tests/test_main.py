@@ -98,6 +98,25 @@ class DailyApiTests(unittest.TestCase):
             blog = dict(latest, updatedAt=500, page="research-heading:paper:blog%3Aorg%2Fpost")
             self.assertEqual(self.client.put(url, json=blog).json(), blog)
             self.assertEqual(self.client.get(url + "?book=true").json(), book)
+            orwell = dict(latest, day="orwell-book", page="2:348")
+            self.assertEqual(self.client.put(url + "?book=orwell", json=orwell).json(), orwell)
+            self.assertEqual(self.client.put(url + "?book=true", json=orwell).status_code, 409)
+            self.assertEqual(self.client.put(url, json=latest).json(), blog)
+            self.assertEqual(self.client.get(url + "?book=orwell").json(), orwell)
+            self.assertEqual(self.client.get(url + "?book=true").json(), book)
+
+    def test_book_content_is_separate_and_glosses_are_arrays(self):
+        with patch.object(main, "READER_DB", Path(self.temporary_directory.name) / "reader.db"):
+            self.assertEqual(self.client.get("/api/daily/orwell-reader").status_code, 503)
+            with sqlite3.connect(main.READER_DB) as db:
+                db.execute("CREATE TABLE orwell (id INTEGER PRIMARY KEY, chapter TEXT)")
+                db.execute("INSERT INTO orwell VALUES (1, ?)", ('{"name":"Chapter 1","rows":[]}',))
+                db.execute("CREATE TABLE french_chapter (id INTEGER PRIMARY KEY, glosses TEXT)")
+                db.execute("INSERT INTO french_chapter VALUES (1, ?)", ('["мы","идём"]',))
+            response = self.client.get("/api/daily/orwell-reader")
+            self.assertEqual(response.headers["cache-control"], "no-store")
+            self.assertEqual(response.json(), [{"name":"Chapter 1","rows":[]}])
+            self.assertEqual(self.client.get("/api/daily/french-reader").json()[0]["glosses"], ["мы", "идём"])
 
     def test_french_reader_audio_is_cached_per_voice(self) -> None:
         url = "/api/daily/french-reader"
