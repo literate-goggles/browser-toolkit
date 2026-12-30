@@ -55,7 +55,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
   alphaXiv and Hugging Face Blog, with a short editorial and 1-3 stars. Use "More like this" or "Less like this"
   to tune future editions; press the same button again to undo;
 - [2026 Research Rewind](RESEARCH_REWIND_2026.md): five extra pages at the end
-  each day from December 30 through January 5 (02:00 UTC rollover). Research and maths
+  each day from January 1 through January 7, 2027 (02:00 UTC rollover). Research and maths
   support custom interactive illustrations and local interactive examples;
 - 20 daily math and ML problem pages drawn from a numbered exercise
   catalog and labeled system design cases. See daily and overall progress, open a

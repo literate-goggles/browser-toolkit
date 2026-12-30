@@ -331,7 +331,7 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
         issues, excluded = package_rewind.selection()
         self.assertEqual(package_rewind.reading_list(issues, excluded).strip(),
                          (package_rewind.API.parent/"RESEARCH_REWIND_2026.md").read_text().strip())
-        start = datetime(2026,12,30,2,tzinfo=timezone.utc)
+        start = datetime(2027, 1, 1, 2, tzinfo=timezone.utc)
         self.assertIsNone(r.rewind_for(start - timedelta(seconds=1)))
         self.assertIsNone(r.rewind_for(start + timedelta(days=7)))
         ids = set()
