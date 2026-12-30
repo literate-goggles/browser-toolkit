@@ -1,9 +1,26 @@
+import json
+import sqlite3
 import unittest
 
-from api.scripts.prepare_interlinear import attach, groups, request, segments, slots, validate
+from api.scripts.prepare_interlinear import (
+    attach, groups, pending_chapters, request, segments, slots, store_orwell, validate,
+)
 
 
 class InterlinearTests(unittest.TestCase):
+    def test_only_requested_untranslated_sections_are_prepared(self):
+        book = [dict(name=f"Chapter {i}", rows=[dict(id=1, text="A word")]) for i in range(1, 8)]
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        store_orwell(db, book)
+        previous = json.loads(db.execute("SELECT chapter FROM orwell WHERE id=1").fetchone()[0])
+        previous["rows"][0].update(natural_ru="Слово", glosses=["", "слово"])
+        db.execute("UPDATE orwell SET chapter=? WHERE id=1", (json.dumps(previous),))
+        self.assertEqual(list(pending_chapters(db, book, [1, 4, 5, 6])), [4, 5, 6])
+        book[3]["rows"][0]["text"] = "Different edition"
+        with self.assertRaises(ValueError):
+            pending_chapters(db, book, [4])
+
     def test_occurrences_are_separate_and_articles_do_not_shift_glosses(self):
         rows = [dict(id=4, text="Watch the watch!")]
         keys = ["4:ru", "4.0:Watch", "4.2:watch"]

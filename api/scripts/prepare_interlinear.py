@@ -151,7 +151,24 @@ def store_orwell(db, book, *, initial=False):
                    [(i, json.dumps(ch, ensure_ascii=False)) for i, ch in enumerate(book, 1)])
 
 
-async def prepare(epub, submit, import_only=False):
+def pending_chapters(db, book, numbers):
+    pending = {}
+    for number in numbers:
+        chapter = book[number - 1]
+        saved = db.execute("SELECT chapter FROM orwell WHERE id=?", (number,)).fetchone()
+        if saved:
+            current = json.loads(saved[0])
+            if (chapter["name"] != current["name"] or
+                    [r["text"] for r in chapter["rows"]] != [r["text"] for r in current["rows"]]):
+                raise ValueError(f"Different EPUB for section {number}")
+            if all(row.get("natural_ru") and len(row.get("glosses", [])) == len(row["text"].split())
+                   for row in current["rows"]):
+                continue
+        pending[number] = chapter
+    return pending
+
+
+async def prepare(epub, submit, import_only=False, chapters=None):
     from api.main import OPENAI_API_KEY, READER_DB, spending
 
     book = read_orwell(epub)
@@ -160,11 +177,19 @@ async def prepare(epub, submit, import_only=False):
             store_orwell(db, book, initial=True)
         if import_only:
             return
-        db.row_factory = sqlite3.Row
-        french = [dict(row) for row in db.execute(
-            "SELECT id, french AS text, natural_ru FROM french_chapter ORDER BY id")]
-    sources = {f"en-{i}": chapter["rows"] for i, chapter in enumerate(book[:3], 1)}
-    sources["fr"] = french
+        if chapters:
+            selected = pending_chapters(db, book, sorted(set(chapters)))
+        else:
+            selected = dict(enumerate(book[:3], 1))
+        sources = {f"en-{i}": chapter["rows"] for i, chapter in selected.items()}
+        if not chapters:
+            db.row_factory = sqlite3.Row
+            french = [dict(row) for row in db.execute(
+                "SELECT id, french AS text, natural_ru FROM french_chapter ORDER BY id")]
+            sources["fr"] = french
+    if not sources:
+        print("Requested chapters are already translated")
+        return
     chunks = {f"{name}-{i}": rows for name, source in sources.items()
               for i, rows in enumerate(groups(source))}
     requests = {k: request(rows, k.startswith("fr")) for k, rows in chunks.items()}
@@ -189,7 +214,11 @@ async def prepare(epub, submit, import_only=False):
     for key, rows in chunks.items():
         attach(rows, key.startswith("fr"), results[key])
     with sqlite3.connect(READER_DB) as db:
-        store_orwell(db, book)
+        db.executemany("UPDATE orwell SET chapter=? WHERE id=?",
+                       [(json.dumps(ch, ensure_ascii=False), i) for i, ch in selected.items()])
+        if chapters:
+            print("Translated Orwell sections:", *selected, flush=True)
+            return
         if "glosses" not in {r[1] for r in db.execute("PRAGMA table_info(french_chapter)")}:
             db.execute("ALTER TABLE french_chapter ADD COLUMN glosses TEXT")
         updated = db.executemany("UPDATE french_chapter SET glosses=? WHERE id=? AND french=?",
@@ -203,8 +232,10 @@ async def prepare(epub, submit, import_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("epub")
+    parser.add_argument("--chapters", type=int, nargs="+", choices=range(1, 25),
+                        help="Translate only these Orwell sections in book order, skipping completed ones")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--submit", action="store_true", help="Start or resume the paid Batch")
     action.add_argument("--import-only", action="store_true", help="Save the English text without translation")
     args = parser.parse_args()
-    asyncio.run(prepare(args.epub, args.submit, args.import_only))
+    asyncio.run(prepare(args.epub, args.submit, args.import_only, args.chapters))

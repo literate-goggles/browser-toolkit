@@ -14,7 +14,7 @@ IELTS pipelines proxied by `sandbox.chebakov.me`.
 | `GET`    | `/auth/logout`                                         | Clear the shared daily/sandbox session                                   |
 | `GET`    | `/api/health`                                          | Service and provider-key readiness                                       |
 | `GET`    | `/api/daily`                                           | Return today's cached digest, generating it when stale                   |
-| `GET`    | `/api/daily/orwell-reader`                             | English chapters, with Russian translations and glosses for the first three |
+| `GET`    | `/api/daily/orwell-reader`                             | English chapters with Russian translations and glosses where prepared |
 | `GET`    | `/api/daily/french-reader`                             | French sentences with both Russian translations and word glosses |
 | `GET/PUT` | `/api/daily/bookmark`                                 | Daily position, or permanent book positions (`?book=orwell` or `?book=true` for French) |
 | `GET`    | `/api/daily/math`                                      | Return up to 20 exercises, solutions and catalog progress                   |
