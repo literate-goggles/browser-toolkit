@@ -146,7 +146,7 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([i["id"] for i in report["items"]], [PAPER["id"]])
 
     async def test_late_revision_deferred_by_rewind(self):
-        day = date(2026, 12, 29)
+        day = r.REWIND_START
         key = next(iter(r.rewind_ids(day)))
         paper = dict(PAPER, id=key, version=2)
         previous = dict(version=1, title=paper["title"], day="2026-12-01", strategy="Direct")
@@ -251,7 +251,7 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
             client.submit.assert_not_awaited()
 
     async def test_no_rewind_collision_or_future_freeze(self):
-        day = date(2026, 12, 29)
+        day = r.REWIND_START
         key = next(iter(r.rewind_ids(day)))
         state = {"history":{"research":[]}}
         client = AsyncMock()
@@ -259,7 +259,7 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
         client.submit.return_value = "fresh"
         with TemporaryDirectory() as tmp, patch.object(r, "fetch_feed", return_value=[dict(PAPER,id=key), BLOG]):
             root = Path(tmp)
-            old = root / "2026-12-30"
+            old = root / str(day + timedelta(days=1))
             batch.save(old/"reviews.json", dict(results={"0":dict(PAPER,id=key,importance=2)}))
             await r.schedule(root, state, day, root/"db", lambda name: client)
             self.assertEqual(client.submit.await_count, 1)
@@ -331,13 +331,14 @@ class ResearchTests(unittest.IsolatedAsyncioTestCase):
         issues, excluded = package_rewind.selection()
         self.assertEqual(package_rewind.reading_list(issues, excluded).strip(),
                          (package_rewind.API.parent/"RESEARCH_REWIND_2026.md").read_text().strip())
-        start = datetime(2026,12,29,2,tzinfo=timezone.utc)
+        start = datetime(2026,12,30,2,tzinfo=timezone.utc)
         self.assertIsNone(r.rewind_for(start - timedelta(seconds=1)))
         self.assertIsNone(r.rewind_for(start + timedelta(days=7)))
         ids = set()
         for i, issue in enumerate(issues):
             result = r.rewind_for(start + timedelta(days=i))
             self.assertEqual(result["day"], i+1)
+            self.assertEqual(result["date"], str((start + timedelta(days=i)).date()))
             self.assertEqual(r.rewind_ids((start + timedelta(days=i)).date()),
                              {p["id"] for p in result["papers"]})
             self.assertEqual(len(result["papers"]), len(issue["papers"]))

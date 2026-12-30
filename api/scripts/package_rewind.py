@@ -6,10 +6,12 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
+from api.daily_clock import REWIND_START
+
 API = Path(__file__).resolve().parents[1]
 SOURCE = API / "resources/rewind"
 BATCH = API / ".batches/rewind"
-START = date(2026, 12, 29)
+REVIEW_CUTOFF = date(2026, 12, 29)
 
 
 def selection():
@@ -28,7 +30,7 @@ def selection():
             seen.add(key)
         for position, paper in enumerate(papers):
             published = date.fromisoformat(paper["date"])
-            if published.year != 2026 or published > START or paper["importance"] not in (1, 2, 3):
+            if published.year != 2026 or published > REVIEW_CUTOFF or paper["importance"] not in (1, 2, 3):
                 raise ValueError(f"Invalid publication date or rating: {paper['id']}")
             paper["featured"] = position < 2
             paper.pop("evidence")
@@ -42,9 +44,11 @@ def selection():
 def reading_list(issues, alternatives):
     papers = [p for issue in issues for p in issue["papers"]]
     months = Counter(date.fromisoformat(p["date"]).month for p in papers)
+    end = REWIND_START + timedelta(days=len(issues) - 1)
     lines = [
         "# 2026 Research Rewind",
-        f"{len(papers)} papers for 29 December 2026 – 4 January 2027 (Europe/London). "
+        f"{len(papers)} papers for {REWIND_START.day} {REWIND_START:%B %Y} – "
+        f"{end.day} {end:%B %Y} (02:00 UTC rollover). "
         "Dates refer to the first arXiv submission. Reviews consider revisions available "
         "by 29 December. Topic counts assign each paper to its primary editorial theme.",
         "★★★ Read the original · ★★ The summary is sufficient · ★ Worth knowing about",
@@ -54,7 +58,7 @@ def reading_list(issues, alternatives):
         " · ".join(f"{month_name[m]}: {months[m]}" for m in range(1, 13)),
     ]
     for day, issue in enumerate(issues, 1):
-        when = START + timedelta(days=day - 1)
+        when = REWIND_START + timedelta(days=day - 1)
         lines += [f"## Day {day} · {when.day} {when:%B %Y} — {issue['title']}", issue["intro"]]
         for p in issue["papers"]:
             kind = "Featured" if p["featured"] else "Short review"

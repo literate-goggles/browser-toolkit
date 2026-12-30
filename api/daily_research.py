@@ -1,7 +1,6 @@
 """Personalized research selection. Source identity and revision tracking stay local."""
 
 import asyncio
-from datetime import date
 import hashlib
 import json
 import logging
@@ -19,11 +18,11 @@ from bs4 import BeautifulSoup
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator
 
 if __package__:
-    from .daily_clock import edition_day
+    from .daily_clock import REWIND_START, edition_day
     from .visuals import Scene, Visual, GUIDE, safe_visual
     from .research_batch import request, advance, save
 else:
-    from daily_clock import edition_day
+    from daily_clock import REWIND_START, edition_day
     from visuals import Scene, Visual, GUIDE, safe_visual
     from research_batch import request, advance, save
 
@@ -621,7 +620,7 @@ def rewind_for(now=None):
 
 
 def _rewind_issue(day):
-    index = (day - date(2026, 12, 29)).days
+    index = (day - REWIND_START).days
     if not 0 <= index < 7:
         return None
     issues = json.loads(Path(__file__).with_name("resources").joinpath("rewind/issues.json").read_text())

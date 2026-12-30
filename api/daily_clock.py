@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 
 ROLLOVER = timedelta(hours=2)
+REWIND_START = date(2026, 12, 30)
 
 
 def edition_day(now: datetime | None = None) -> date:
