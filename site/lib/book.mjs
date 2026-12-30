@@ -2,6 +2,7 @@
 export function paginate(chapters, width, height, size, measure) {
   const pages = [];
   const lineHeight = Math.round(size * 1.78);
+  const headingHeight = Math.max(0, Math.min(2 * lineHeight, height - lineHeight));
   const glossSize = Math.max(10, Math.round(size * 0.55));
   const gap = size * 0.24;
   for (const [chapter, { rows }] of chapters.entries()) {
@@ -19,7 +20,8 @@ export function paginate(chapters, width, height, size, measure) {
           if (line && !first) line.justify = true;
           const margin = first ? Math.round(size * 0.65) : 0;
           if (!page || page.height + margin + lineHeight > height) {
-            page = { chapter, offset, lines: [], height: 0 };
+            const heading = offset === 0 ? headingHeight : 0;
+            page = { chapter, offset, lines: [], heading, height: heading };
             pages.push(page);
           }
           const before = page.lines.length ? margin : 0;
@@ -36,6 +38,7 @@ export function paginate(chapters, width, height, size, measure) {
         offset++;
       }
     }
+    if (page) page.last = true;
   }
   return { pages, lineHeight, glossSize };
 }

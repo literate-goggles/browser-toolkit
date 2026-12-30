@@ -29,6 +29,42 @@
   line-height: 1;
 }
 
+.chapter {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  font: normal min(1.38em, 6.6vw)/1.1 Georgia, "Times New Roman", serif;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.chapter small, .end {
+  color: var(--muted);
+  font: 600 11px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.end {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--bottom) + 21px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.end::before, .end::after {
+  content: "";
+  width: 36px;
+  border-top: 1px solid currentColor;
+  opacity: 0.45;
+}
+
+.endNav { display: block; color: #c8e7e8; }
+
 .line {
   display: flex;
   gap: 0.24em;

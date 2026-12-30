@@ -71,6 +71,8 @@ export default function BookReader({ audio }) {
   const index = useMemo(() => pageAt(pages, pageKey), [pages, pageKey]);
   const page = pages[index];
   const chapter = chapters[page?.chapter];
+  const [part, chapterTitle] = chapter?.name.split(" · ") || [];
+  const endLabel = french ? "Fin du chapitre" : part === "Appendix" ? "End of book" : "End of " + chapterTitle;
   const rows = page ? [...new Set(page.lines.flatMap(line => line.words.map(w => w.row)))] : [];
   const translated = rows.some(row => row.natural_ru);
 
@@ -106,6 +108,12 @@ export default function BookReader({ audio }) {
       }}>
         <article className={styles.text} ref={area} lang={french ? "fr" : "en"}
           aria-label={chapter?.name} style={{ fontSize: size, "--gloss": glossSize + "px" }}>
+          {page?.heading > 0 && (
+            <h1 className={styles.chapter} style={{ height: page.heading }}>
+              {page.heading >= 48 && <small>{part}</small>}
+              <span>{chapterTitle}</span>
+            </h1>
+          )}
           {page?.lines.map((line, i) => (
             <div className={styles.line} key={i} style={{ height: lineHeight, marginTop: line.before,
               paddingLeft: line.indent, justifyContent: line.justify ? "space-between" : "flex-start" }}>
@@ -120,6 +128,7 @@ export default function BookReader({ audio }) {
             </div>
           ))}
         </article>
+        {page?.last && !study && <div className={styles.end} lang={french ? "fr" : "en"}>{endLabel}</div>}
         {page && <div className={styles.track}><div style={{ width: (index + 1) / pages.length * 100 + "%" }} /></div>}
       </div>
       {!page && <div className={styles.loading}>
@@ -153,7 +162,10 @@ export default function BookReader({ audio }) {
             <button disabled={!index} aria-label="Previous page" onClick={() => go(index - 1)}>‹</button>
             <input type="range" min="1" max={pages.length} aria-label="Page"
               value={index + 1} onChange={event => go(Number(event.target.value) - 1)} />
-            <span aria-live="polite">{index + 1} / {pages.length}</span>
+            <span aria-live="polite">
+              {page.last && <small className={styles.endNav}>{endLabel}</small>}
+              {index + 1} / {pages.length}
+            </span>
             <button disabled={index === pages.length - 1} aria-label="Next page" onClick={() => go(index + 1)}>›</button>
           </nav>
         </>}

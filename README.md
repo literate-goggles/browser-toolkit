@@ -26,7 +26,8 @@ The private [1984 reader](https://daily.chebakov.me/orwell-reader/) and
 [French reader](https://daily.chebakov.me/french-reader/) open in text-only
 mode. Tap the left or right third to turn a page, the center to show controls
 and Russian word glosses, and RU for the sentences. The chapter selector
-and page slider navigate the book. Each book syncs its own word position
+and page slider navigate the book. Chapter openings and endings are marked
+even with the controls hidden. Each book syncs its own word position
 across devices and keeps it across edition changes.
 
 The French reader uses
@@ -48,8 +49,10 @@ from the repository root to preview the counts. Use `--import-only` for
 the English text alone, or `--submit` to import and prepare
 word glosses for Part One, Chapters 1-3 and the existing French chapter via
 GPT-6.1 Terra Batch, plus Russian sentence translations for Orwell. Repeating
-the same command resumes the saved job under `api/.batches/`. The rest of
-Orwell is English-only. Keep the EPUB and database out of Git and static assets.
+the same command resumes the saved job under `api/.batches/`. Use
+`--chapters 4 5 6 --submit` for the next three Orwell chapters only. Numbers
+are one-based in book order; already translated chapters are skipped. Keep
+the EPUB and database out of Git and static assets.
 
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 

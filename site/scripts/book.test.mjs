@@ -30,3 +30,19 @@ test("all words are preserved across pages, font sizes and chapter boundaries", 
 test("left, middle, and right taps are distinct", () => {
   assert.deepEqual([15, 195, 370].map(x => tapZone(x, 390)), [-1, 0, 1]);
 });
+
+test("chapter titles and end markers share pages with text, not extra page turns", () => {
+  const { pages, lineHeight } = paginate(chapters, 240, 150, 20, measure);
+  const next = pageAt(pages, "1:0");
+  assert.ok(next > 1);
+  assert.equal(pages[0].heading, lineHeight * 2);
+  assert.equal(pages[next - 1].heading, 0);
+  assert.equal(pages[next - 1].last, true);
+  assert.equal(pages[next].heading, lineHeight * 2);
+  assert.equal(pages[next].last, true);
+  for (const page of pages) {
+    assert.ok(page.lines.length > 0);
+    assert.equal(page.height, page.heading + page.lines.reduce((h, line) => h + lineHeight + line.before, 0));
+    assert.ok(page.height <= 150);
+  }
+});

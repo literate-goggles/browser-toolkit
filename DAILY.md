@@ -24,10 +24,11 @@ source of truth for the features I want on the site.
 
 ## Book readers
 
-Read 1984 in English (Russian support for the first three chapters) and
+Read 1984 in English (Russian support for the first six chapters) and
 Chapter 1 of Harry Potter in French. Tap left/right to turn a full page.
 Tap the center to show controls and small Russian glosses above the words,
-without moving the text. Offer full Russian sentences in the RU panel.
+without moving the text. Show each chapter heading on its first page and
+mark the end on its last page. Offer full Russian sentences in the RU panel.
 Keep the French literal translations, voice and speed controls, and automatic
 offline preparation of the chapter and selected voice. Sync a separate,
 permanent bookmark for each book across devices.
