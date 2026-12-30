@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { editionDay, readerIndex } from "@/lib/reader.mjs";
+import { readerIndex } from "@/lib/reader.mjs";
+import useReaderBookmark from "./useReaderBookmark";
 import DailyAppControls from "./DailyAppControls";
 
 const shortcuts = new Map([
@@ -10,87 +11,24 @@ const shortcuts = new Map([
   ["math", "math-page-1"],
 ]);
 
-function saveBookmark(bookmark, key) {
-  try {
-    localStorage.setItem(key, JSON.stringify(bookmark));
-  } catch {
-    // Page turns still work without persistent storage.
-  }
-}
-
 const cards = ".daily-french-card, .daily-history-card, .daily-saying-card, .daily-research-card, .math-subject-panel, .opening-page, .daily-car-card, .daily-riddle";
 const interactive = "figure, dialog, a, button, input, select, textarea, summary, label, [role=button], [contenteditable], .chess-board-frame";
 
-function readBookmark(key, day) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (saved?.day === day) return saved;
-    if (day === editionDay() && saved?.day === new Date().toDateString()) {
-      return { day, page: saved.page, updatedAt: 1, pending: true };
-    }
-  } catch {
-    // Storage can be unavailable in private browsing.
-  }
-  return null;
-}
-
-export default function DailyReader({ children, book = false, tools, onPageChange }) {
-  const bookmarkKey = book ? "french-reader:bookmark" : "daily-reader:bookmark";
-  const [edition] = useState(() => book ? "french-book" : editionDay());
+export default function DailyReader({ children }) {
+  const { edition, pageKey, turn, restore } = useReaderBookmark();
   const content = useRef(null);
   const gesture = useRef(null);
   const [pages, setPages] = useState([]);
-  const [pageKey, setPageKey] = useState(null);
   const [controls, setControls] = useState(false);
-  const sequence = useRef(0);
-
-  const sync = useCallback(async (local) => {
-    const request = ++sequence.current;
-    try {
-      const response = await fetch(book ? "/api/daily/bookmark?book=true" : "/api/daily/bookmark", {
-        cache: "no-store",
-        redirect: "error",
-        ...(local?.pending && {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ day: local.day, page: local.page, updatedAt: local.updatedAt }),
-          keepalive: true,
-        }),
-      });
-      if (!response.ok) return;
-      const remote = await response.json();
-      if (request !== sequence.current || remote.day !== edition || !remote.page) return;
-      const current = readBookmark(bookmarkKey, edition);
-      if (current?.updatedAt > remote.updatedAt && current.updatedAt !== local?.updatedAt) return;
-      saveBookmark(remote, bookmarkKey);
-      setPageKey(remote.page);
-    } catch {
-      // The next reconnect or resume retries only the last unsent turn.
-    }
-  }, [book, bookmarkKey, edition]);
-
-  const turn = useCallback((page) => {
-    const bookmark = { day: edition, page, updatedAt: Date.now(), pending: true };
-    saveBookmark(bookmark, bookmarkKey);
-    setPageKey(page);
-    void sync(bookmark);
-  }, [sync, edition, bookmarkKey]);
 
   useLayoutEffect(() => {
     content.current.scrollTop = 0;
-    onPageChange?.();
-  }, [pageKey, onPageChange]);
+  }, [pageKey]);
 
   useEffect(() => {
     const root = content.current;
-    function restore() {
-      if (document.hidden || (!book && editionDay() !== edition)) return;
-      const bookmark = readBookmark(bookmarkKey, edition);
-      setPageKey(bookmark?.page || null);
-      void sync(bookmark);
-    }
     const url = new URL(location.href);
-    const shortcut = !book && shortcuts.get(url.searchParams.get("section"));
+    const shortcut = shortcuts.get(url.searchParams.get("section"));
     if (shortcut) {
       turn(shortcut);
       url.searchParams.delete("section");
@@ -129,7 +67,7 @@ export default function DailyReader({ children, book = false, tools, onPageChang
       window.removeEventListener("focus", restore);
       window.removeEventListener("online", restore);
     };
-  }, [sync, turn, book, bookmarkKey, edition]);
+  }, [restore, turn]);
 
   // Keep the requested page while its section is still loading.
   const index = readerIndex(pages, pageKey);
@@ -206,8 +144,6 @@ export default function DailyReader({ children, book = false, tools, onPageChang
       <nav className="daily-reader-controls" aria-label="Reading controls" data-open={controls}>
         <div className="daily-reader-controls-heading">
           <span aria-live="polite">Page {pages.length ? index + 1 : 0} of {pages.length}</span>
-          {book ? <a href="/">Back to Daily</a> : <a href="/french-reader/">French book</a>}
-          {!book && <a href="/spending/">AI spending</a>}
           <button type="button" aria-label="Hide reading controls" onClick={() => setControls(false)}>×</button>
         </div>
         <div className="daily-reader-progress" aria-hidden="true">
@@ -223,7 +159,12 @@ export default function DailyReader({ children, book = false, tools, onPageChang
           </label>
           <button type="button" aria-label="Next page" disabled={index >= pages.length - 1} onClick={() => go(index + 1)}>→</button>
         </div>
-        {book ? tools : <DailyAppControls edition={edition} />}
+        <div className="daily-reader-links">
+          <a href="/orwell-reader/">1984</a>
+          <a href="/french-reader/">French book</a>
+          <a href="/spending/">AI spending</a>
+        </div>
+        <DailyAppControls edition={edition} />
       </nav>
       {!controls && <button className="daily-reader-show" aria-label="Show reading controls" onClick={() => setControls(true)}>☰</button>}
     </div>

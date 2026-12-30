@@ -51,6 +51,7 @@ async function prepareBook({ voice, script }, notify) {
   const keys = new Set((await cache.keys()).map(key => new URL(key.url).pathname));
   if (!keys.has(bookPage) || !keys.has(script)) await saveShell(cache, bookPage);
   let response = await cache.match(chapter);
+  if (response && !(await response.clone().json())[0]?.glosses) response = null;
   if (!response) {
     response = await network(chapter);
     if (!response.ok) throw Error("Chapter unavailable");

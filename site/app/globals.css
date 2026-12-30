@@ -2287,6 +2287,35 @@ button {
   gap: 8px;
 }
 
+.daily-reader-links {
+  display: flex;
+  justify-content: space-around;
+  color: #31635c;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.daily-reader-links a {
+  padding: 10px 4px;
+}
+
+.daily-books {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 8px;
+}
+
+.daily-books a {
+  color: #ffcbac;
+  font-weight: 650;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffcbac55;
+}
+
 .daily-reader-progress {
   background: #e3e7df;
   height: 3px;
@@ -2471,16 +2500,6 @@ button {
   box-shadow:
     0 0 0 58px rgba(255, 255, 255, 0.035),
     0 0 0 116px rgba(255, 255, 255, 0.02);
-}
-
-.daily-hero::after {
-  content: "";
-  position: absolute;
-  width: 220px;
-  height: 4px;
-  right: 42px;
-  bottom: 50px;
-  background: linear-gradient(90deg, #d97757, rgba(217, 119, 87, 0));
 }
 
 .daily-brand-row,

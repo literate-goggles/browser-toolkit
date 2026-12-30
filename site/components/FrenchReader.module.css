@@ -1,99 +1,22 @@
-.page {
-  width: min(100%, 660px);
-  margin: auto;
-  color: #203d3b;
-  line-height: 1.55;
-  font-size: 14px;
-}
-
-.page > header, .tools {
+.tools {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  margin: 12px 0 6px;
+  flex-wrap: wrap;
 }
 
-.page > header {
-  color: #965239;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.page h1 {
-  margin: 20px 0 8px;
-  font: normal clamp(26px, 5vw, 36px)/1.1 Georgia, serif;
-}
-
-.page > p, .page footer {
-  margin-top: 8px;
-  color: #536663;
-}
-
-.page article {
-  padding: 18px 0 10px;
-  border-bottom: 1px solid #dedccf;
-}
-
-.page article > p[lang="fr"] {
-  font: 400 clamp(19px, 3.2vw, 23px)/1.5 Georgia, serif;
-}
-
-.actions {
-  margin-top: 5px;
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  gap: 0 clamp(6px, 2vw, 18px);
-}
-
-.actions button, .actions summary {
-  justify-self: start;
-  grid-row: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: #31635c;
-  background: transparent;
-  border: none;
-  font: 650 14px system-ui, sans-serif;
-  list-style: none;
-}
-
-.actions summary::-webkit-details-marker {
-  display: none;
-}
-
-.actions details, .actions details[open]::details-content {
-  display: contents;
-}
-
-.actions details[open] summary, .page a {
-  color: #975739;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.actions p {
-  grid-column: 1 / -1;
-  padding: 10px 12px;
+.tools select {
+  padding: 8px;
   font-size: 16px;
-  background: #e9eee5;
-  border-left: 2px solid #56807a;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
 }
 
-.actions details:last-child p {
-  background: #efe7da;
-  border-color: #b46b4e;
-}
-
-.tools label {
-  flex: 1;
+.tools + span {
+  color: var(--muted);
   font-size: 13px;
-  color: #315e5a;
-}
-
-@media (max-width: 420px) {
-  .actions button, .actions summary { font-size: 13px; }
 }

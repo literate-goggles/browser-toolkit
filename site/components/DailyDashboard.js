@@ -263,6 +263,10 @@ export default function DailyDashboard() {
           </div>
         )}
         <div className="daily-reader-tip">
+          <div className="daily-books">
+            <a href="/orwell-reader/">1984 · English</a>
+            <a href="/french-reader/">Harry Potter · French</a>
+          </div>
           Tap or click the edges to turn pages, or the center for the menu. Arrow keys work too.
         </div>
       </header>

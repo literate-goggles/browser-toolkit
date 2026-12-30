@@ -22,12 +22,15 @@ source of truth for the features I want on the site.
   research, Rewind and maths. Label illustrations separately from measurements.
   Run all interactions locally; never execute generated code.
 
-## French reader
+## Book readers
 
-Read Chapter 1 of Harry Potter in French, page by page. Offer audio with
-multiple voices and show both Russian translations by default. Automatically
-save the chapter and the selected voice for offline reading.
-Sync this bookmark separately and keep it across days.
+Read 1984 in English (Russian support for the first three chapters) and
+Chapter 1 of Harry Potter in French. Tap left/right to turn a full page.
+Tap the center to show controls and small Russian glosses above the words,
+without moving the text. Offer full Russian sentences in the RU panel.
+Keep the French literal translations, voice and speed controls, and automatic
+offline preparation of the chapter and selected voice. Sync a separate,
+permanent bookmark for each book across devices.
 
 ## IELTS
 

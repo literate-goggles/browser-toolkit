@@ -22,19 +22,34 @@ an offline download. Research and Rewind keep distinct, stable paper bookmarks
 even when later reviews reorder the pages. Only the manifest, app icons and service worker need public nginx routes in
 addition to the favicons. Keep the reader HTML and APIs behind Google auth.
 
-The private [French reader](https://daily.chebakov.me/french-reader/) uses
+The private [1984 reader](https://daily.chebakov.me/orwell-reader/) and
+[French reader](https://daily.chebakov.me/french-reader/) open in text-only
+mode. Tap the left or right third to turn a page, the center to show controls
+and Russian word glosses, and RU for the sentences. The chapter selector
+and page slider navigate the book. Each book syncs its own word position
+across devices and keeps it across edition changes.
+
+The French reader uses
 Chapter 1 of the [Vivlio preview](https://shop.vivlio.com/product/9781781101032_9781781101032_10066/harry-potter-a-lecole-des-sorciers).
-Each sentence has natural and literal Russian translations. Tap the center
-for voice and speed controls. Its separate bookmark survives midnight.
-Both translations start open. The reader automatically caches Chapter 1 and
+Each sentence has natural and literal Russian translations in the RU panel,
+alongside voice and speed controls. The reader automatically caches Chapter 1 and
 the selected voice on this device until sign-out or browser eviction. Check
-the center menu for offline readiness before disconnecting. Preloading only
+the RU panel for offline readiness before disconnecting. Preloading only
 downloads existing recordings; missing ones can be made on first play online.
 Run `.venv/bin/python api/scripts/prepare_french_audio.py` to prepare all
 three voices once at normal speech rates. Back up `api/reader.sqlite3`
 for bookmarks, text, translations and audio. To provision a new instance,
 run `.venv/bin/python api/scripts/prepare_french_reader.py --translate`
 once (uses the configured OpenAI API and skips translated rows).
+
+To import the supplied Orwell EPUB, run
+`.venv/bin/python -m api.scripts.prepare_interlinear "/path/to/book.epub"`
+from the repository root to preview the counts. Use `--import-only` for
+the English text alone, or `--submit` to import and prepare
+word glosses for Part One, Chapters 1-3 and the existing French chapter via
+GPT-6.1 Terra Batch, plus Russian sentence translations for Orwell. Repeating
+the same command resumes the saved job under `api/.batches/`. The rest of
+Orwell is English-only. Keep the EPUB and database out of Git and static assets.
 
 The homepage follows [DAILY.md](./DAILY.md) and combines:
 

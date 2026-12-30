@@ -1,0 +1,159 @@
+.reader {
+  --paper: #fffefb;
+  --ink: #1d1b19;
+  --muted: #316965;
+  --bar: #095666;
+  --rule: #e4e3dc;
+  --top: max(4px, env(safe-area-inset-top));
+  --bottom: max(4px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.35 system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.paper {
+  height: 100%;
+  padding: calc(var(--top) + 52px) clamp(12px, 4vw, 40px) calc(var(--bottom) + 46px);
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.text {
+  height: 100%;
+  max-width: 720px;
+  margin: auto;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1;
+}
+
+.line {
+  display: flex;
+  gap: 0.24em;
+}
+
+.word {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  flex: none;
+  white-space: nowrap;
+}
+
+.gloss {
+  position: absolute;
+  top: 2px;
+  font: var(--gloss)/1 system-ui, sans-serif;
+  color: var(--muted);
+  visibility: hidden;
+  user-select: none;
+}
+
+.reader[data-study="true"] .gloss { visibility: visible; }
+
+.track {
+  position: absolute;
+  bottom: calc(var(--bottom) + 7px);
+  margin-inline: auto;
+  inset-inline: 5%;
+  height: 2px;
+  max-width: 720px;
+  background: var(--rule);
+}
+.track div { height: 100%; background: #779c9a; }
+
+.bar {
+  position: absolute;
+  inset-inline: 0;
+  background: var(--bar);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: max(4px, (100% - 760px) / 2);
+}
+
+header.bar { top: 0; padding-top: var(--top); min-height: calc(48px + var(--top)); }
+nav.bar { bottom: 0; padding-bottom: var(--bottom); font-variant-numeric: tabular-nums; }
+.bar input { min-width: 0; flex: 1; margin-inline: 5px 13px; accent-color: #9fdbdc; }
+.bar span { font-size: 13px; }
+.reader button, .bar a {
+  border: none;
+  color: inherit;
+  background: none;
+  min-width: 42px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font: 600 15px/1 system-ui, sans-serif;
+}
+.reader button:disabled { opacity: 0.4; }
+.bar a, nav.bar button { font: 24px/1 system-ui, sans-serif; }
+.heading { flex: 1; min-width: 0; position: relative; }
+.heading span, .heading strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.heading span { font-size: 12px; color: #c8e7e8; }
+.heading:has(select) span::after { content: " ▾"; }
+.heading select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
+.heading:focus-within { outline: 1px solid; }
+.bar input[type="range"] { height: 36px; }
+.reader .access {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.reader .access:focus-visible { opacity: 1; background: var(--paper); }
+.translations {
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: 16px;
+  width: min(94vw, 640px);
+  max-height: 88dvh;
+  padding: 0 20px 20px;
+  overscroll-behavior: contain;
+}
+.translations::backdrop { background: #102b2d8c; }
+.translations header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.translations header button { font-size: 26px; }
+.translations small { display: block; margin-top: 3px; }
+.translations section { padding-block: 18px; border-bottom: 1px solid var(--rule); }
+.translations p { font: 20px/1.45 Georgia, serif; }
+.translations p[lang="ru"] { font: 16px/1.45 system-ui, sans-serif; margin-top: 10px; }
+.translations p + p + p { font-size: 15px; color: var(--muted); }
+.translations button, .translations a, .translations small { color: var(--muted); }
+.loading { position: absolute; inset: 20% 5% auto; text-align: center; }
+.loading h1 { font: 32px Georgia, serif; margin: 24px 0; }
+.loading button { margin: auto; }
+
+@media (prefers-color-scheme: dark) {
+  .reader {
+    --paper: #171d20;
+    --ink: #ede6d7;
+    --muted: #85c9c4;
+    --rule: #374548;
+    color-scheme: dark;
+  }
+}
