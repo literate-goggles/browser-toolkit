@@ -1,6 +1,6 @@
 # 2026 Research Rewind
 
-35 papers for 1 January 2027 – 7 January 2027 (02:00 UTC rollover). Dates refer to the first arXiv submission. Reviews consider revisions available by 29 December. Topic counts assign each paper to its primary editorial theme.
+35 papers for 2 January 2027 – 8 January 2027 (02:00 UTC rollover). Dates refer to the first arXiv submission. Reviews consider revisions available by 29 December. Topic counts assign each paper to its primary editorial theme.
 
 ★★★ Read the original · ★★ The summary is sufficient · ★ Worth knowing about
 
@@ -18,7 +18,7 @@
 
 January: 3 · February: 4 · March: 4 · April: 0 · May: 4 · June: 2 · July: 1 · August: 2 · September: 6 · October: 1 · November: 3 · December: 5
 
-## Day 1 · 1 January 2027 — The evolution of LLM reinforcement learning: what survives the next stage?
+## Day 1 · 2 January 2027 — The evolution of LLM reinforcement learning: what survives the next stage?
 
 Imagine your best mathematics checkpoint has just lost the knack of writing good prose. Do you change its rewards, replay old prompts, or ask its former self to teach it? Start with NVIDIA's attempt to keep several specialists inside one model, then look at what controlled experiments say about the order of operations.
 
@@ -62,7 +62,7 @@ Across nine Qwen3 student-teacher pairings, teacher size alone does not predict 
 
 **Why include it?** This is the counterpoint to Nemotron: a successful training stage can leave a worse interface for the next one.
 
-## Day 2 · 2 January 2027 — Beyond GRPO: how much should you trust a gradient?
+## Day 2 · 3 January 2027 — Beyond GRPO: how much should you trust a gradient?
 
 One failed program can tell you which variable was undefined. A thousand completed programs may tell you surprisingly little if they came from yesterday's policy. Today we follow two attempts to extract better gradients from the same rollouts: enrich the feedback, or account for how the data got there.
 
@@ -106,7 +106,7 @@ Nesterov Policy Optimization regularizes a ratio-free mirror-descent update towa
 
 **Why include it?** December's alternative to explicit ratio correction makes preservation of general-text likelihood part of the evaluation.
 
-## Day 3 · 3 January 2027 — Does reinforcement learning actually teach reasoning?
+## Day 3 · 4 January 2027 — Does reinforcement learning actually teach reasoning?
 
 Give a model one try and RL often wins. Give it a thousand and the base model might catch up. Today's papers ask what that race can tell us about learning a strategy, and what we need to measure instead.
 
@@ -150,7 +150,7 @@ Wei and Kim construct graphs on which shortest-path demonstrations never teach r
 
 **Why include it?** The theorem identifies the missing training experience precisely enough to design a better supervised control.
 
-## Day 4 · 4 January 2027 — Learning to act: what does an agent learn from a failed run?
+## Day 4 · 5 January 2027 — Learning to act: what does an agent learn from a failed run?
 
 Imagine a coding agent that passes every test it can see. Should its next assignment be harder, or should we check whether its solution works at all? Today's papers follow that decision from the design of the grader to the notes an agent leaves for its future self.
 
@@ -194,7 +194,7 @@ CAMG-RL lets an agent use familiar file operations to leave notes across context
 
 **Why include it?** It asks whether training an entirely new memory interface is necessary when a pretrained agent already knows how to edit a file.
 
-## Day 5 · 5 January 2027 — Collective intelligence: when is a message worth a sample?
+## Day 5 · 6 January 2027 — Collective intelligence: when is a message worth a sample?
 
 Yesterday's agent could decide what to remember. Give it a teammate and a harder question appears: when should it interrupt someone else's search? Two very different experiments show how the same channel can eliminate duplicated work or turn several independent mistakes into a unanimous one.
 
@@ -238,7 +238,7 @@ Parallel agent reinforcement learning trains an orchestrator to decompose a requ
 
 **Why include it?** This early technical report gives the year's distributed learning studies a practical baseline: a single trained scheduler can already exploit parallelism.
 
-## Day 6 · 6 January 2027 — Beyond language: where should a robot get its next experience?
+## Day 6 · 7 January 2027 — Beyond language: where should a robot get its next experience?
 
 A failed grasp on one robot can teach an entire fleet. But if a policy needs thousands of different situations to learn a skill, should we pay for real failures or imagine them? Today's two lead experiments put real hardware on opposite sides of the learning loop.
 
@@ -282,7 +282,7 @@ What should a robot explore before it knows its task? Comparing 24 intrinsic obj
 
 **Why include it?** It suggests a concrete experiment in data acquisition: hold the exploration bonus fixed, change the representation objective and measure downstream adaptation.
 
-## Day 7 · 7 January 2027 — The next frontier: who chooses what the model gets to learn from?
+## Day 7 · 8 January 2027 — The next frontier: who chooses what the model gets to learn from?
 
 Replace most of a Transformer's attention layers and it will start making mistakes its teacher never made. Give every pixel the same exploration budget and you may never discover which change fixes the image. Our last issue follows a common thread from language to vision, theorem proving and model neurons: useful experience depends on how the learner visits states.
 

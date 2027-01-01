@@ -127,7 +127,7 @@ versions until the paper changes. Add an editorial when ready. Sort by importanc
 paper 1-3 stars and cover TL;DR, what's new, mechanism, evidence and why
 I should care. Use original figures or interactive examples when clearer.
 Prepare via Batch only: Terra low for selection and editorial, Astra xhigh
-for reviews. End the January 1-7, 2027 editions (02:00 UTC rollover) with five static
+for reviews. End the January 2-8, 2027 editions (02:00 UTC rollover) with five static
 [2026 Rewind](RESEARCH_REWIND_2026.md) reviews, independent of feedback.
 
 ## AI spending
