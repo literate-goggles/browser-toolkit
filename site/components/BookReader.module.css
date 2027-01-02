@@ -29,6 +29,10 @@
   line-height: 1;
 }
 
+@media (min-width: 761px) and (any-pointer: fine) {
+  .paper { padding-inline: 72px; }
+}
+
 .chapter {
   display: grid;
   justify-items: center;

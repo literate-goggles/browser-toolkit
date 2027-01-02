@@ -11,6 +11,15 @@ export function paperPage(section, id) {
   return section + ":paper:" + encodeURIComponent(id);
 }
 
+export function pageStep(event) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return 0;
+  if (event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey ||
+      event.metaKey || event.altKey || event.target.closest(
+        "input, select, textarea, [contenteditable], [role=slider], [role=combobox], [role=listbox], .chess-board-frame"
+      )) return 0;
+  return event.key === "ArrowLeft" ? -1 : 1;
+}
+
 export function readerIndex(pages, key) {
   const match = pages.findIndex(page => page.key === key);
   if (match >= 0) return match;

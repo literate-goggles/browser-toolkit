@@ -11,7 +11,8 @@ allowlist; OAuth tokens and application sessions remain server-side or in
 secure `HttpOnly` cookies.
 
 The homepage is a full-screen reader on desktop and mobile. Click or tap
-the edges or use the left and right arrow keys to turn pages. The center
+the edges to turn pages. Daily and both books also support the left and
+right arrow keys and show side buttons on desktop. The center
 toggles the page menu. Page turns sync across signed-in devices on open,
 focus and reconnect. Offline turns are saved locally; the latest turn wins.
 The shared SQLite bookmark resets with the UTC edition.

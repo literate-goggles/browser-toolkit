@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { readerIndex } from "@/lib/reader.mjs";
 import useReaderBookmark from "./useReaderBookmark";
 import DailyAppControls from "./DailyAppControls";
+import ReaderArrows from "./ReaderArrows";
 
 const shortcuts = new Map([
   ["french", "practice-heading:0"],
@@ -101,19 +102,11 @@ export default function DailyReader({ children }) {
     function onKeyDown(event) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
           event.shiftKey || event.isComposing) return;
-      if (event.key === "Escape") {
-        setControls(false);
-        return;
-      }
-      if (event.target.closest(interactive) || window.getSelection()?.toString()) return;
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-        go(index + (event.key === "ArrowLeft" ? -1 : 1));
-      }
+      if (event.key === "Escape") setControls(false);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [go, index]);
+  }, []);
 
   return (
     <div className="daily-reader">
@@ -141,6 +134,7 @@ export default function DailyReader({ children }) {
       >
         {children}
       </div>
+      <ReaderArrows index={index} count={pages.length} go={go} />
       <nav className="daily-reader-controls" aria-label="Reading controls" data-open={controls}>
         <div className="daily-reader-controls-heading">
           <span aria-live="polite">Page {pages.length ? index + 1 : 0} of {pages.length}</span>

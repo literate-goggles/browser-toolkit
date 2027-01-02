@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageAt, paginate, tapZone } from "@/lib/book.mjs";
 import useReaderBookmark from "./useReaderBookmark";
+import ReaderArrows from "./ReaderArrows";
 import styles from "./BookReader.module.css";
 
 function layout(chapters, width, height, size) {
@@ -87,8 +88,6 @@ export default function BookReader({ audio }) {
       if (event.altKey || event.metaKey || event.ctrlKey || dialog.current?.open ||
           event.target.closest("select, input, button, a")) return;
       if (event.key === "Escape") setStudy(false);
-      if (event.key === "ArrowLeft") go(index - 1);
-      if (event.key === "ArrowRight") go(index + 1);
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         setStudy(value => !value);
@@ -96,7 +95,7 @@ export default function BookReader({ audio }) {
     }
     document.addEventListener("keydown", keydown);
     return () => document.removeEventListener("keydown", keydown);
-  });
+  }, []);
 
   return (
     <main className={styles.reader} data-study={study}>
@@ -138,6 +137,7 @@ export default function BookReader({ audio }) {
         {failed && <button onClick={() => location.reload()}>Try again</button>}
       </div>}
       {page && <>
+        <ReaderArrows index={index} count={pages.length} go={go} />
         <button className={styles.access} aria-label="Toggle Russian glosses and controls"
           onClick={() => setStudy(value => !value)}>Aa</button>
         {study && <>

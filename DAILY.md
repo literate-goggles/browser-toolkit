@@ -14,8 +14,9 @@ source of truth for the features I want on the site.
 - Make every block self-contained: include the useful content directly and
   treat external links as optional references.
 - Prefer a few relevant, high-quality items over long feeds.
-- Use a full-screen reader on desktop and mobile. Turn pages with the edges
-  or arrow keys, toggle the menu in the center, and resume the last page
+- Use a full-screen reader on desktop and mobile. For Daily and both books,
+  turn pages with edge taps, desktop side buttons or left/right arrow keys.
+  Toggle the menu in the center and resume the last page
   across devices on the same day. Start a new day on the cover.
 - Keep Daily installable and online. Save bookmarks by paper, not position.
   Use optional interactive diagrams, plots and numerical experiments across

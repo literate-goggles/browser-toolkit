@@ -2182,6 +2182,7 @@ button {
   font-weight: 700;
 }
 
+.reader-arrows,
 .daily-reader-controls,
 .daily-reader-show {
   display: none;
@@ -2428,9 +2429,58 @@ button {
   color: #d3ded7;
 }
 
+@media (min-width: 761px) and (any-pointer: fine) {
+  .reader-arrows {
+    position: absolute;
+    inset: 50% clamp(12px, 2vw, 36px) auto;
+    transform: translateY(-50%);
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  nav.reader-arrows button {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    color: var(--muted, #386b68);
+    cursor: pointer;
+  }
+
+  .reader-arrows svg {
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  nav.reader-arrows button:is(:hover, :focus-visible):enabled {
+    background: #245c59;
+    color: white;
+  }
+
+  nav.reader-arrows button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .daily-reader .daily-dashboard {
+    --arrow-gutter: max(72px, 6vw);
+  }
+}
+
 @media (min-width: 761px) {
   .daily-reader .daily-dashboard {
-    padding: clamp(32px, 6vh, 80px) clamp(36px, 6vw, 128px);
+    padding: clamp(32px, 6vh, 80px) var(--arrow-gutter, clamp(36px, 6vw, 128px));
   }
 
   .daily-dashboard > * {

@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { editionDay, editionNumber, readerIndex, paperPage } from "../lib/reader.mjs";
+import { editionDay, editionNumber, readerIndex, paperPage, pageStep } from "../lib/reader.mjs";
+
+test("reader shortcuts allow button focus but preserve editing and browser shortcuts", () => {
+  const event = { key: "ArrowRight", target: { closest: () => null } };
+  assert.equal(pageStep(event), 1);
+  assert.equal(pageStep({ ...event, key: "ArrowLeft" }), -1);
+  assert.equal(pageStep({ ...event, key: "ArrowUp" }), 0);
+  for (const flag of ["defaultPrevented", "isComposing", "shiftKey", "ctrlKey", "altKey", "metaKey"]) {
+    assert.equal(pageStep({ ...event, [flag]: true }), 0);
+  }
+  assert.equal(pageStep({ ...event, target: { closest: () => true } }), 0);
+});
 
 test("bookmarks and French cards change together at 02:00 UTC", () => {
   const cutoff = Date.parse("2027-01-01T02:00:00Z");
