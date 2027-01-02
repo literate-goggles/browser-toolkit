@@ -18,6 +18,9 @@ source of truth for the features I want on the site.
   turn pages with edge taps, desktop side buttons or left/right arrow keys.
   Toggle the menu in the center and resume the last page
   across devices on the same day. Start a new day on the cover.
+- Put the 20 maths and ML problems immediately after the cover, followed by
+  progress, research and Rewind. Then show chess, cars and riddles before
+  French, history, sayings and poetry. Finish with timers and sources.
 - Keep Daily installable and online. Save bookmarks by paper, not position.
   Use optional interactive diagrams, plots and numerical experiments across
   research, Rewind and maths. Label illustrations separately from measurements.
@@ -128,7 +131,7 @@ versions until the paper changes. Add an editorial when ready. Sort by importanc
 paper 1-3 stars and cover TL;DR, what's new, mechanism, evidence and why
 I should care. Use original figures or interactive examples when clearer.
 Prepare via Batch only: Terra low for selection and editorial, Astra xhigh
-for reviews. End the January 2-8, 2027 editions (02:00 UTC rollover) with five static
+for reviews. Follow the regular research pages on January 2-8, 2027 (02:00 UTC rollover) with five static
 [2026 Rewind](RESEARCH_REWIND_2026.md) reviews, independent of feedback.
 
 ## AI spending

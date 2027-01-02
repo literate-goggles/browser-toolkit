@@ -10,7 +10,9 @@ IELTS routes are protected by Google OpenID Connect and a single verified-email
 allowlist; OAuth tokens and application sessions remain server-side or in
 secure `HttpOnly` cookies.
 
-The homepage is a full-screen reader on desktop and mobile. Click or tap
+The homepage is a full-screen reader on desktop and mobile. After the cover,
+it opens with the maths and ML problem set, progress and research, followed by
+chess, cars, riddles and the humanities. Click or tap
 the edges to turn pages. Daily and both books also support the left and
 right arrow keys and show side buttons on desktop. The center
 toggles the page menu. Page turns sync across signed-in devices on open,
@@ -73,7 +75,7 @@ The homepage follows [DAILY.md](./DAILY.md) and combines:
 - up to ten personalized research reviews across Hugging Face Papers,
   alphaXiv and Hugging Face Blog, with a short editorial and 1-3 stars. Use "More like this" or "Less like this"
   to tune future editions; press the same button again to undo;
-- [2026 Research Rewind](RESEARCH_REWIND_2026.md): five extra pages at the end
+- [2026 Research Rewind](RESEARCH_REWIND_2026.md): five extra pages after research
   each day from January 2 through January 8, 2027 (02:00 UTC rollover). Research and maths
   support custom interactive illustrations and local interactive examples;
 - 20 daily math and ML problem pages drawn from a numbered exercise

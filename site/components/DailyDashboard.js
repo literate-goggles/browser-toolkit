@@ -251,9 +251,8 @@ export default function DailyDashboard() {
           <span className="daily-kicker">Morning routine</span>
           <h1>A thoughtful start, prepared for you.</h1>
           <p>
-            Practice French, revisit history, scan new machine learning work,
-            keep a few good sayings, learn a car, and memorise a little Russian
-            poetry.
+            Start with today's maths problems and ML research. Then try a chess
+            opening, practise French and finish with history and poetry.
           </p>
         </div>
         {digest && (
@@ -271,11 +270,7 @@ export default function DailyDashboard() {
         </div>
       </header>
 
-      <DailyFrench />
-
-      <DailyOpeningNames />
-
-      <DailyRiddles />
+      <DailyMathPractice />
 
       {loading && !digest && <LoadingDashboard />}
 
@@ -294,6 +289,73 @@ export default function DailyDashboard() {
           {payload.warning}
         </div>
       )}
+
+      {digest && (
+        <>
+          <DailyResearch items={digest.research} intro={digest.researchIntro} status={digest.researchStatus} />
+          {payload.rewind && <DailyResearch items={payload.rewind.papers} rewind={payload.rewind} intro={payload.rewind.intro} />}
+        </>
+      )}
+
+      <DailyOpeningNames />
+
+      {digest && digest.cars.length > 0 && (
+        <section className="daily-section" aria-labelledby="cars-heading">
+          <SectionHeading
+            eyebrow="Automotive notebook"
+            title="Cars worth knowing"
+            note="Up to three models, with the context that made them important."
+            headingId="cars-heading"
+          />
+          <div className="daily-car-grid">
+            {digest.cars.map((car, index) => (
+              <article className="daily-car-card" key={car.name}>
+                {car.imageUrl && (
+                  <figure className="daily-car-image">
+                    <a
+                      href={car.imageSourceUrl || car.imageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open the image source for ${car.name}`}
+                    >
+                      <img
+                        src={car.imageUrl}
+                        onError={event => { event.currentTarget.closest("figure").hidden = true; }}
+                        alt={car.imageAlt || `${car.name} car`}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </a>
+                    <figcaption>Image via Wikipedia</figcaption>
+                  </figure>
+                )}
+                <span className="daily-car-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="daily-car-meta">
+                  <span>{car.years}</span>
+                  <span>{car.country}</span>
+                </div>
+                <h3>{car.name}</h3>
+                <p className="daily-car-category">{car.category}</p>
+                <ul>
+                  {car.notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+                <div className="daily-car-why">
+                  <strong>Why it matters</strong>
+                  <p>{car.whyItMatters}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <DailyRiddles />
+
+      <DailyFrench />
 
       {digest && (
         <>
@@ -387,64 +449,6 @@ export default function DailyDashboard() {
             </div>
           </section>
 
-          <DailyResearch items={digest.research} intro={digest.researchIntro} status={digest.researchStatus} />
-
-          <DailyMathPractice />
-
-          {digest.cars.length > 0 && (
-          <section className="daily-section" aria-labelledby="cars-heading">
-            <SectionHeading
-              eyebrow="Automotive notebook"
-              title="Cars worth knowing"
-              note="Up to three models, with the context that made them important."
-              headingId="cars-heading"
-            />
-            <div className="daily-car-grid">
-              {digest.cars.map((car, index) => (
-                <article className="daily-car-card" key={car.name}>
-                  {car.imageUrl && (
-                    <figure className="daily-car-image">
-                      <a
-                        href={car.imageSourceUrl || car.imageUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Open the image source for ${car.name}`}
-                      >
-                        <img
-                          src={car.imageUrl}
-                          onError={event => { event.currentTarget.closest("figure").hidden = true; }}
-                          alt={car.imageAlt || `${car.name} car`}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </a>
-                      <figcaption>Image via Wikipedia</figcaption>
-                    </figure>
-                  )}
-                  <span className="daily-car-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="daily-car-meta">
-                    <span>{car.years}</span>
-                    <span>{car.country}</span>
-                  </div>
-                  <h3>{car.name}</h3>
-                  <p className="daily-car-category">{car.category}</p>
-                  <ul>
-                    {car.notes.map((note) => (
-                      <li key={note}>{note}</li>
-                    ))}
-                  </ul>
-                  <div className="daily-car-why">
-                    <strong>Why it matters</strong>
-                    <p>{car.whyItMatters}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-          )}
-
           <section
             className="daily-section daily-poetry-section"
             aria-labelledby="poetry-heading"
@@ -484,7 +488,6 @@ export default function DailyDashboard() {
             </div>
             <Link href="/repeat-sentence/">More practice: Repeat Sentence</Link>
           </footer>
-          {payload.rewind && <DailyResearch items={payload.rewind.papers} rewind={payload.rewind} intro={payload.rewind.intro} />}
         </>
       )}
     </DailyReader>
