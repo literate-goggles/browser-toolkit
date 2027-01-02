@@ -119,8 +119,9 @@ export default function DailyReader({ children }) {
           gesture.current = [event.clientX, event.clientY];
         }}
         onPointerCancel={() => { gesture.current = null; }}
-        onPointerUp={(event) => {
-          if (!gesture.current || !event.isPrimary) return;
+        // Turning on pointerup lets the following touch click hit the new page's solution.
+        onClick={(event) => {
+          if (!gesture.current) return;
           const [x, y] = gesture.current;
           gesture.current = null;
           if (event.target.closest(interactive) ||
